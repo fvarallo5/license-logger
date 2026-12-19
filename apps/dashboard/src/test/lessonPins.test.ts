@@ -45,8 +45,8 @@ describe("lessonPins", () => {
   });
 
   it("maps status colors", () => {
-    expect(statusColor("taught")).toMatch(/^#/);
-    expect(statusColor("booked")).toMatch(/^#/);
+    expect(statusColor("taught")).toBe("var(--ok-fill)");
+    expect(statusColor("booked")).toBe("var(--info-fill)");
   });
 });
 

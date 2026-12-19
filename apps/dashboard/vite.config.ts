@@ -9,21 +9,28 @@ export default defineConfig({
     VitePWA({
       // prompt so instructors aren't mid-lesson when SW swaps (TT pattern)
       registerType: "prompt",
-      includeAssets: ["icon.svg", "icon-192.png", "icon-512.png", "icon-192-maskable.png", "icon-512-maskable.png"],
+      includeAssets: [
+        "brand/favicon.svg",
+        "brand/icon-32.png",
+        "brand/icon-180.png",
+        "brand/icon-192.png",
+        "brand/icon-512.png",
+        "brand/icon-192-maskable.png",
+        "brand/icon-512-maskable.png",
+      ],
       manifest: {
-        name: "LicenseLogger for Schools",
+        name: "LicenseLogger",
         short_name: "LicenseLogger",
         description: "Driving school desk — board, plan, students, sign-offs.",
-        theme_color: "#0F1B2D",
-        background_color: "#F6F9FC",
+        theme_color: "#006B3F",
+        background_color: "#FFFFFF",
         display: "standalone",
         start_url: "/",
         icons: [
-          { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
-          { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
-          { src: "icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
-          { src: "icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-          { src: "icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+          { src: "brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "brand/icon-192-maskable.png", sizes: "192x192", type: "image/png", purpose: "maskable" },
+          { src: "brand/icon-512-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       },
       workbox: {

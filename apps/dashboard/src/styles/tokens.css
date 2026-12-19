@@ -1,0 +1,111 @@
+/* Street-Sign Green. The only file that may contain color literals.
+   Light is :root. Dark is [data-theme="dark"]. Auto (data-theme="system"
+   or no attribute) follows prefers-color-scheme. */
+
+:root {
+  color-scheme: light;
+  --brand: #006b3f;
+  --brand-hover: #00552f;
+  --brand-ink: #006b3f;
+  --brand-soft: #e6f2ec;
+  --on-brand: #ffffff;
+  --bg: #f4f7f5;
+  --surface: #ffffff;
+  --ink: #0f1b17;
+  --muted: #55625c;
+  --line: #dce5e0;
+  --ok: #0b7a45;
+  --ok-soft: #ddf3e7;
+  --warn: #9a5b00;
+  --warn-soft: #fff1d6;
+  --bad: #b42318;
+  --bad-soft: #fde7e5;
+  --info: #1d5faf;
+  --info-soft: #e3eefb;
+  /* Solid fills that keep white text at 4.5:1 in both themes. */
+  --ok-fill: #0b7a45;
+  --info-fill: #1d5faf;
+  --warn-fill: #9a5b00;
+  --bad-fill: #b42318;
+  --neutral-fill: #0f1b17;
+  --lane-1: #006b3f;
+  --lane-2: #1d5faf;
+  --lane-3: #7a3fb8;
+  --lane-4: #b0477a;
+  --lane-5: #0f7c8c;
+  --lane-6: #6b6b00;
+  --lane-7: #a1532b;
+  --lane-8: #3e4c9a;
+  --sidebar: #053526;
+  --sidebar-ink: #f3f8f5;
+  --sidebar-muted: #d5e6de;
+  --sidebar-line: rgb(255 255 255 / 0.14);
+  --sidebar-hover: rgb(255 255 255 / 0.08);
+  --sidebar-control: rgb(255 255 255 / 0.1);
+  --shade: #000000;
+  --scrim: rgb(15 27 23 / 0.45);
+  --shadow: 0 1px 2px rgb(15 27 23 / 0.04), 0 8px 24px rgb(15 27 23 / 0.06);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+  --brand-ring: 0 0 0 3px color-mix(in srgb, var(--brand) 28%, transparent);
+  /* Legacy names. They follow the brand tokens so older rules stay on-brand. */
+  --primary: var(--brand-ink);
+  --primary-hover: var(--brand-hover);
+  --primary-fill: var(--brand);
+  --on-primary: var(--on-brand);
+  --primary-soft: var(--brand-soft);
+  --accent: var(--brand);
+  --lime: var(--brand);
+  --amber: var(--warn);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --brand-hover: #0a7f4d;
+  --brand-ink: #5fd39b;
+  --brand-soft: #0e2a1e;
+  --bg: #0b1210;
+  --surface: #121b18;
+  --ink: #e8efec;
+  --muted: #a3b3ac;
+  --line: #22302b;
+  --ok: #6fdca5;
+  --ok-soft: #0f3323;
+  --warn: #f5c063;
+  --warn-soft: #3a2a0a;
+  --bad: #ff8a80;
+  --bad-soft: #3b1311;
+  --info: #8db8f0;
+  --info-soft: #10233d;
+  --sidebar: #071510;
+  --sidebar-ink: #e8efec;
+  --sidebar-muted: #c5d6ce;
+  --scrim: rgb(0 0 0 / 0.55);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px rgb(0 0 0 / 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --brand-hover: #0a7f4d;
+    --brand-ink: #5fd39b;
+    --brand-soft: #0e2a1e;
+    --bg: #0b1210;
+    --surface: #121b18;
+    --ink: #e8efec;
+    --muted: #a3b3ac;
+    --line: #22302b;
+    --ok: #6fdca5;
+    --ok-soft: #0f3323;
+    --warn: #f5c063;
+    --warn-soft: #3a2a0a;
+    --bad: #ff8a80;
+    --bad-soft: #3b1311;
+    --info: #8db8f0;
+    --info-soft: #10233d;
+    --sidebar: #071510;
+    --sidebar-ink: #e8efec;
+    --sidebar-muted: #c5d6ce;
+    --scrim: rgb(0 0 0 / 0.55);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px rgb(0 0 0 / 0.45);
+  }
+}

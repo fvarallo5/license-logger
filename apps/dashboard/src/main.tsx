@@ -1,9 +1,13 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import "./styles/tokens.css";
 import "./styles.css";
 import App from "./App";
 import { SessionProvider } from "./session";
+import { applyTheme, readTheme } from "./lib/theme";
+
+applyTheme(readTheme());
 
 /** Harder zoom lock on iOS standalone / installed PWA (Safari a11y may still allow pinch in browser tabs). */
 function lockIosStandaloneZoom() {

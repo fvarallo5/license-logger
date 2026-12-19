@@ -23,8 +23,8 @@ export function resolveTheme(mode: ThemeMode): "light" | "dark" {
 }
 
 export function applyTheme(mode: ThemeMode) {
-  const resolved = resolveTheme(mode);
-  document.documentElement.dataset.theme = resolved;
+  /* "system" leaves the choice to tokens.css (prefers-color-scheme). */
+  document.documentElement.dataset.theme = mode === "system" ? "system" : mode;
   try {
     localStorage.setItem(KEY, mode);
   } catch {
