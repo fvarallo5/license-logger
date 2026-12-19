@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 8 — 2026 PWA hardening
 
 - PNG + maskable icons 192/512

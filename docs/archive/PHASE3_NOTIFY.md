@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 3 — Sign-off queue + notifications
 
 ## Desk (this zip)

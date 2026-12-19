@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# CI is the source of truth (.github/workflows/ci.yml runs supabase start, db reset, and test db).
+# This script is only a fallback when Docker is not available.
 # Proves the migrations + seed apply cleanly and runs the pgTAP suite on a PLAIN Postgres 17
 # (no Docker). Uses scripts/local_stub/00_supabase_stub.sql to imitate the auth/vault
 # pieces Supabase provides. Prefer `supabase start && supabase test db` when Docker is available.

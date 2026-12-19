@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 11 — Skills / road-test readiness
 
 Student detail Skills card: toggle school checklist items, add custom skills.

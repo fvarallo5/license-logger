@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # License Logger — ALL PHASES apply / merge order
 
 Grok: apply zips **in order** onto `fvarallo5/license-logger`. Do **not** push, open PRs, deploy Supabase, or deploy Cloudflare unless Frank types **push** / explicitly asks.

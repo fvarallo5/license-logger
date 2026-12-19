@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 1 — `reassign_lesson` (applied)
 
 Live: `nqfjudwncistygsmcgrq` version `20261029184409` name `reassign_lesson`.

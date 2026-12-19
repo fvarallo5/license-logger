@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Map audit (2026-11-01)
 
 | Finding | Severity | Detail |

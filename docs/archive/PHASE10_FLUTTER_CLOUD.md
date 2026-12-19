@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 10 — Flutter ↔ Supabase
 
 - `supabase_flutter` dependency

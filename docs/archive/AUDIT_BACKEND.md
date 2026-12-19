@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Backend audit notes — 2026-10-30
 
 ## Security advisor

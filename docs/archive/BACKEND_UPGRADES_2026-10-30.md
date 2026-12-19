@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Backend upgrades — 2026-10-30
 
 ## Already live (do not re-apply)

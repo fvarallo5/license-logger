@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Changelog
 
 ## 2026-10-25 — polish (no schema or behavior change)
