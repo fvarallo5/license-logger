@@ -25,6 +25,8 @@ import type { Car, Drive, Lesson, Member } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 import { CalendarMapSplit } from "../components/CalendarMapSplit";
 import { useDesktopMedia } from "../lib/theme";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 
 export default function BoardPage() {
   const { session } = useSession();
@@ -95,7 +97,7 @@ export default function BoardPage() {
   useEffect(() => {
     const onOnline = () => {
       void flushBoardQueue().then(() => {
-        setTick((t) => t + 1);
+        setTick((n) => n + 1);
       });
     };
     window.addEventListener("online", onOnline);
@@ -127,7 +129,7 @@ export default function BoardPage() {
         return;
       }
       await markLesson(supabase, lesson.id, status);
-      setTick((t) => t + 1);
+      setTick((n) => n + 1);
     } catch (e) {
       if (isNetworkError(e)) {
         await enqueueMutation({ type: "mark_lesson", payload: { lessonId: lesson.id, status } });
@@ -166,7 +168,7 @@ export default function BoardPage() {
       }
       await reassignLesson(supabase, lessonId, instructorId, carId);
       setReassign(null);
-      setTick((t) => t + 1);
+      setTick((n) => n + 1);
     } catch (e) {
       const msg = friendly(e);
       if (isNetworkError(e)) {
@@ -174,7 +176,7 @@ export default function BoardPage() {
         setQueueN(await pendingCount());
         setReassign(null);
       } else if (/function|PGRST202|not exist|schema cache/i.test(msg)) {
-        setErr("Reassign RPC is missing from the schema cache. Hard-refresh the dashboard.");
+        setErr(t("board.reassign.error.missing"));
       } else {
         setErr(msg);
       }
@@ -194,37 +196,30 @@ export default function BoardPage() {
 
   return (
     <>
-      <PageHeader
-        title="Board"
-        desc={
-          p.instructorOnly
-            ? "Your Lessons Today — Mark Taught, No-show, Or Cancel."
-            : "Today’s Lessons Across The School. Filter By Instructor Or Car."
-        }
-      >
+      <PageHeader title={t("board.page.title.main")} desc={p.instructorOnly ? t("board.page.hint.yours") : t("board.page.hint.school")}>
         <div className="board-ph-actions">
-          <div className="seg" role="tablist" aria-label="Board range">
+          <div className="seg" role="tablist" aria-label={t("board.range.label.tabs")}>
             {(["today", "week"] as BoardView[]).map((v) => (
               <button key={v} role="tab" aria-selected={view === v} className={view === v ? "on" : ""} onClick={() => setView(v)}>
-                {v === "today" ? "Today" : "Week"}
+                {v === "today" ? t("board.range.tab.today") : t("board.range.tab.week")}
               </button>
             ))}
           </div>
-          <button className="btn board-refresh" onClick={() => setTick((t) => t + 1)} aria-label="Refresh board">
-            Refresh
+          <button className="btn board-refresh" onClick={() => setTick((n) => n + 1)} aria-label={t("board.range.label.refresh")}>
+            {t("board.range.button.refresh")}
           </button>
           <div className="board-date-nav">
-            <button className="btn" aria-label="Previous" onClick={() => shift(-1)}>
+            <button className="btn" aria-label={t("board.range.label.previous")} onClick={() => shift(-1)}>
               ←
             </button>
             <span className="pill light board-date" aria-live="polite">
               {rangeLabel}
             </span>
-            <button className="btn" aria-label="Next" onClick={() => shift(1)}>
+            <button className="btn" aria-label={t("board.range.label.next")} onClick={() => shift(1)}>
               →
             </button>
             <button className="btn" onClick={() => setAnchor(new Date())}>
-              Now
+              {t("board.range.button.now")}
             </button>
           </div>
         </div>
@@ -232,16 +227,16 @@ export default function BoardPage() {
 
       {queueN > 0 && (
         <div className="alert warn offline-banner" role="status">
-          {queueN} change{queueN === 1 ? "" : "s"} waiting to sync
+          {queueN === 1 ? t("board.sync.hint.one") : t("board.sync.hint.many", { count: queueN })}
           {isOnline() && (
-            <button className="btn sm" onClick={() => void flushBoardQueue().then(() => setTick((t) => t + 1))}>
-              Sync now
+            <button className="btn sm" onClick={() => void flushBoardQueue().then(() => setTick((n) => n + 1))}>
+              {t("board.sync.button.now")}
             </button>
           )}
         </div>
       )}
 
-      {err && <ErrorBox error={err} onRetry={() => setTick((t) => t + 1)} />}
+      {err && <ErrorBox error={err} onRetry={() => setTick((n) => n + 1)} />}
 
       {lessons && lessons.length >= 0 && (
         <CalendarMapSplit
@@ -249,19 +244,25 @@ export default function BoardPage() {
           lessons={lessons ?? []}
           names={names}
           defaultView="week"
-          title={desktop ? "Schedule & Map" : "Schedule"}
+          title={desktop ? t("board.map.title.split") : t("board.map.title.schedule")}
         />
       )}
 
       {p.reviewDrives && pending.length > 0 && (
-        <Card title="Pending Sign-offs" count={pending.length} actions={<Link to="/drives">Open queue</Link>}>
+        <Card
+          title={t("board.pending.title.card")}
+          count={pending.length}
+          actions={<Link to="/drives">{t("board.pending.button.queue")}</Link>}
+        >
           <ul className="board-pending">
             {pending.map((d) => (
               <li key={d.id}>
                 <strong>{fullName(d.students)}</strong>
                 <span className="muted">
-                  {" "}
-                  · {driveKindLabel(d.kind)} · {Math.round(d.duration_minutes)} min
+                  {" · "}
+                  {driveKindLabel(d.kind)}
+                  {" · "}
+                  {t("board.pending.hint.minutes", { count: Math.round(d.duration_minutes) })}
                 </span>
               </li>
             ))}
@@ -272,14 +273,14 @@ export default function BoardPage() {
       <div className="board-filters">
         {!p.instructorOnly && (
           <label htmlFor="board-instructor">
-            Instructor
+            {t("board.filter.label.instructor")}
             <select
               id="board-instructor"
-              aria-label="Filter by instructor"
+              aria-label={t("board.filter.label.byInstructor")}
               value={instructorFilter}
               onChange={(e) => setInstructorFilter(e.target.value)}
             >
-              <option value="all">All instructors</option>
+              <option value="all">{t("board.filter.label.allInstructors")}</option>
               {instructors.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
                   {names[m.user_id] || m.user_id.slice(0, 8)}
@@ -289,9 +290,14 @@ export default function BoardPage() {
           </label>
         )}
         <label htmlFor="board-car">
-          Car
-          <select id="board-car" aria-label="Filter by car" value={carFilter} onChange={(e) => setCarFilter(e.target.value)}>
-            <option value="all">All cars</option>
+          {t("board.filter.label.car")}
+          <select
+            id="board-car"
+            aria-label={t("board.filter.label.byCar")}
+            value={carFilter}
+            onChange={(e) => setCarFilter(e.target.value)}
+          >
+            <option value="all">{t("board.filter.label.allCars")}</option>
             {cars.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
@@ -304,26 +310,33 @@ export default function BoardPage() {
 
       {live && (
         <div className="board-live" aria-live="polite">
-          <Badge tone="ok">Live now</Badge>
+          <Badge tone="ok">{t("board.live.label.now")}</Badge>
           <strong>
             {fmtTime(live.start_at, zone)}–{fmtTime(live.end_at, zone)}
           </strong>
-          <span>{live.student_id ? names[live.student_id] || "Student" : live.name || "Blocked"}</span>
-          <span className="muted">{names[live.instructor_id] || "Instructor"}</span>
+          <span>
+            {live.student_id ? names[live.student_id] || t("board.card.label.student") : live.name || t("board.card.label.blocked")}
+          </span>
+          <span className="muted">{names[live.instructor_id] || t("board.card.label.instructor")}</span>
         </div>
       )}
 
       {lessons === null && !err ? (
-        <Loading label="Loading board…" />
+        <Loading label={t("board.list.hint.loading")} />
       ) : filtered.length === 0 ? (
         <Empty>
-          No lessons in this range
-          {forceInstructor ? " for you" : ""}. Try another day, or open <Link to="/plan">Plan</Link> to book.
+          {forceInstructor ? t("board.empty.hint.you") : t("board.empty.hint.school")}{" "}
+          <Link to="/plan">{t("board.empty.button.plan")}</Link>
         </Empty>
       ) : (
         <div className="board-list">
           {filtered.map((l) => {
-            const studentLabel = l.kind === "blocked" ? l.name || "Blocked" : l.student_id ? names[l.student_id] || "Student" : "Open slot";
+            const studentLabel =
+              l.kind === "blocked"
+                ? l.name || t("board.card.label.blocked")
+                : l.student_id
+                  ? names[l.student_id] || t("board.card.label.student")
+                  : t("board.card.label.openSlot");
             const tone = statusTone(l.status === "taught" ? "taught" : l.status);
             return (
               <article
@@ -334,12 +347,12 @@ export default function BoardPage() {
                 <div className="board-card-top">
                   <div>
                     <div className="board-time">
-                      {view === "week" && <span className="board-day">{fmtDayLabel(l.start_at, zone)} · </span>}
+                      {view === "week" ? <span className="board-day">{fmtDayLabel(l.start_at, zone)} · </span> : null}
                       {fmtTime(l.start_at, zone)}–{fmtTime(l.end_at, zone)}
                     </div>
                     <h3>{studentLabel}</h3>
                     <p className="muted">
-                      {names[l.instructor_id] || "Instructor"}
+                      {names[l.instructor_id] || t("board.card.label.instructor")}
                       {carName(l.car_id) ? ` · ${carName(l.car_id)}` : ""}
                       {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       {l.topic ? ` · ${l.topic}` : ""}
@@ -350,25 +363,25 @@ export default function BoardPage() {
                 <div className="board-actions">
                   {l.student_id && (
                     <Link className="btn sm" to={`/students/${l.student_id}`}>
-                      Hours
+                      {t("board.card.button.hours")}
                     </Link>
                   )}
                   {canMark(l) && (
                     <>
                       <button className="btn sm primary" disabled={busyId === l.id} onClick={() => void runMark(l, "taught")}>
-                        Taught
+                        {t("board.card.button.taught")}
                       </button>
                       <button className="btn sm" disabled={busyId === l.id} onClick={() => void runMark(l, "no_show")}>
-                        No-show
+                        {t("board.card.button.noShow")}
                       </button>
                       <button className="btn sm" disabled={busyId === l.id} onClick={() => void runMark(l, "cancelled")}>
-                        Cancel
+                        {t("board.card.button.cancel")}
                       </button>
                     </>
                   )}
                   {p.manageBoard && canMark(l) && (
                     <button className="btn sm" disabled={busyId === l.id} onClick={() => setReassign(l)}>
-                      Reassign
+                      {t("board.card.button.reassign")}
                     </button>
                   )}
                 </div>
@@ -421,14 +434,14 @@ function ReassignModal({
   const [instructorId, setInstructorId] = useState(lesson.instructor_id);
   const [carId, setCarId] = useState(lesson.car_id ?? "");
   return (
-    <Modal title="Reassign Lesson" onClose={onClose}>
+    <Modal title={t("board.reassign.title.modal")} onClose={onClose}>
       <p className="muted" style={{ marginTop: 0 }}>
         {fmtTime(lesson.start_at, zone)}–{fmtTime(lesson.end_at, zone)}
-        {lesson.student_id ? ` · ${names[lesson.student_id] || "Student"}` : ""}
+        {lesson.student_id ? ` · ${names[lesson.student_id] || t("board.card.label.student")}` : ""}
       </p>
       <label className="stack">
-        Instructor
-        <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)} aria-label="New instructor">
+        {t("board.reassign.label.instructor")}
+        <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)} aria-label={t("board.reassign.label.newInstructor")}>
           {instructors.map((m) => (
             <option key={m.user_id} value={m.user_id}>
               {names[m.user_id] || m.user_id.slice(0, 8)}
@@ -437,9 +450,9 @@ function ReassignModal({
         </select>
       </label>
       <label className="stack">
-        Car
-        <select value={carId} onChange={(e) => setCarId(e.target.value)} aria-label="Car">
-          <option value="">No car</option>
+        {t("board.reassign.label.car")}
+        <select value={carId} onChange={(e) => setCarId(e.target.value)} aria-label={t("board.reassign.label.car")}>
+          <option value="">{t("board.reassign.label.noCar")}</option>
           {cars.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -449,15 +462,13 @@ function ReassignModal({
       </label>
       <div className="row" style={{ marginTop: 12, gap: 8 }}>
         <button className="btn" onClick={onClose}>
-          Back
+          {t("board.reassign.button.back")}
         </button>
         <button className="btn primary" onClick={() => onSave(instructorId, carId || null)}>
-          Save
+          {t("board.reassign.button.save")}
         </button>
       </div>
-      <p className="muted" style={{ fontSize: 12 }}>
-        Saves via <code>reassign_lesson</code> (desk staff or the current instructor).
-      </p>
+      <InfoTip>{t("board.reassign.hint.who")}</InfoTip>
     </Modal>
   );
 }

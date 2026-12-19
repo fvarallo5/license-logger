@@ -1,4 +1,5 @@
 // Every database call the dashboard makes lives here, with exact live table / RPC names.
+import { t } from "../l10n/t";
 import type { AppSupabase } from "./supabase";
 import type {
   Drive,
@@ -26,10 +27,10 @@ export const PAGE_SIZE = 25;
 export function friendly(e: unknown): string {
   const err = e as { message?: string; code?: string } | null;
   const msg = err?.message ?? String(e);
-  if (err?.code === "42501") return msg.includes("permission denied") ? "You don't have permission to do that." : msg;
-  if (err?.code === "P0002") return msg || "Not found.";
-  if (err?.code === "PGRST202") return "This feature isn't available on the server yet (function missing).";
-  if (/Failed to fetch|NetworkError/i.test(msg)) return "Can't reach the server. Check your connection.";
+  if (err?.code === "42501") return msg.includes("permission denied") ? t("api.error.permission") : msg;
+  if (err?.code === "P0002") return msg || t("api.error.notFound");
+  if (err?.code === "PGRST202") return t("api.error.unavailable");
+  if (/Failed to fetch|NetworkError/i.test(msg)) return t("api.error.offline");
   return msg;
 }
 function check<T>(r: { data: T | null; error: unknown }): T {
@@ -249,7 +250,7 @@ export async function rejectDrive(sb: AppSupabase, driveId: string, reason: stri
   check(await sb.rpc("reject_drive", { p_drive_id: driveId, p_reason: reason }));
 }
 export async function voidDrive(sb: AppSupabase, driveId: string, reason: string): Promise<void> {
-  if (reason.trim().length < 3) throw new Error("Please give a reason (at least 3 characters).");
+  if (reason.trim().length < 3) throw new Error(t("api.error.voidReason"));
   check(await sb.rpc("void_drive", { p_drive_id: driveId, p_reason: reason }));
 }
 
@@ -262,7 +263,7 @@ export async function exportReport(
   const { data, error } = await sb.functions.invoke("export-report", { body });
   if (!error) {
     const url = (data as { url?: string } | null)?.url;
-    return url ? { ok: true, url } : { ok: false, notDeployed: false, message: "The server didn't return a download link." };
+    return url ? { ok: true, url } : { ok: false, notDeployed: false, message: t("api.error.exportNoLink") };
   }
   const e = error as { name?: string; message?: string; context?: { status?: number; json?: () => Promise<{ error?: string }> } };
   const status = e.context?.status;
@@ -270,10 +271,10 @@ export async function exportReport(
     return {
       ok: false,
       notDeployed: true,
-      message: "Report export isn't switched on yet (the export-report function hasn't been deployed).",
+      message: t("api.error.exportOff"),
     };
   }
-  let msg = e.message ?? "Export failed.";
+  let msg = e.message ?? t("api.error.exportFailed");
   try {
     const j = await e.context?.json?.();
     if (j?.error) msg = j.error;
@@ -334,11 +335,11 @@ export async function qboConnect(sb: AppSupabase, schoolId: string): Promise<{ u
   if (!error) {
     const url = (data as { url?: string } | null)?.url;
     if (url) return { url };
-    return { notDeployed: true, message: "qbo-connect returned no URL." };
+    return { notDeployed: true, message: t("api.error.qboNoUrl") };
   }
   const e = error as { name?: string; context?: { status?: number } };
   if (e.context?.status === 404 || e.name === "FunctionsFetchError" || e.name === "FunctionsRelayError") {
-    return { notDeployed: true, message: "QuickBooks connect isn't deployed yet." };
+    return { notDeployed: true, message: t("api.error.qboOff") };
   }
   throw error;
 }
@@ -486,7 +487,7 @@ export async function addBlock(
   instructorId: string,
   start: string,
   end: string,
-  name = "Blocked",
+  name = t("cal.label.blocked"),
 ): Promise<string> {
   return check(
     await sb.rpc("add_block", {
@@ -504,7 +505,7 @@ export async function acceptReservation(sb: AppSupabase, reservationId: string):
 }
 
 export async function declineReservation(sb: AppSupabase, reservationId: string, reason: string): Promise<void> {
-  if (reason.trim().length < 1) throw new Error("Decline reason is required.");
+  if (reason.trim().length < 1) throw new Error(t("api.error.declineReason"));
   check(await sb.rpc("decline_reservation", { p_reservation_id: reservationId, p_reason: reason.trim() }));
 }
 

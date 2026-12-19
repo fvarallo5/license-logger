@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   type StudentCursor,
@@ -15,11 +16,26 @@ import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, fmtDateTime, statusTone } from "../lib/format";
-import { requestStatusLabel } from "../lib/labels";
+import { label, requestStatusLabel } from "../lib/labels";
 import { schoolTimeZone } from "../lib/time";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager, Progress } from "../components/ui";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 
 type Tab = "active" | "requests" | "former";
+
+function joinedVia(code: string): string {
+  if (code === "school_added") return t("students.former.label.schoolAdded");
+  if (code === "join_code") return t("students.former.label.joinCode");
+  return t("kit.status.unknown");
+}
+
+function leftReason(code: string | null): string {
+  if (!code) return "—";
+  if (code === "released") return t("students.former.label.released");
+  if (code === "student_left") return t("students.former.label.studentLeft");
+  return t("kit.status.unknown");
+}
 
 export default function Students() {
   const current = useSchool();
@@ -45,14 +61,15 @@ export default function Students() {
 
   return (
     <>
-      <PageHeader title="Students" desc="Everyone Enrolled At Your School, Their Hours, And Pending Sign-offs.">
+      <PageHeader title={t("students.page.title.main")} desc={t("students.page.hint.desc")}>
         {p.manageStudents && (
           <div className="ph-btn-row">
             <button className="btn" onClick={() => setLinking(true)}>
-              Link app student
+              {t("students.link.button.open")}
             </button>
-            <button className="btn primary" onClick={() => setAdding(true)}>
-              + Add Student
+            <button className="btn primary with-icon" onClick={() => setAdding(true)}>
+              <Plus size={16} strokeWidth={2} aria-hidden />
+              {t("students.add.button.open")}
             </button>
           </div>
         )}
@@ -61,13 +78,13 @@ export default function Students() {
         <div className="alert ok" role="status">
           {flash}{" "}
           <button className="btn link" onClick={() => setFlash(null)}>
-            Dismiss
+            {t("students.flash.button.dismiss")}
           </button>
         </div>
       )}
-      {tab === "active" && <Roster key={reloadKey} schoolId={schoolId} />}
-      {tab === "requests" && <Requests key={reloadKey} schoolId={schoolId} canManage={p.manageStudents} onDone={done} />}
-      {tab === "former" && <Former schoolId={schoolId} />}
+      {tab === "active" ? <Roster key={reloadKey} schoolId={schoolId} /> : null}
+      {tab === "requests" ? <Requests key={reloadKey} schoolId={schoolId} canManage={p.manageStudents} onDone={done} /> : null}
+      {tab === "former" ? <Former schoolId={schoolId} /> : null}
       {adding && (
         <AddStudent
           schoolId={schoolId}
@@ -98,26 +115,26 @@ function Roster({ schoolId }: { schoolId: string }) {
   const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: StudentCursor | null) => studentsPage(supabase, schoolId, c), schoolId);
   return (
-    <Card title="Enrolled Students" count={pg.loading ? "" : `${pg.rows.length} on this page`}>
+    <Card title={t("students.roster.title.card")} count={pg.loading ? "" : t("students.roster.hint.pageCount", { count: pg.rows.length })}>
       {pg.error ? (
         <ErrorBox error={pg.error} onRetry={pg.reload} />
       ) : pg.loading ? (
         <Loading />
       ) : !pg.rows.length ? (
-        <Empty>No students yet. Add one, or give students your school join code from their app.</Empty>
+        <Empty>{t("students.roster.hint.empty")}</Empty>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table className="t">
             <thead>
               <tr>
-                <th>Student</th>
-                <th>Status</th>
-                <th>Practice</th>
-                <th style={{ width: 160 }}>Progress</th>
-                <th>Night</th>
-                <th>School hrs</th>
-                <th>Pending</th>
-                <th>Last drive</th>
+                <th>{t("students.roster.column.student")}</th>
+                <th>{t("students.roster.column.status")}</th>
+                <th>{t("students.roster.column.practice")}</th>
+                <th style={{ width: 160 }}>{t("students.roster.column.progress")}</th>
+                <th>{t("students.roster.column.night")}</th>
+                <th>{t("students.roster.column.school")}</th>
+                <th>{t("students.roster.column.pending")}</th>
+                <th>{t("students.roster.column.lastDrive")}</th>
               </tr>
             </thead>
             <tbody>
@@ -129,21 +146,27 @@ function Roster({ schoolId }: { schoolId: string }) {
                     </Link>
                   </td>
                   <td>
-                    <Badge tone={r.seat === "active" ? "ok" : "info"}>{r.seat}</Badge>
+                    <Badge tone={r.seat === "active" ? "ok" : "info"}>{label("seat", r.seat)}</Badge>
                   </td>
                   <td className="num">
-                    {Number(r.practice_hours).toFixed(1)} / {Number(r.hour_goal)} h
+                    {t("students.roster.hint.practice", {
+                      have: Number(r.practice_hours).toFixed(1),
+                      need: Number(r.hour_goal),
+                    })}
                   </td>
                   <td>
-                    <Progress have={Number(r.practice_hours)} need={Number(r.hour_goal)} label="Practice hours" />
+                    <Progress have={Number(r.practice_hours)} need={Number(r.hour_goal)} label={t("students.roster.label.practiceHours")} />
                   </td>
                   <td className="num">
-                    {Number(r.night_hours).toFixed(1)} / {Number(r.night_goal)} h
+                    {t("students.roster.hint.night", {
+                      have: Number(r.night_hours).toFixed(1),
+                      need: Number(r.night_goal),
+                    })}
                   </td>
-                  <td className="num">{Number(r.school_hours).toFixed(1)} h</td>
+                  <td className="num">{t("students.roster.hint.school", { hours: Number(r.school_hours).toFixed(1) })}</td>
                   <td>
                     {Number(r.pending_drives) > 0 ? (
-                      <Badge tone="warn">{r.pending_drives} pending</Badge>
+                      <Badge tone="warn">{t("students.roster.label.pending", { count: r.pending_drives })}</Badge>
                     ) : (
                       <span className="muted">—</span>
                     )}
@@ -168,29 +191,30 @@ function Requests({ schoolId, canManage, onDone }: { schoolId: string; canManage
     setErr(null);
     try {
       await cancelLinkRequest(supabase, id);
-      onDone("Request cancelled.");
+      onDone(t("students.requests.hint.cancelled"));
     } catch (e) {
       setErr((e as Error).message);
     }
   }
   return (
-    <Card title="Join Requests To App Students" count="Students or their parents accept these in the LicenseLogger app">
+    <Card title={t("students.requests.title.card")} count={pg.loading ? "" : pg.rows.length}>
+      <InfoTip>{t("students.requests.hint.accept")}</InfoTip>
       {err && <ErrorBox error={err} />}
       {pg.error ? (
         <ErrorBox error={pg.error} onRetry={pg.reload} />
       ) : pg.loading ? (
         <Loading />
       ) : !pg.rows.length ? (
-        <Empty>No requests yet. Use “Link app student” with the code a student shows in their app.</Empty>
+        <Empty>{t("students.requests.hint.empty")}</Empty>
       ) : (
         <table className="t">
           <thead>
             <tr>
-              <th>Request</th>
-              <th>Status</th>
-              <th>Sent</th>
-              <th>Expires</th>
-              <th>Answered</th>
+              <th>{t("students.requests.column.request")}</th>
+              <th>{t("students.requests.column.status")}</th>
+              <th>{t("students.requests.column.sent")}</th>
+              <th>{t("students.requests.column.expires")}</th>
+              <th>{t("students.requests.column.answered")}</th>
               <th />
             </tr>
           </thead>
@@ -205,11 +229,11 @@ function Requests({ schoolId, canManage, onDone }: { schoolId: string; canManage
                 <td>{fmtDate(r.expires_at, zone)}</td>
                 <td>{fmtDateTime(r.responded_at, zone)}</td>
                 <td>
-                  {canManage && r.status === "pending" && (
+                  {canManage && r.status === "pending" ? (
                     <button className="btn sm danger" onClick={() => void cancel(r.id)}>
-                      Cancel
+                      {t("students.requests.button.cancel")}
                     </button>
-                  )}
+                  ) : null}
                 </td>
               </tr>
             ))}
@@ -225,22 +249,23 @@ function Former({ schoolId }: { schoolId: string }) {
   const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: number | null) => formerStudentsPage(supabase, schoolId, c ?? 0), schoolId);
   return (
-    <Card title="Former Students" count="Kept for your records. Their new hours are private to them.">
+    <Card title={t("students.former.title.card")} count={pg.loading ? "" : pg.rows.length}>
+      <InfoTip>{t("students.former.hint.kept")}</InfoTip>
       {pg.error ? (
         <ErrorBox error={pg.error} onRetry={pg.reload} />
       ) : pg.loading ? (
         <Loading />
       ) : !pg.rows.length ? (
-        <Empty>No former students.</Empty>
+        <Empty>{t("students.former.hint.empty")}</Empty>
       ) : (
         <table className="t">
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Joined</th>
-              <th>How</th>
-              <th>Left</th>
-              <th>Reason</th>
+              <th>{t("students.former.column.name")}</th>
+              <th>{t("students.former.column.joined")}</th>
+              <th>{t("students.former.column.how")}</th>
+              <th>{t("students.former.column.left")}</th>
+              <th>{t("students.former.column.reason")}</th>
             </tr>
           </thead>
           <tbody>
@@ -250,9 +275,9 @@ function Former({ schoolId }: { schoolId: string }) {
                   {r.first_name} {r.last_name}
                 </td>
                 <td>{fmtDate(r.joined_at, zone)}</td>
-                <td>{r.joined_via.replace(/_/g, " ")}</td>
+                <td>{joinedVia(r.joined_via)}</td>
                 <td>{fmtDate(r.left_at, zone)}</td>
-                <td>{(r.left_reason ?? "—").replace(/_/g, " ")}</td>
+                <td>{leftReason(r.left_reason)}</td>
               </tr>
             ))}
           </tbody>
@@ -286,7 +311,7 @@ function AddStudent({ schoolId, onClose, onDone }: { schoolId: string; onClose: 
     setErr(null);
     try {
       await addStudent(supabase, schoolId, f);
-      onDone(`${f.first_name} added. Share their join code from their profile so they can connect the app.`);
+      onDone(t("students.add.hint.added", { name: f.first_name }));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -294,41 +319,41 @@ function AddStudent({ schoolId, onClose, onDone }: { schoolId: string; onClose: 
     }
   }
   return (
-    <Modal title="Add Student" onClose={onClose}>
+    <Modal title={t("students.add.title.modal")} onClose={onClose}>
       <form onSubmit={submit}>
         {err && <ErrorBox error={err} />}
         <div className="row">
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="fn">First name</label>
+            <label htmlFor="fn">{t("students.add.label.first")}</label>
             <input id="fn" required value={f.first_name} onChange={set("first_name")} />
           </div>
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="ln">Last name</label>
+            <label htmlFor="ln">{t("students.add.label.last")}</label>
             <input id="ln" required value={f.last_name} onChange={set("last_name")} />
           </div>
         </div>
         <div className="field">
-          <label htmlFor="bd">Birthday</label>
+          <label htmlFor="bd">{t("students.add.label.birthday")}</label>
           <input id="bd" type="date" value={f.birthday ?? ""} onChange={set("birthday")} />
         </div>
         <div className="field">
-          <label htmlFor="pn">Parent / guardian name</label>
+          <label htmlFor="pn">{t("students.add.label.parent")}</label>
           <input id="pn" value={f.parent_name} onChange={set("parent_name")} />
         </div>
         <div className="field">
-          <label htmlFor="pe">Parent email</label>
+          <label htmlFor="pe">{t("students.add.label.email")}</label>
           <input id="pe" type="email" value={f.parent_email} onChange={set("parent_email")} />
         </div>
         <div className="field">
-          <label htmlFor="ph">Package hours (optional)</label>
+          <label htmlFor="ph">{t("students.add.label.hours")}</label>
           <input id="ph" type="number" min={0} step={0.5} value={f.package_hours ?? ""} onChange={set("package_hours")} />
         </div>
         <div className="row">
           <button className="btn primary" disabled={busy}>
-            {busy ? "Adding…" : "Add Student"}
+            {busy ? t("students.add.button.busy") : t("students.add.button.save")}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("students.add.button.cancel")}
           </button>
         </div>
       </form>
@@ -346,7 +371,7 @@ function LinkStudent({ schoolId, onClose, onDone }: { schoolId: string; onClose:
     setErr(null);
     try {
       await requestStudentLink(supabase, schoolId, code);
-      onDone("Request sent. The student or parent accepts it in their app; it then appears in Enrolled.");
+      onDone(t("students.link.hint.sent"));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -354,23 +379,20 @@ function LinkStudent({ schoolId, onClose, onDone }: { schoolId: string; onClose:
     }
   }
   return (
-    <Modal title="Link A Student Who Already Uses The App" onClose={onClose}>
-      <p className="muted">
-        Students without a school can still use LicenseLogger. Ask them for the student code shown in their app’s profile. They (or a
-        parent) must accept before you see any of their drives.
-      </p>
+    <Modal title={t("students.link.title.modal")} onClose={onClose}>
+      <InfoTip>{t("students.link.hint.body")}</InfoTip>
       <form onSubmit={submit}>
         {err && <ErrorBox error={err} />}
         <div className="field">
-          <label htmlFor="code">Student code</label>
+          <label htmlFor="code">{t("students.link.label.code")}</label>
           <input id="code" className="mono" required value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
         </div>
         <div className="row">
           <button className="btn primary" disabled={busy}>
-            {busy ? "Sending…" : "Send request"}
+            {busy ? t("students.link.button.busy") : t("students.link.button.send")}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("students.link.button.cancel")}
           </button>
         </div>
       </form>

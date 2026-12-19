@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createMockClient } from "../demo/mockClient";
+import { t } from "../l10n/t";
 import type { Database } from "./database.types";
 
 export type AppSupabase = SupabaseClient<Database>;
@@ -10,9 +11,9 @@ const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export const configError =
   !isDemo && (!url || !key)
-    ? "Missing VITE_SUPABASE_URL or VITE_SUPABASE_PUBLISHABLE_KEY. Copy .env.example to .env.local and fill them in."
+    ? t("app.error.notConfigured")
     : !isDemo && key && /service_role|^sb_secret_/.test(key)
-      ? "That looks like a SECRET key. Use the publishable/anon key only."
+      ? t("app.error.secretKey")
       : null;
 
 export const supabase: AppSupabase = isDemo

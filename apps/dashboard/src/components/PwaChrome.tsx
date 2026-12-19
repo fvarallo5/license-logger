@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { t } from "../l10n/t";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void> };
 
@@ -26,7 +27,7 @@ export function PwaChrome() {
     <div className="pwa-toast" role="status">
       {needRefresh ? (
         <>
-          <span>Update ready. Reload when you’re between lessons.</span>
+          <span>{t("pwa.message.updateReady")}</span>
           <button
             className="btn sm primary"
             onClick={() => {
@@ -34,25 +35,25 @@ export function PwaChrome() {
               setNeedRefresh(false);
             }}
           >
-            Reload
+            {t("pwa.button.reload")}
           </button>
           <button className="btn sm" onClick={() => setNeedRefresh(false)}>
-            Later
+            {t("pwa.button.later")}
           </button>
         </>
       ) : (
         <>
-          <span>Install LicenseLogger on this device</span>
+          <span>{t("pwa.message.install")}</span>
           <button
             className="btn sm primary"
             onClick={() => {
               if (installEvt) void installEvt.prompt().then(() => setInstallEvt(null));
             }}
           >
-            Install
+            {t("pwa.button.install")}
           </button>
           <button className="btn sm" onClick={() => setInstallEvt(null)}>
-            Not now
+            {t("pwa.button.notNow")}
           </button>
         </>
       )}

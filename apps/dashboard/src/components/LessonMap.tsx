@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { t } from "../l10n/t";
 import type { Lesson, Lot } from "../lib/types";
 import { lessonKindLabel, lessonStatusLabel } from "../lib/labels";
 import { pinForLesson, statusColor } from "../lib/lessonPins";
@@ -15,7 +16,7 @@ function lotPinIcon() {
   });
 }
 
-const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const OSM_ATTR = t("map.credit.osm");
 
 function circleIcon(color: string, selected: boolean) {
   const size = selected ? 16 : 12;
@@ -97,7 +98,7 @@ export function LessonMap({
       const ll: L.LatLngExpression = [Number(lot.lat), Number(lot.lng)];
       bounds.push(ll);
       L.marker(ll, { icon: lotPinIcon() })
-        .bindPopup(`<strong>${escapeHtml(lot.name)}</strong><br/>Lot`)
+        .bindPopup(`<strong>${escapeHtml(lot.name)}</strong><br/>${escapeHtml(t("map.label.lot"))}`)
         .addTo(layer);
     }
 
@@ -111,7 +112,7 @@ export function LessonMap({
       const student = lesson.student_id ? names[lesson.student_id] : "";
       const m = L.marker(ll, { icon: circleIcon(color, selected), zIndexOffset: selected ? 500 : 0 })
         .bindPopup(
-          `<strong>${escapeHtml(student || (lesson.kind ? lessonKindLabel(lesson.kind) : "Lesson"))}</strong><br/>${escapeHtml(names[lesson.instructor_id] || "Instructor")}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lessonStatusLabel(lesson.status))}`,
+          `<strong>${escapeHtml(student || (lesson.kind ? lessonKindLabel(lesson.kind) : t("cal.label.lesson")))}</strong><br/>${escapeHtml(names[lesson.instructor_id] || t("label.role.instructor"))}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lessonStatusLabel(lesson.status))}`,
         )
         .addTo(layer);
       m.on("click", () => onSelectRef.current(pin.lessonId));
@@ -129,9 +130,15 @@ export function LessonMap({
 
   return (
     <div ref={wrap} className="ll-lesson-map">
-      {!hasPins ? <div className="ll-map-empty">No locations yet — pin a lot on Fleet to place lessons on the map.</div> : null}
-      <div ref={host} className="ll-lesson-map-canvas" role="application" aria-label="Lessons map" title="Lessons map" />
-      <p className="muted ll-map-help">Lots + pickup pins for visible lessons · click a pin to select</p>
+      {!hasPins ? <div className="ll-map-empty">{t("map.empty.none")}</div> : null}
+      <div
+        ref={host}
+        className="ll-lesson-map-canvas"
+        role="application"
+        aria-label={t("map.label.canvas")}
+        title={t("map.label.canvas")}
+      />
+      <p className="muted ll-map-help">{t("map.hint.pins")}</p>
     </div>
   );
 }

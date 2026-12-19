@@ -1,3 +1,5 @@
+import { t } from "../l10n/t";
+
 /** Whole cents. Pages keep showing dollars until the money screens switch over. */
 
 function groupDigits(value: number): string {
@@ -6,7 +8,7 @@ function groupDigits(value: number): string {
 
 /** `$1,234.50`. Negative cents keep a leading minus. */
 export function formatCents(cents: number): string {
-  if (!Number.isInteger(cents)) throw new Error("Cents must be a whole number.");
+  if (!Number.isInteger(cents)) throw new Error(t("money.error.wholeNumber"));
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);
   const dollars = Math.floor(abs / 100);
@@ -18,10 +20,10 @@ export function formatCents(cents: number): string {
 export function sumCents(list: readonly number[]): number {
   let total = 0;
   for (const cents of list) {
-    if (!Number.isInteger(cents)) throw new Error("Cents must be a whole number.");
+    if (!Number.isInteger(cents)) throw new Error(t("money.error.wholeNumber"));
     total += cents;
   }
-  if (!Number.isSafeInteger(total)) throw new Error("Amount is too large.");
+  if (!Number.isSafeInteger(total)) throw new Error(t("money.error.tooLarge"));
   return total;
 }
 
@@ -31,11 +33,11 @@ export function sumCents(list: readonly number[]): number {
  */
 export function parseDollarsToCents(text: string): number {
   const trimmed = text.trim().replace(/^\$/, "").replace(/,/g, "");
-  if (trimmed.startsWith("-")) throw new Error("Amount can't be negative.");
-  if (!/^\d+(\.\d+)?$/.test(trimmed)) throw new Error("Enter a dollar amount.");
+  if (trimmed.startsWith("-")) throw new Error(t("money.error.negative"));
+  if (!/^\d+(\.\d+)?$/.test(trimmed)) throw new Error(t("money.error.dollarAmount"));
   const [whole, frac = ""] = trimmed.split(".");
-  if (frac.length > 2) throw new Error("Use at most two decimal places.");
+  if (frac.length > 2) throw new Error(t("money.error.twoDecimal"));
   const cents = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
-  if (!Number.isSafeInteger(cents)) throw new Error("Amount is too large.");
+  if (!Number.isSafeInteger(cents)) throw new Error(t("money.error.tooLarge"));
   return cents;
 }

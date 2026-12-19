@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { createSchool } from "../lib/api";
 import { useSession } from "../session";
+import { t } from "../l10n";
 
 export default function Onboarding() {
   const s = useSession();
@@ -26,26 +27,25 @@ export default function Onboarding() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={submit}>
-        <h2>Set Up Your Driving School</h2>
+        <h2>{t("onboard.title.page")}</h2>
         <p className="muted">
-          You'll be the owner. After you create the school, Home will walk you through inviting staff, pinning your lot, pricing packages,
-          and adding a car. If someone already invited you, ask them to resend the invite to {s.session?.user.email}.
+          {t("onboard.hint.owner")} {t("onboard.message.walkthrough")} {t("onboard.hint.invited", { email: s.session?.user.email ?? "" })}
         </p>
         {err && <div className="alert bad">{err}</div>}
         <div className="field">
-          <label htmlFor="sn">School name</label>
+          <label htmlFor="sn">{t("onboard.label.schoolName")}</label>
           <input id="sn" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} />
         </div>
         <div className="field">
-          <label htmlFor="sc">City, state</label>
-          <input id="sc" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Austin, TX" />
+          <label htmlFor="sc">{t("onboard.label.city")}</label>
+          <input id="sc" value={city} onChange={(e) => setCity(e.target.value)} placeholder={t("onboard.example.city")} />
         </div>
         <div className="row">
           <button className="btn primary" disabled={busy}>
-            {busy ? "Creating…" : "Create school"}
+            {busy ? t("onboard.button.creating") : t("onboard.button.create")}
           </button>
           <button type="button" className="btn" onClick={() => void supabase.auth.signOut()}>
-            Sign out
+            {t("onboard.button.signOut")}
           </button>
         </div>
       </form>

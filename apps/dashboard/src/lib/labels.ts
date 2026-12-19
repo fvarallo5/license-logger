@@ -7,158 +7,158 @@ type Row<T extends keyof Database["public"]["Tables"]> = Database["public"]["Tab
 /** Sentence-case labels for codes. The same code can mean different things, so each column has its own map. */
 
 export const lessonKindLabels = {
-  btw: "Behind the wheel",
-  observation: "Observation",
-  road_test: "Road test",
-  other: "Other lesson",
-  blocked: "Blocked time",
+  btw: t("label.lessonKind.btw"),
+  observation: t("label.lessonKind.observation"),
+  road_test: t("label.lessonKind.road_test"),
+  other: t("label.lessonKind.other"),
+  blocked: t("label.lessonKind.blocked"),
 } as const;
 
 export const driveKindLabels = {
-  practice: "Practice drive",
-  lesson: "Lesson drive",
+  practice: t("label.driveKind.practice"),
+  lesson: t("label.driveKind.lesson"),
 } as const;
 
 export const contactKindLabels = {
-  guardian: "Guardian",
-  self: "Student",
-  other: "Other",
+  guardian: t("label.contactKind.guardian"),
+  self: t("label.contactKind.self"),
+  other: t("label.contactKind.other"),
 } as const;
 
 export const exportKindLabels = {
-  hours_pdf: "Hours PDF",
-  hours_csv: "Hours CSV",
-  drive_pdf: "Drive PDF",
+  hours_pdf: t("label.exportKind.hours_pdf"),
+  hours_csv: t("label.exportKind.hours_csv"),
+  drive_pdf: t("label.exportKind.drive_pdf"),
 } as const;
 
 export const notificationKindLabels = {
-  drive_pending: "Drive waiting",
-  family_invite: "Family invite",
-  family_linked: "Family linked",
-  student_join: "Student join",
-  school_link: "School link",
+  drive_pending: t("label.notificationKind.drive_pending"),
+  family_invite: t("label.notificationKind.family_invite"),
+  family_linked: t("label.notificationKind.family_linked"),
+  student_join: t("label.notificationKind.student_join"),
+  school_link: t("label.notificationKind.school_link"),
 } as const;
 
 export const meetLabels = {
-  lot: "Meet at lot",
-  pickup: "Pickup",
+  lot: t("label.meet.lot"),
+  pickup: t("label.meet.pickup"),
 } as const;
 
 export const lessonStatusLabels = {
-  booked: "Booked",
-  in_lesson: "In lesson",
-  taught: "Taught",
-  no_show: "No-show",
-  cancelled: "Cancelled",
-  canceled: "Cancelled",
-  confirmed: "Confirmed",
-  requested: "Requested",
+  booked: t("label.lessonStatus.booked"),
+  in_lesson: t("label.lessonStatus.in_lesson"),
+  taught: t("label.lessonStatus.taught"),
+  no_show: t("label.lessonStatus.no_show"),
+  cancelled: t("label.lessonStatus.cancelled"),
+  canceled: t("label.lessonStatus.canceled"),
+  confirmed: t("label.lessonStatus.confirmed"),
+  requested: t("label.lessonStatus.requested"),
 } as const;
 
 export const requestStatusLabels = {
-  pending: "Requested",
-  accepted: "Accepted",
-  declined: "Declined",
-  cancelled: "Cancelled",
-  requested: "Requested",
+  pending: t("label.requestStatus.pending"),
+  accepted: t("label.requestStatus.accepted"),
+  declined: t("label.requestStatus.declined"),
+  cancelled: t("label.requestStatus.cancelled"),
+  requested: t("label.requestStatus.requested"),
 } as const;
 
 export const driveStatusLabels = {
-  in_progress: "Driving now",
-  pending: "Waiting",
-  signed: "Signed",
-  rejected: "Rejected",
-  voided: "Voided",
+  in_progress: t("label.driveStatus.in_progress"),
+  pending: t("label.driveStatus.pending"),
+  signed: t("label.driveStatus.signed"),
+  rejected: t("label.driveStatus.rejected"),
+  voided: t("label.driveStatus.voided"),
 } as const;
 
 export const invoiceStatusLabels = {
-  draft: "Draft",
-  open: "Open",
-  partially_paid: "Partly paid",
-  paid: "Paid",
-  void: "Void",
+  draft: t("label.invoiceStatus.draft"),
+  open: t("label.invoiceStatus.open"),
+  partially_paid: t("label.invoiceStatus.partially_paid"),
+  paid: t("label.invoiceStatus.paid"),
+  void: t("label.invoiceStatus.void"),
 } as const;
 
 export const payRunStatusLabels = {
-  draft: "Draft",
-  approved: "Approved",
-  paid: "Paid",
-  void: "Void",
+  draft: t("label.payRunStatus.draft"),
+  approved: t("label.payRunStatus.approved"),
+  paid: t("label.payRunStatus.paid"),
+  void: t("label.payRunStatus.void"),
 } as const;
 
 export const roleLabels = {
-  owner: "Owner",
-  admin: "Admin",
-  front_desk: "Front desk",
-  instructor: "Instructor",
+  owner: t("label.role.owner"),
+  admin: t("label.role.admin"),
+  front_desk: t("label.role.front_desk"),
+  instructor: t("label.role.instructor"),
 } as const satisfies Record<Role, string>;
 
 export const signMethodLabels = {
-  on_device: "On student's phone",
-  family_account: "Family account",
-  instructor: "Instructor",
+  on_device: t("label.signMethod.on_device"),
+  family_account: t("label.signMethod.family_account"),
+  instructor: t("label.signMethod.instructor"),
 } as const;
 
 export const whoStartsLabels = {
-  instructor: "The instructor",
-  student: "The student",
-  either: "Either one",
+  instructor: t("label.whoStarts.instructor"),
+  student: t("label.whoStarts.student"),
+  either: t("label.whoStarts.either"),
 } as const;
 
 export const packageStatusLabels = {
-  active: "Active",
-  exhausted: "Used up",
-  expired: "Expired",
-  void: "Void",
+  active: t("label.packageStatus.active"),
+  exhausted: t("label.packageStatus.exhausted"),
+  expired: t("label.packageStatus.expired"),
+  void: t("label.packageStatus.void"),
 } as const;
 
 export const familyLinkStatusLabels = {
-  active: "Active",
-  revoked: "Revoked",
+  active: t("label.familyLinkStatus.active"),
+  revoked: t("label.familyLinkStatus.revoked"),
 } as const;
 
 export const exportStatusLabels = {
-  ready: "Ready",
-  failed: "Failed",
-  expired: "Expired",
+  ready: t("label.exportStatus.ready"),
+  failed: t("label.exportStatus.failed"),
+  expired: t("label.exportStatus.expired"),
 } as const;
 
 export const notificationStatusLabels = {
-  queued: "Queued",
-  sending: "Sending",
-  sent: "Sent",
-  failed: "Failed",
-  dead: "Stopped",
-  skipped: "Skipped",
+  queued: t("label.notificationStatus.queued"),
+  sending: t("label.notificationStatus.sending"),
+  sent: t("label.notificationStatus.sent"),
+  failed: t("label.notificationStatus.failed"),
+  dead: t("label.notificationStatus.dead"),
+  skipped: t("label.notificationStatus.skipped"),
 } as const;
 
 export const ruleStatusLabels = {
-  verified: "Verified",
-  partially_verified: "Partly verified",
-  unconfirmed: "Unconfirmed",
-  active: "Active",
+  verified: t("label.ruleStatus.verified"),
+  partially_verified: t("label.ruleStatus.partially_verified"),
+  unconfirmed: t("label.ruleStatus.unconfirmed"),
+  active: t("label.ruleStatus.active"),
 } as const;
 
 export const qboConnectionStatusLabels = {
-  connected: "Connected",
-  needs_reauth: "Needs sign-in",
-  disconnected: "Disconnected",
-  active: "Connected",
+  connected: t("label.qboConnectionStatus.connected"),
+  needs_reauth: t("label.qboConnectionStatus.needs_reauth"),
+  disconnected: t("label.qboConnectionStatus.disconnected"),
+  active: t("label.qboConnectionStatus.active"),
 } as const;
 
 export const qboJobStatusLabels = {
-  queued: "Queued",
-  running: "Running",
-  done: "Done",
-  failed: "Failed",
-  dead: "Stopped",
+  queued: t("label.qboJobStatus.queued"),
+  running: t("label.qboJobStatus.running"),
+  done: t("label.qboJobStatus.done"),
+  failed: t("label.qboJobStatus.failed"),
+  dead: t("label.qboJobStatus.dead"),
 } as const;
 
 export const seatLabels = {
-  active: "Active",
-  waitlist: "Waitlist",
-  graduated: "Graduated",
-  inactive: "Inactive",
+  active: t("label.seat.active"),
+  waitlist: t("label.seat.waitlist"),
+  graduated: t("label.seat.graduated"),
+  inactive: t("label.seat.inactive"),
 } as const;
 
 export const LABEL_GROUPS = {

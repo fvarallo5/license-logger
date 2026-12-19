@@ -225,6 +225,11 @@ main.page {
   margin: 6px 0 12px;
   flex-wrap: wrap;
 }
+.ph-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .ph h1 {
   margin: 0;
   font-size: 24px;
@@ -276,9 +281,7 @@ table.t {
   border-collapse: collapse;
 }
 table.t th {
-  text-transform: uppercase;
-  font-size: 10px;
-  letter-spacing: 0.05em;
+  font-size: 13px;
   color: var(--muted);
   text-align: left;
   padding: 6px 8px;
@@ -296,6 +299,11 @@ table.t tr.flag td {
 }
 table.t td.num {
   text-align: right;
+}
+.btn.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .btn {
   border: 1px solid var(--brand-ink);
@@ -352,8 +360,6 @@ table.t td.num {
   gap: 5px;
   font-size: 12px;
   line-height: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 999px;
@@ -1326,8 +1332,6 @@ nav.tabs {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   color: var(--muted);
 }
 .ll-split-sel {

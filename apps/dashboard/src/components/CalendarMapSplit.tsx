@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { t } from "../l10n/t";
 import { supabase } from "../lib/supabase";
 import { listLots, schedule } from "../lib/api";
 import type { Lesson, Lot } from "../lib/types";
@@ -16,7 +17,7 @@ async function studentNames(ids: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const row of data ?? []) {
     const r = row as { id: string; first_name?: string | null; last_name?: string | null };
-    out[r.id] = [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || "Student";
+    out[r.id] = [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || t("cal.label.student");
   }
   return out;
 }
@@ -109,14 +110,14 @@ export function CalendarMapSplit({
   const selected = useMemo(() => calLessons.find((l) => l.id === selectedId) ?? null, [calLessons, selectedId]);
   const onSelect = useCallback((id: string | null) => setSelectedId(id), []);
   const mappable = useMemo(() => calLessons.filter((l) => Boolean(pinForLesson(l, lots))), [calLessons, lots]);
-  const heading = title ?? (desktop ? "Schedule & Map" : "Schedule");
+  const heading = title ?? (desktop ? t("cal.title.scheduleMap") : t("shell.title.schedule"));
   const layoutKey = `${view}-${anchor.toISOString().slice(0, 10)}-${calLessons.length}`;
 
   return (
-    <Card title={heading} count={`${calLessons.length} lessons`}>
+    <Card title={heading} count={t("cal.count.lessons", { count: calLessons.length })}>
       <div className={`ll-split${desktop ? "" : " is-mobile"}`} data-testid="calendar-map-split">
-        <section className="ll-split-pane" aria-label="Calendar pane">
-          {desktop && <h3 className="ll-split-h">Calendar</h3>}
+        <section className="ll-split-pane" aria-label={t("cal.label.calendarPane")}>
+          {desktop && <h3 className="ll-split-h">{t("shell.tab.calendar")}</h3>}
           <LessonCalendar
             lessons={calLessons}
             names={allNames}
@@ -130,9 +131,9 @@ export function CalendarMapSplit({
           />
         </section>
         {desktop && (
-          <section className="ll-split-pane ll-split-pane-map" aria-label="Map pane">
-            <h3 className="ll-split-h">Map</h3>
-            <Suspense fallback={<div className="ll-map-empty muted">Loading map…</div>}>
+          <section className="ll-split-pane ll-split-pane-map" aria-label={t("cal.label.mapPane")}>
+            <h3 className="ll-split-h">{t("cal.title.map")}</h3>
+            <Suspense fallback={<div className="ll-map-empty muted">{t("cal.message.loadingMap")}</div>}>
               <LessonMap
                 lessons={mappable}
                 lots={lots}
@@ -149,19 +150,19 @@ export function CalendarMapSplit({
         <div className="ll-split-sel">
           <strong>
             {selected.student_id
-              ? allNames[selected.student_id] || (selected.kind ? lessonKindLabel(selected.kind) : "Lesson")
+              ? allNames[selected.student_id] || (selected.kind ? lessonKindLabel(selected.kind) : t("cal.label.lesson"))
               : selected.kind
                 ? lessonKindLabel(selected.kind)
-                : "Lesson"}
+                : t("cal.label.lesson")}
           </strong>
           <span className="muted">
             {" "}
-            · {allNames[selected.instructor_id] || "Instructor"} · {selected.meet ? meetLabel(selected.meet) : "—"} ·{" "}
+            · {allNames[selected.instructor_id] || t("label.role.instructor")} · {selected.meet ? meetLabel(selected.meet) : "—"} ·{" "}
             {lessonStatusLabel(selected.status)}
           </span>
           {desktop && (
             <Link className="btn sm primary" to="/board" style={{ marginLeft: "auto" }}>
-              Open on Board
+              {t("cal.button.openBoard")}
             </Link>
           )}
         </div>

@@ -6,6 +6,8 @@ import { fmtDateTime } from "../lib/format";
 import { label } from "../lib/labels";
 import { schoolTimeZone } from "../lib/time";
 import type { QboStatus } from "../lib/types";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 import { Badge, Card, ErrorBox, Loading, PageHeader } from "../components/ui";
 
 const ENABLE = import.meta.env.VITE_ENABLE_QBO === "1";
@@ -54,7 +56,7 @@ export default function QuickBooks() {
     setNote(null);
     try {
       await qboSyncNow(supabase, schoolId);
-      setNote("Sync queued.");
+      setNote(t("qbo.label.syncQueued"));
       load();
     } catch (e) {
       setErr(friendly(e));
@@ -65,27 +67,31 @@ export default function QuickBooks() {
 
   return (
     <>
-      <PageHeader title="QuickBooks" desc="Sync Students, Invoices And Payments With QuickBooks Online." />
-      {!ENABLE && (
-        <div className="alert warn">
-          QuickBooks sync is not enabled for this deployment yet. Ask your LicenseLogger admin to turn it on (see
-          docs/PHASE5_EXPORT_QBO.md). Status still loads.
-        </div>
-      )}
+      <PageHeader
+        title={t("qbo.title.page")}
+        desc={t("qbo.subtitle.text")}
+        info={
+          !ENABLE ? (
+            <InfoTip>
+              {t("qbo.hint.notTurnedOn")} {t("qbo.hint.askAdmin")}
+            </InfoTip>
+          ) : undefined
+        }
+      />
       {note && (
         <div className="alert warn" role="status">
           {note}
         </div>
       )}
       <Card
-        title="Connection"
+        title={t("qbo.title.connection")}
         actions={
           d === undefined ? null : conn ? (
             <Badge tone={conn.status === "active" || conn.status === "connected" ? "ok" : "warn"}>
               {label("qboConnectionStatus", conn.status)}
             </Badge>
           ) : (
-            <Badge>not connected</Badge>
+            <Badge>{t("qbo.label.notConnected")}</Badge>
           )
         }
       >
@@ -96,38 +102,47 @@ export default function QuickBooks() {
         ) : conn ? (
           <>
             <dl className="kv">
-              <dt>Company</dt>
+              <dt>{t("qbo.label.company")}</dt>
               <dd>{conn.company_name ?? "—"}</dd>
-              <dt>Last sync</dt>
+              <dt>{t("qbo.label.lastSync")}</dt>
               <dd>{fmtDateTime(conn.last_sync_at, zone)}</dd>
-              <dt>Queue</dt>
+              <dt>{t("qbo.label.queue")}</dt>
               <dd>
-                {conn.queued} waiting · {conn.failed} retrying ·{" "}
-                {conn.dead > 0 ? <Badge tone="bad">{conn.dead} need attention</Badge> : "0 stuck"}
+                {conn.queued === 1 ? t("qbo.queue.waitingOne") : t("qbo.queue.waitingMany", { count: conn.queued })}
+                {" · "}
+                {conn.failed === 1 ? t("qbo.queue.retryingOne") : t("qbo.queue.retryingMany", { count: conn.failed })}
+                {" · "}
+                {conn.dead > 0 ? (
+                  <Badge tone="bad">
+                    {conn.dead === 1 ? t("qbo.queue.attentionOne") : t("qbo.queue.attentionMany", { count: conn.dead })}
+                  </Badge>
+                ) : (
+                  t("qbo.queue.stuck")
+                )}
               </dd>
               {conn.last_error && (
                 <>
-                  <dt>Last error</dt>
+                  <dt>{t("qbo.label.lastError")}</dt>
                   <dd className="muted">{conn.last_error}</dd>
                 </>
               )}
             </dl>
             <div className="row" style={{ marginTop: "0.75rem" }}>
               <button className="btn primary" disabled={!ENABLE || busy} onClick={() => void syncNow()}>
-                Sync now
+                {t("qbo.button.sync")}
               </button>
             </div>
           </>
         ) : (
           <>
-            <p>This school isn’t connected to QuickBooks.</p>
+            <p>{t("qbo.hint.disconnected")}</p>
             <button
               className="btn primary"
               disabled={!ENABLE || busy}
-              title={ENABLE ? "Connect QuickBooks" : "QuickBooks Connection Is Not Enabled Yet"}
+              title={ENABLE ? t("qbo.button.connectTitle") : t("qbo.button.connectDisabled")}
               onClick={() => void connect()}
             >
-              Connect to QuickBooks
+              {t("qbo.button.connect")}
             </button>
           </>
         )}

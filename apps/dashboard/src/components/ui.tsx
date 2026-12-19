@@ -1,10 +1,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { t } from "../l10n/t";
 import { ProgressBar } from "./kit/ProgressBar";
 
 export { PageHeader } from "./kit/PageHeader";
 export { Card } from "./kit/Card";
 
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label = t("shell.loading") }: { label?: string }) {
   return (
     <div className="state" role="status">
       {label}
@@ -25,7 +26,7 @@ export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => vo
       {error}{" "}
       {onRetry && (
         <button className="btn sm" onClick={onRetry}>
-          Try again
+          {t("kit.button.tryAgain")}
         </button>
       )}
     </div>
@@ -51,13 +52,13 @@ export function Pager({
 }) {
   if (!hasPrev && !hasNext) return null;
   return (
-    <nav className="pager" aria-label="Pagination">
-      <span>Page {page + 1}</span>
+    <nav className="pager" aria-label={t("kit.label.pagination")}>
+      <span>{t("kit.label.page", { page: page + 1 })}</span>
       <button className="btn sm" disabled={!hasPrev || loading} onClick={onPrev}>
-        ← Prev
+        ← {t("kit.button.previous")}
       </button>
       <button className="btn sm" disabled={!hasNext || loading} onClick={onNext}>
-        Next →
+        {t("kit.button.next")} →
       </button>
     </nav>
   );

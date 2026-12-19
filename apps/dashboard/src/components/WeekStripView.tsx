@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { t } from "../l10n/t";
 import type { Lesson } from "../lib/types";
 import { addDays, startOfDay, statusColor, statusTone, weekStart } from "../lib/lessonPins";
 import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
@@ -11,9 +12,9 @@ function sameDay(a: Date, b: Date) {
 }
 
 function studentLabel(l: Lesson, names: Record<string, string>) {
-  if (l.kind === "blocked") return l.name || "Blocked";
+  if (l.kind === "blocked") return l.name || t("cal.label.blocked");
   if (l.student_id && names[l.student_id]) return names[l.student_id];
-  return l.topic || (l.kind ? lessonKindLabel(l.kind) : "Lesson");
+  return l.topic || (l.kind ? lessonKindLabel(l.kind) : t("cal.label.lesson"));
 }
 
 /**
@@ -60,7 +61,7 @@ export function WeekStripView({
 
   return (
     <div className="ll-week-d" data-testid="week-strip-view">
-      <div className="ll-week-d-strip" role="tablist" aria-label="Days of week">
+      <div className="ll-week-d-strip" role="tablist" aria-label={t("cal.label.daysOfWeek")}>
         {days.map((day, i) => {
           const on = sameDay(day, selectedDay);
           const isToday = sameDay(day, today);
@@ -76,9 +77,12 @@ export function WeekStripView({
             >
               <span className="ll-week-d-dow">{formatDate(day, zone, { weekday: "short" })}</span>
               <span className="ll-week-d-dom">{day.getDate()}</span>
-              <span className="ll-week-d-cnt" aria-label={`${n} lesson${n === 1 ? "" : "s"}`}>
+              <span
+                className="ll-week-d-cnt"
+                aria-label={n === 1 ? t("cal.aria.lessonOne", { count: n }) : t("cal.aria.lessonMany", { count: n })}
+              >
                 {n}
-                <span className="ll-week-d-cnt-lbl"> lesson{n === 1 ? "" : "s"}</span>
+                <span className="ll-week-d-cnt-lbl">{n === 1 ? t("cal.suffix.lesson") : t("cal.suffix.lessons")}</span>
               </span>
             </button>
           );
@@ -88,17 +92,17 @@ export function WeekStripView({
       <div className="ll-week-d-detail">
         <div className="ll-week-d-detail-h">
           <strong>{dayTitle}</strong>
-          {sameDay(selectedDay, today) ? <span className="pill soft-ink">Today</span> : null}
+          {sameDay(selectedDay, today) ? <span className="pill soft-ink">{t("cal.button.today")}</span> : null}
         </div>
         {rows.length === 0 ? (
-          <p className="ll-cal-empty muted">No lessons this day</p>
+          <p className="ll-cal-empty muted">{t("cal.empty.day")}</p>
         ) : (
           <ul className="ll-week-d-list">
             {rows.map((l) => {
               const on = selectedId === l.id;
               const color = statusColor(l.status);
               const student = studentLabel(l, names);
-              const instructor = names[l.instructor_id] || "Instructor";
+              const instructor = names[l.instructor_id] || t("label.role.instructor");
               return (
                 <li key={l.id}>
                   <button

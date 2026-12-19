@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { t } from "../l10n/t";
 import type { Lesson } from "../lib/types";
 import { addDays, startOfDay, statusColor, statusTone, weekStart } from "../lib/lessonPins";
 import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
@@ -56,7 +57,7 @@ function LessonList({
     <div className="ll-cal-grid day">
       <div className="ll-cal-day">
         {rows.length === 0 ? (
-          <p className="ll-cal-empty muted">No lessons</p>
+          <p className="ll-cal-empty muted">{t("cal.empty.none")}</p>
         ) : (
           <ul className="ll-cal-list">
             {rows.map((l) => {
@@ -73,9 +74,9 @@ function LessonList({
                     <span className="ll-cal-time">{formatTime(l.start_at, zone)}</span>
                     <span className="ll-cal-dot" style={{ background: color }} aria-hidden />
                     <span className="ll-cal-copy">
-                      <strong>{l.topic || (l.kind ? lessonKindLabel(l.kind) : "Lesson")}</strong>
+                      <strong>{l.topic || (l.kind ? lessonKindLabel(l.kind) : t("cal.label.lesson"))}</strong>
                       <small className="muted">
-                        {names[l.instructor_id] || "Instructor"}
+                        {names[l.instructor_id] || t("label.role.instructor")}
                         {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       </small>
                     </span>
@@ -125,7 +126,7 @@ export function LessonCalendar({
       return <LessonList lessons={lessons} names={names} anchor={anchor} selectedId={selectedId} onSelect={onSelect} />;
     }
     return (
-      <Suspense fallback={<div className="ll-fc-loading muted">Loading calendar…</div>}>
+      <Suspense fallback={<div className="ll-fc-loading muted">{t("cal.message.loadingCalendar")}</div>}>
         <LessonCalendarGrid lessons={lessons} names={names} view={view} anchor={anchor} selectedId={selectedId} onSelect={onSelect} />
       </Suspense>
     );
@@ -134,23 +135,33 @@ export function LessonCalendar({
   return (
     <div className={`ll-cal ll-cal-${mode}`}>
       <div className="ll-cal-toolbar">
-        <div className="seg" aria-label="Calendar range">
+        <div className="seg" aria-label={t("cal.label.range")}>
           {views.map((v) => (
             <button key={v} type="button" aria-pressed={view === v} className={view === v ? "on" : ""} onClick={() => onViewChange(v)}>
-              {v === "day" ? "Day" : v === "week" ? "Week" : "Month"}
+              {v === "day" ? t("cal.tab.day") : v === "week" ? t("cal.tab.week") : t("cal.tab.month")}
             </button>
           ))}
         </div>
         <div className="ll-cal-nav">
-          <button type="button" className="btn sm" aria-label="Previous" onClick={() => onAnchorChange(shiftAnchor(view, anchor, -1))}>
+          <button
+            type="button"
+            className="btn sm"
+            aria-label={t("kit.button.previous")}
+            onClick={() => onAnchorChange(shiftAnchor(view, anchor, -1))}
+          >
             ←
           </button>
           <span className="pill soft-ink ll-cal-title">{headerLabel(view, anchor, zone)}</span>
-          <button type="button" className="btn sm" aria-label="Next" onClick={() => onAnchorChange(shiftAnchor(view, anchor, 1))}>
+          <button
+            type="button"
+            className="btn sm"
+            aria-label={t("kit.button.next")}
+            onClick={() => onAnchorChange(shiftAnchor(view, anchor, 1))}
+          >
             →
           </button>
           <button type="button" className="btn sm" onClick={() => onAnchorChange(new Date())}>
-            Today
+            {t("cal.button.today")}
           </button>
         </div>
       </div>

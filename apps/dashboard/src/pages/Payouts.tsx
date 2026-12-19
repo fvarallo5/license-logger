@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { computeInstructorPay, friendly, profileNames, type InstructorPayRow } from "../lib/api";
 import { useSchool } from "../session";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 
 function monthBounds(d = new Date()) {
@@ -45,33 +47,41 @@ export default function PayoutsPage() {
 
   return (
     <>
-      <PageHeader title="Payouts" desc="Taught Lesson Hours × Each Instructor’s Hourly Rate. Only People With Pay Access Can See Rates.">
+      <PageHeader
+        title={t("payouts.title.page")}
+        desc={t("payouts.hint.subtitle")}
+        info={
+          <InfoTip>
+            {t("payouts.hint.rates")} {t("payouts.hint.totals")} {t("payouts.hint.history")}
+          </InfoTip>
+        }
+      >
         <label className="row">
-          From
+          {t("payouts.label.from")}
           <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
         </label>
         <label className="row">
-          To
+          {t("payouts.label.to")}
           <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
         </label>
         <button className="btn" onClick={() => void load()}>
-          Refresh
+          {t("payouts.button.refresh")}
         </button>
       </PageHeader>
       {err && <ErrorBox error={err} onRetry={load} />}
-      <Card title="Period Totals" count={rows ? `$${total.toFixed(2)}` : undefined}>
+      <Card title={t("payouts.title.period")} count={rows ? `$${total.toFixed(2)}` : undefined}>
         {rows === null ? (
           <Loading />
         ) : !rows.length ? (
-          <Empty>No taught lessons in this period (or rates not set on People).</Empty>
+          <Empty>{t("payouts.message.empty")}</Empty>
         ) : (
           <table className="t">
             <thead>
               <tr>
-                <th>Instructor</th>
-                <th className="num">Hours</th>
-                <th className="num">Rate</th>
-                <th className="num">Amount</th>
+                <th>{t("payouts.column.instructor")}</th>
+                <th className="num">{t("payouts.column.hours")}</th>
+                <th className="num">{t("payouts.column.rate")}</th>
+                <th className="num">{t("payouts.column.amount")}</th>
               </tr>
             </thead>
             <tbody>
@@ -87,9 +97,6 @@ export default function PayoutsPage() {
           </table>
         )}
       </Card>
-      <p className="muted">
-        Totals update from taught lessons. Saving a pay run will be available once payroll history is turned on for your school.
-      </p>
     </>
   );
 }
