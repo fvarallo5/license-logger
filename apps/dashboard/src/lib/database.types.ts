@@ -1350,6 +1350,7 @@ export type Database = {
           environment: string;
           last_error: string | null;
           last_sync_at: string | null;
+          manual_sync_requested_at: string | null;
           realm_id: string;
           refresh_expires_at: string | null;
           school_id: string;
@@ -1364,6 +1365,7 @@ export type Database = {
           environment?: string;
           last_error?: string | null;
           last_sync_at?: string | null;
+          manual_sync_requested_at?: string | null;
           realm_id: string;
           refresh_expires_at?: string | null;
           school_id: string;
@@ -1378,6 +1380,7 @@ export type Database = {
           environment?: string;
           last_error?: string | null;
           last_sync_at?: string | null;
+          manual_sync_requested_at?: string | null;
           realm_id?: string;
           refresh_expires_at?: string | null;
           school_id?: string;
@@ -2559,6 +2562,16 @@ export type Database = {
         Args: { p_reason?: string; p_reservation_id: string };
         Returns: undefined;
       };
+      desk_search: {
+        Args: { p_limit?: number; p_q: string; p_school_id: string };
+        Returns: {
+          id: string;
+          kind: string;
+          score: number;
+          subtitle: string;
+          title: string;
+        }[];
+      };
       family_pending_drives: {
         Args: {
           p_before_id?: string | null;
@@ -2679,6 +2692,7 @@ export type Database = {
       };
       qbo_begin_connect: { Args: { p_school_id: string }; Returns: string };
       qbo_disconnect: { Args: { p_school_id: string }; Returns: undefined };
+      qbo_request_sync: { Args: { p_school_id: string }; Returns: number };
       qbo_sync_status: {
         Args: { p_school_id: string };
         Returns: {
@@ -2687,6 +2701,7 @@ export type Database = {
           failed: number;
           last_error: string;
           last_sync_at: string;
+          pending: number;
           queued: number;
           refresh_expires_at: string;
           status: string;

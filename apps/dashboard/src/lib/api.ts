@@ -345,7 +345,7 @@ export async function qboConnect(sb: AppSupabase, schoolId: string): Promise<{ u
 }
 
 export async function qboSyncNow(sb: AppSupabase, schoolId: string): Promise<void> {
-  const { error } = await sb.functions.invoke("qbo-sync", { body: { school_id: schoolId } });
+  const { error } = await sb.rpc("qbo_request_sync", { p_school_id: schoolId });
   if (error) throw error;
 }
 
