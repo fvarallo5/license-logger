@@ -45,11 +45,11 @@ export function statusTone(status: string): "ok" | "info" | "warn" | "bad" | "" 
 
 export function statusColor(status: string): string {
   const t = statusTone(status);
-  if (t === "ok") return "#059669";
-  if (t === "info") return "#0d9488";
-  if (t === "warn") return "#d97706";
-  if (t === "bad") return "#e11d48";
-  return "#64748b";
+  if (t === "ok") return "var(--ok-fill)";
+  if (t === "info") return "var(--info-fill)";
+  if (t === "warn") return "var(--warn-fill)";
+  if (t === "bad") return "var(--bad-fill)";
+  return "var(--neutral-fill)";
 }
 
 export function startOfDay(d: Date): Date {

@@ -117,7 +117,7 @@ export function DeskShell({
           <div className="side-brand">
             <span className="logo-mark" aria-hidden />
             <div>
-              <strong>LicenseLogger</strong>
+              <strong className="wordmark">LicenseLogger</strong>
               <small>School Desk</small>
             </div>
             <button type="button" className="btn icon ghost side-close" aria-label="Close menu" onClick={() => setOpen(false)}>

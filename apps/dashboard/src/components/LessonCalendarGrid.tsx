@@ -61,7 +61,7 @@ export default function LessonCalendarGrid({
           end: l.end_at,
           backgroundColor: color,
           borderColor: `hsl(${hue} 45% 35%)`,
-          textColor: "#fff",
+          textColor: "var(--on-brand)",
           extendedProps: {
             status: l.status,
             instructor,

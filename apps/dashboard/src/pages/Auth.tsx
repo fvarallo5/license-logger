@@ -50,10 +50,7 @@ export default function AuthPage() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={submit}>
-        <div className="logo" style={{ marginBottom: 8 }}>
-          <i />
-          LicenseLogger <span className="muted">for schools</span>
-        </div>
+        <img className="auth-logo" src="/brand/logo-on-light.svg" alt="LicenseLogger" />
         <h2 style={{ marginTop: 0 }}>{title}</h2>
         {msg && (
           <div className={`alert ${msg.tone} ${signupDone ? "alert-lg" : ""}`} role="alert">
@@ -148,6 +145,7 @@ export function NewPasswordPage() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={submit}>
+        <img className="auth-logo" src="/brand/logo-on-light.svg" alt="LicenseLogger" />
         <h2>Choose A New Password</h2>
         {err && <div className="alert bad">{err}</div>}
         <div className="field">
