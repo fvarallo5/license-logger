@@ -1698,6 +1698,7 @@ export type Database = {
           default_lesson_minutes: number;
           id: string;
           name: string;
+          notify_settings: Json;
           package_draw: string;
           phone: string;
           timezone: string;
@@ -1711,6 +1712,7 @@ export type Database = {
           default_lesson_minutes?: number;
           id?: string;
           name: string;
+          notify_settings?: Json;
           package_draw?: string;
           phone?: string;
           timezone?: string;
@@ -1724,6 +1726,7 @@ export type Database = {
           default_lesson_minutes?: number;
           id?: string;
           name?: string;
+          notify_settings?: Json;
           package_draw?: string;
           phone?: string;
           timezone?: string;
@@ -2754,6 +2757,7 @@ export type Database = {
         Returns: undefined;
       };
       release_student: { Args: { p_student_id: string }; Returns: Json };
+      remind_family: { Args: { p_drive_id: string }; Returns: number };
       request_slot: {
         Args: {
           p_car_id?: string;
@@ -3038,6 +3042,10 @@ export type Database = {
           p_student_id: string;
         };
         Returns: undefined;
+      };
+      update_notify_settings: {
+        Args: { p_school_id: string; p_settings: Json };
+        Returns: Json;
       };
       update_school: {
         Args: {
