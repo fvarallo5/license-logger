@@ -2556,6 +2556,16 @@ export type Database = {
         Args: { p_reason?: string; p_reservation_id: string };
         Returns: undefined;
       };
+      desk_search: {
+        Args: { p_limit?: number; p_q: string; p_school_id: string };
+        Returns: {
+          id: string;
+          kind: string;
+          score: number;
+          subtitle: string;
+          title: string;
+        }[];
+      };
       family_pending_drives: {
         Args: {
           p_before_id?: string | null;
