@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
 import { supabase } from "../lib/supabase";
-import { addCar, addLot, friendly, listCars, listLots, membersPage, profileNames, updateCarCompliance, updateLotCoords } from "../lib/api";
+import { addCar, addLot, friendly, listCars, listLots, profileNames, updateCarCompliance, updateLotCoords } from "../lib/api";
+import { useAllMembers } from "../lib/useAllMembers";
 import { useSchool } from "../session";
 const LotMap = lazy(() => import("../components/LotMap").then((m) => ({ default: m.LotMap })));
-import type { Car, Lot, Member } from "../lib/types";
+import type { Car, Lot } from "../lib/types";
 import { Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 
 function dueTone(d: string | null | undefined): string {
@@ -18,9 +19,10 @@ export default function FleetPage() {
   const membership = useSchool();
   const schoolId = membership.school_id;
   const schoolCity = membership.schools?.city ?? "";
+  const { members, error: membersError } = useAllMembers();
+  const instructors = useMemo(() => members.filter((m) => m.role === "instructor" || m.role === "owner" || m.role === "admin"), [members]);
   const [cars, setCars] = useState<Car[] | null>(null);
   const [lots, setLots] = useState<Lot[]>([]);
-  const [instructors, setInstructors] = useState<Member[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [showCar, setShowCar] = useState(false);
@@ -34,21 +36,9 @@ export default function FleetPage() {
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const [c, l, mem] = await Promise.all([
-        listCars(supabase, schoolId),
-        listLots(supabase, schoolId),
-        membersPage(supabase, schoolId, 0),
-      ]);
+      const [c, l] = await Promise.all([listCars(supabase, schoolId), listLots(supabase, schoolId)]);
       setCars(c);
       setLots(l);
-      const inst = mem.rows.filter((m) => ["instructor", "owner", "admin"].includes(m.role));
-      setInstructors(inst);
-      setNames(
-        await profileNames(
-          supabase,
-          inst.map((m) => m.user_id),
-        ),
-      );
     } catch (e) {
       setErr(friendly(e));
       setCars([]);
@@ -58,6 +48,22 @@ export default function FleetPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (membersError) setErr(membersError);
+  }, [membersError]);
+
+  useEffect(() => {
+    const ids = instructors.map((m) => m.user_id);
+    if (!ids.length) return;
+    let live = true;
+    void profileNames(supabase, ids).then((n) => {
+      if (live) setNames(n);
+    });
+    return () => {
+      live = false;
+    };
+  }, [instructors]);
 
   const mapLots = useMemo(() => lots.filter((l) => l.lat != null && l.lng != null), [lots]);
 

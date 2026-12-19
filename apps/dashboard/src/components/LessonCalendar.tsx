@@ -1,6 +1,9 @@
 import { lazy, Suspense } from "react";
 import type { Lesson } from "../lib/types";
 import { addDays, startOfDay, statusColor, statusTone, weekStart } from "../lib/lessonPins";
+import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
+import { formatDate, formatTime, schoolTimeZone } from "../lib/time";
+import { useSchool } from "../session";
 import { Badge } from "./ui";
 import { WeekStripView } from "./WeekStripView";
 
@@ -8,28 +11,16 @@ export type CalView = "day" | "week" | "month";
 
 const LessonCalendarGrid = lazy(() => import("./LessonCalendarGrid"));
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-function fmtDay(d: Date) {
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-}
 function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-function headerLabel(view: CalView, anchor: Date): string {
-  if (view === "month") {
-    return anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-  }
-  if (view === "day") return fmtDay(anchor);
+function headerLabel(view: CalView, anchor: Date, zone: string): string {
+  if (view === "month") return formatDate(anchor, zone, { month: "long", year: "numeric" });
+  if (view === "day") return formatDate(anchor, zone, { weekday: "short", month: "short", day: "numeric" });
   const start = weekStart(anchor);
   const end = addDays(start, 6);
-  const sameMonth = start.getMonth() === end.getMonth();
-  if (sameMonth) {
-    return `${start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${end.getDate()}, ${end.getFullYear()}`;
-  }
-  return `${fmtDay(start)} – ${fmtDay(end)}`;
+  return `${formatDate(start, zone, { month: "short", day: "numeric" })} – ${formatDate(end, zone, { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
 function shiftAnchor(view: CalView, anchor: Date, dir: -1 | 1): Date {
@@ -54,6 +45,7 @@ function LessonList({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const day = startOfDay(anchor);
   const rows = lessons
     .filter((l) => sameDay(new Date(l.start_at), day))
@@ -78,16 +70,16 @@ function LessonList({
                     style={{ borderLeftColor: color }}
                     onClick={() => onSelect(l.id)}
                   >
-                    <span className="ll-cal-time">{fmtTime(l.start_at)}</span>
+                    <span className="ll-cal-time">{formatTime(l.start_at, zone)}</span>
                     <span className="ll-cal-dot" style={{ background: color }} aria-hidden />
                     <span className="ll-cal-copy">
-                      <strong>{l.kind || l.topic || "Lesson"}</strong>
+                      <strong>{l.topic || (l.kind ? lessonKindLabel(l.kind) : "Lesson")}</strong>
                       <small className="muted">
                         {names[l.instructor_id] || "Instructor"}
-                        {l.meet ? ` · ${l.meet}` : ""}
+                        {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       </small>
                     </span>
-                    <Badge tone={statusTone(l.status)}>{l.status}</Badge>
+                    <Badge tone={statusTone(l.status)}>{lessonStatusLabel(l.status)}</Badge>
                   </button>
                 </li>
               );
@@ -122,6 +114,7 @@ export function LessonCalendar({
   /** `grid` = FullCalendar for day/month (desktop); `list` = day list (mobile). Week is always strip (D). */
   mode?: "grid" | "list";
 }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const views: CalView[] = mode === "list" ? ["day", "week"] : ["day", "week", "month"];
 
   function renderBody() {
@@ -152,7 +145,7 @@ export function LessonCalendar({
           <button type="button" className="btn sm" aria-label="Previous" onClick={() => onAnchorChange(shiftAnchor(view, anchor, -1))}>
             ←
           </button>
-          <span className="pill soft-ink ll-cal-title">{headerLabel(view, anchor)}</span>
+          <span className="pill soft-ink ll-cal-title">{headerLabel(view, anchor, zone)}</span>
           <button type="button" className="btn sm" aria-label="Next" onClick={() => onAnchorChange(shiftAnchor(view, anchor, 1))}>
             →
           </button>

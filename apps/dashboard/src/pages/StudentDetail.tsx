@@ -14,9 +14,11 @@ import {
   upsertChecklistItem,
 } from "../lib/api";
 import { usePaged } from "../lib/usePaged";
-import { useSession } from "../session";
+import { useSchool, useSession } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, fmtDateTime, hrs, statusTone } from "../lib/format";
+import { driveKindLabel, driveStatusLabel, label } from "../lib/labels";
+import { schoolTimeZone } from "../lib/time";
 import type { Requirement, RuleProgress, Student } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, Pager, Progress } from "../components/ui";
 
@@ -24,6 +26,7 @@ export default function StudentDetail() {
   const { id = "" } = useParams();
   const nav = useNavigate();
   const p = perms(useSession().current);
+  const zone = schoolTimeZone(useSchool().schools);
   const [student, setStudent] = useState<Student | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [err, setErr] = useState<string | null>(null);
@@ -69,7 +72,7 @@ export default function StudentDetail() {
     <>
       <PageHeader
         title={`${student.first_name} ${student.last_name}`}
-        desc={`${student.state_code} · Permit ${fmtDate(student.permit_on)} · ${student.user_id ? "App Connected" : "No App Yet"}`}
+        desc={`${student.state_code} · Permit ${fmtDate(student.permit_on, zone)} · ${student.user_id ? "App Connected" : "No App Yet"}`}
       >
         <Link className="btn" to="/students">
           ← Students
@@ -138,7 +141,9 @@ function ProgressCard({ studentId }: { studentId: string }) {
       ) : (
         <>
           {d.rule.status !== "active" && (
-            <div className="alert warn">This state’s rules are marked “{d.rule.status}”. Double-check with the official source.</div>
+            <div className="alert warn">
+              This state’s rules are marked “{label("ruleStatus", d.rule.status)}”. Double-check with the official source.
+            </div>
           )}
           {d.requirements.map((r, i) => (
             <ReqRow key={r.key ?? i} r={r} />
@@ -171,6 +176,7 @@ function ProgressCard({ studentId }: { studentId: string }) {
 }
 
 function DrivesCard({ studentId }: { studentId: string }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: DriveCursor | null) => studentDrivesPage(supabase, studentId, c), studentId);
   return (
     <Card title="Drives">
@@ -198,8 +204,8 @@ function DrivesCard({ studentId }: { studentId: string }) {
             <tbody>
               {pg.rows.map((r) => (
                 <tr key={r.id}>
-                  <td>{fmtDateTime(r.started_at)}</td>
-                  <td>{r.kind}</td>
+                  <td>{fmtDateTime(r.started_at, zone)}</td>
+                  <td>{driveKindLabel(r.kind)}</td>
                   <td>
                     {r.start_label} → {r.end_label}
                   </td>
@@ -208,7 +214,7 @@ function DrivesCard({ studentId }: { studentId: string }) {
                   <td className="num">{Number(r.distance_miles).toFixed(1)}</td>
                   <td>{r.supervisor_name ?? "—"}</td>
                   <td>
-                    <Badge tone={statusTone(r.status)}>{r.status}</Badge>
+                    <Badge tone={statusTone(r.status)}>{driveStatusLabel(r.status)}</Badge>
                   </td>
                 </tr>
               ))}

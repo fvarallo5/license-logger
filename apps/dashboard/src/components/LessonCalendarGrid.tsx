@@ -6,6 +6,9 @@ import interactionPlugin from "@fullcalendar/interaction";
 import type { EventClickArg, EventContentArg } from "@fullcalendar/core";
 import type { Lesson } from "../lib/types";
 import { statusColor } from "../lib/lessonPins";
+import { lessonKindLabel } from "../lib/labels";
+import { formatTime, schoolTimeZone } from "../lib/time";
+import { useSchool } from "../session";
 import type { CalView } from "./LessonCalendar";
 
 function instructorHue(id: string): number {
@@ -23,7 +26,7 @@ function viewToFc(view: CalView): string {
 function studentLabel(l: Lesson, names: Record<string, string>): string {
   if (l.kind === "blocked") return l.name || "Blocked";
   if (l.student_id && names[l.student_id]) return names[l.student_id];
-  return l.topic || l.kind || "Lesson";
+  return l.topic || l.name || (l.kind ? lessonKindLabel(l.kind) : "Lesson");
 }
 
 export default function LessonCalendarGrid({
@@ -43,6 +46,7 @@ export default function LessonCalendarGrid({
   onSelect: (id: string | null) => void;
   onDatesSet?: (start: Date, end: Date) => void;
 }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const ref = useRef<FullCalendar>(null);
 
   const events = useMemo(
@@ -52,8 +56,7 @@ export default function LessonCalendarGrid({
         const hue = instructorHue(l.instructor_id || "x");
         const student = studentLabel(l, names);
         const instructor = names[l.instructor_id] || "Instructor";
-        const title =
-          view === "month" ? `${new Date(l.start_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} ${student}` : student;
+        const title = view === "month" ? `${formatTime(l.start_at, zone)} ${student}` : student;
         return {
           id: l.id,
           title,
@@ -73,7 +76,7 @@ export default function LessonCalendarGrid({
           classNames: selectedId === l.id ? ["ll-fc-selected"] : [],
         };
       }),
-    [lessons, names, selectedId, view],
+    [lessons, names, selectedId, view, zone],
   );
 
   useEffect(() => {

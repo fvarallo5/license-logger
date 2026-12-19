@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarDays, Car, ClipboardCheck, Package, MapPin, UserPlus, CheckCircle2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { friendly, listCars, listLots, listPackageCatalog, membersPage, pendingDrivesPage, profileNames, schedule } from "../lib/api";
+import { friendly, listCars, listLots, listPackageCatalog, pendingDrivesPage, profileNames, schedule } from "../lib/api";
+import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
+import { dayBounds, formatTime, schoolTimeZone } from "../lib/time";
+import { useAllMembers } from "../lib/useAllMembers";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
@@ -19,18 +22,12 @@ type ChecklistState = {
   car?: boolean;
 };
 
-function dayBounds(d = new Date()) {
-  const start = new Date(d);
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(d);
-  end.setHours(23, 59, 59, 999);
-  return { from: start, to: end };
-}
-
 export default function HomePage() {
   const membership = useSchool();
   const schoolId = membership.school_id;
+  const zone = schoolTimeZone(membership.schools);
   const schoolName = membership.schools?.name ?? "your school";
+  const { members } = useAllMembers();
   const p = perms(membership);
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
@@ -40,7 +37,7 @@ export default function HomePage() {
   const [err, setErr] = useState<string | null>(null);
   const [check, setCheck] = useState<ChecklistState>({});
 
-  const { from, to } = useMemo(() => dayBounds(), []);
+  const { start: from, end: to } = useMemo(() => dayBounds(new Date(), zone), [zone]);
 
   useEffect(() => {
     try {
@@ -58,12 +55,11 @@ export default function HomePage() {
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const [ls, cars, lots, packs, mem] = await Promise.all([
+      const [ls, cars, lots, packs] = await Promise.all([
         schedule(supabase, schoolId, from, to),
         listCars(supabase, schoolId).catch(() => []),
         listLots(supabase, schoolId).catch(() => []),
         listPackageCatalog(supabase, schoolId).catch(() => []),
-        membersPage(supabase, schoolId, 0).catch(() => ({ rows: [] })),
       ]);
       setLessons(ls);
       setCarN(cars.length);
@@ -81,13 +77,12 @@ export default function HomePage() {
       } else setPendingN(0);
 
       // auto-complete checklist from live data
-      const staff = mem.rows.filter((m) => m.role === "instructor" || m.role === "front_desk");
       const pinned = lots.some((l) => l.lat != null && l.lng != null);
       const priced = packs.some((pk) => Number(pk.price) > 0);
       setCheck((prev) => {
         const next = {
           ...prev,
-          invite: prev.invite || staff.length > 0,
+          invite: prev.invite || members.some((m) => m.role === "instructor" || m.role === "front_desk"),
           lot: prev.lot || pinned,
           packages: prev.packages || priced,
           car: prev.car || cars.length > 0,
@@ -99,7 +94,7 @@ export default function HomePage() {
       setErr(friendly(e));
       setLessons([]);
     }
-  }, [schoolId, from, to, p.reviewDrives]);
+  }, [schoolId, from, to, p.reviewDrives, members]);
 
   useEffect(() => {
     void load();
@@ -210,19 +205,21 @@ export default function HomePage() {
               .slice()
               .sort((a, b) => a.start_at.localeCompare(b.start_at))
               .map((l) => {
-                const t = new Date(l.start_at);
-                const time = t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
                 return (
                   <li key={l.id}>
-                    <span className="today-time">{time}</span>
+                    <span className="today-time">{formatTime(l.start_at, zone)}</span>
                     <span className="today-body">
-                      <strong>{l.kind || "Lesson"}</strong>
+                      <strong>{l.kind ? lessonKindLabel(l.kind) : "Lesson"}</strong>
                       <span className="muted">
                         {names[l.instructor_id || ""] || "Instructor"}
-                        {l.meet ? ` · ${l.meet}` : ""}
+                        {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       </span>
                     </span>
-                    <span className={`badge b-${l.status === "taught" ? "ok" : l.status === "canceled" ? "bad" : "info"}`}>{l.status}</span>
+                    <span
+                      className={`badge b-${l.status === "taught" ? "ok" : l.status === "canceled" || l.status === "cancelled" ? "bad" : "info"}`}
+                    >
+                      {lessonStatusLabel(l.status)}
+                    </span>
                   </li>
                 );
               })}

@@ -10,13 +10,15 @@ import {
   listCars,
   listReservations,
   listSlotTemplates,
-  membersPage,
   profileNames,
   studentsPage,
 } from "../lib/api";
 import { perms } from "../lib/perms";
 import { statusTone } from "../lib/format";
+import { lessonKindLabel, meetLabel, requestStatusLabel } from "../lib/labels";
 import { addDays, fmtTime, weekStart } from "../lib/boardHelpers";
+import { formatDate, schoolTimeZone } from "../lib/time";
+import { useAllMembers } from "../lib/useAllMembers";
 import { useSchool, useSession } from "../session";
 import type { Car, Member, Reservation, SlotTemplate, StudentProgressRow } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
@@ -28,13 +30,15 @@ export default function PlanPage() {
   const current = useSchool();
   const p = perms(current);
   const schoolId = current.school_id;
+  const zone = schoolTimeZone(current.schools);
   const me = session?.user.id ?? "";
+  const { members } = useAllMembers();
+  const instructors = useMemo(() => members.filter((m) => m.role === "instructor" || m.role === "owner" || m.role === "admin"), [members]);
 
   const [anchor, setAnchor] = useState(() => weekStart(new Date()));
   const [templates, setTemplates] = useState<SlotTemplate[] | null>(null);
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [cars, setCars] = useState<Car[]>([]);
-  const [instructors, setInstructors] = useState<Member[]>([]);
   const [students, setStudents] = useState<StudentProgressRow[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
@@ -49,26 +53,27 @@ export default function PlanPage() {
   const load = useCallback(async () => {
     setErr(null);
     try {
-      const [tpl, res, carRows, mem, stu] = await Promise.all([
+      const [tpl, res, carRows, stu] = await Promise.all([
         listSlotTemplates(supabase, schoolId),
         listReservations(supabase, schoolId, from, to),
         listCars(supabase, schoolId).catch(() => [] as Car[]),
-        membersPage(supabase, schoolId, 0),
         studentsPage(supabase, schoolId, null, 100),
       ]);
       setTemplates(p.instructorOnly ? tpl.filter((t) => t.instructor_id === me) : tpl);
       setReservations(p.instructorOnly ? res.filter((r) => r.instructor_id === me) : res.filter((r) => r.status === "requested"));
       setCars(carRows);
-      setInstructors(mem.rows.filter((m) => ["instructor", "owner", "admin"].includes(m.role)));
       setStudents(stu.rows);
-      const ids = [...new Set([...tpl.map((t) => t.instructor_id), ...res.map((r) => r.instructor_id)])];
-      setNames(await profileNames(supabase, ids));
+      const ids = [
+        ...new Set([...tpl.map((t) => t.instructor_id), ...res.map((r) => r.instructor_id), ...instructors.map((m) => m.user_id)]),
+      ];
+      const prof = await profileNames(supabase, ids);
+      setNames((prev) => ({ ...prev, ...prof }));
     } catch (e) {
       setErr(friendly(e));
       setTemplates([]);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tick forces reload after mutations
-  }, [schoolId, from, to, p.instructorOnly, me, tick]);
+  }, [schoolId, from, to, p.instructorOnly, me, tick, instructors]);
 
   useEffect(() => {
     void load();
@@ -83,8 +88,8 @@ export default function PlanPage() {
           ←
         </button>
         <span className="pill light">
-          {anchor.toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
-          {addDays(anchor, 6).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+          {formatDate(anchor, zone, { month: "short", day: "numeric" })} –{" "}
+          {formatDate(addDays(anchor, 6), zone, { month: "short", day: "numeric" })}
         </span>
         <button className="btn" aria-label="Next week" onClick={() => setAnchor((a) => addDays(a, 7))}>
           →
@@ -116,15 +121,15 @@ export default function PlanPage() {
               <li key={r.id} className="plan-row">
                 <div>
                   <strong>
-                    {fmtTime(r.start_at)}–{fmtTime(r.end_at)}
+                    {fmtTime(r.start_at, zone)}–{fmtTime(r.end_at, zone)}
                   </strong>
                   <span className="muted">
                     {" "}
-                    · {names[r.instructor_id] || "Instructor"} · {r.meet} · {r.kind}
+                    · {names[r.instructor_id] || "Instructor"} · {meetLabel(r.meet)} · {lessonKindLabel(r.kind)}
                   </span>
                   {r.note && <div className="muted">{r.note}</div>}
                 </div>
-                <Badge tone={statusTone(r.status)}>{r.status}</Badge>
+                <Badge tone={statusTone(r.status)}>{requestStatusLabel(r.status)}</Badge>
                 {p.manageBoard || r.instructor_id === me ? (
                   <div className="board-actions">
                     <button
@@ -170,7 +175,7 @@ export default function PlanPage() {
                   <div>
                     <h3>{t.name}</h3>
                     <p className="muted">
-                      {names[t.instructor_id] || "Instructor"} · {t.duration_minutes} min · {t.meet} · {t.kind}
+                      {names[t.instructor_id] || "Instructor"} · {t.duration_minutes} min · {meetLabel(t.meet)} · {lessonKindLabel(t.kind)}
                     </p>
                     <p className="muted">
                       {t.window_start.slice(0, 5)}–{t.window_end.slice(0, 5)} ·{" "}

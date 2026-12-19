@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { Lesson, Lot } from "../lib/types";
+import { lessonKindLabel, lessonStatusLabel } from "../lib/labels";
 import { pinForLesson, statusColor } from "../lib/lessonPins";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite. */
@@ -110,7 +111,7 @@ export function LessonMap({
       const student = lesson.student_id ? names[lesson.student_id] : "";
       const m = L.marker(ll, { icon: circleIcon(color, selected), zIndexOffset: selected ? 500 : 0 })
         .bindPopup(
-          `<strong>${escapeHtml(student || lesson.kind || "Lesson")}</strong><br/>${escapeHtml(names[lesson.instructor_id] || "Instructor")}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lesson.status)}`,
+          `<strong>${escapeHtml(student || (lesson.kind ? lessonKindLabel(lesson.kind) : "Lesson"))}</strong><br/>${escapeHtml(names[lesson.instructor_id] || "Instructor")}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lessonStatusLabel(lesson.status))}`,
         )
         .addTo(layer);
       m.on("click", () => onSelectRef.current(pin.lessonId));
