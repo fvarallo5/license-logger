@@ -14,7 +14,7 @@ insert into ids values ('noah', '20000000-0000-4000-8000-000000000005'), ('gl', 
 
 select is((select school_id from students where id = '20000000-0000-4000-8000-000000000005'), null, 'seed: Noah has no school');
 select is((select count(*)::int from school_enrollments where student_id = '20000000-0000-4000-8000-000000000005'), 0, 'independent student has no enrollment');
-select is((select count(*)::int from school_enrollments where left_at is null), 4, 'every school student got an enrollment row (backfill/trigger)');
+select is((select count(*)::int from school_enrollments where left_at is null), 5, 'every school student got an enrollment row (backfill/trigger)');
 
 -- ---------------------------------------------------------------- Noah, independent
 select pg_temp.login('00000000-0000-4000-8000-000000000051'); set local role authenticated;
@@ -85,7 +85,7 @@ select is((select school_id from students where id = '20000000-0000-4000-8000-00
 select pg_temp.login('00000000-0000-4000-8000-000000000001'); set local role authenticated;
 select throws_ok($$ select update_my_student('20000000-0000-4000-8000-000000000005', 'Hacked') $$, 'P0002', null, 'GL owner: cannot edit Noah');
 select throws_ok($$ select leave_school('20000000-0000-4000-8000-000000000005') $$, 'P0002', null, 'GL owner: cannot use the student-side RPCs');
-select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 3, 'roster unchanged (3)');
+select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 4, 'roster unchanged (4)');
 reset role;
 select pg_temp.login('00000000-0000-4000-8000-000000000002'); set local role authenticated;   -- GL instructor
 select is((select count(*)::int from drives where student_id = '20000000-0000-4000-8000-000000000005'), 0, 'GL instructor: Noah invisible');
@@ -135,11 +135,11 @@ select is((select count(*)::int from family_links where student_id = '20000000-0
 select is((select count(*)::int from supervisors where student_id = '20000000-0000-4000-8000-000000000005' and school_id = '10000000-0000-4000-8000-000000000001'), 1, 'supervisor follows');
 
 select pg_temp.login('00000000-0000-4000-8000-000000000001'); set local role authenticated;
-select is((select count(*)::int from students), 4, 'GL owner now sees Noah (4 students)');
+select is((select count(*)::int from students), 5, 'GL owner now sees Noah (5 students)');
 select is((select count(*)::int from drives where student_id = '20000000-0000-4000-8000-000000000005'), 5, 'GL owner sees Noah''s full history (consented)');
 select is((select credited_minutes from student_hours_summary('20000000-0000-4000-8000-000000000005')), 250, 'hours preserved after joining');
 select is((select school_goal_minutes from student_hours_summary('20000000-0000-4000-8000-000000000005')), 3000, 'school goal now applies');
-select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 4, 'roster shows 4');
+select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 5, 'roster shows 5');
 select lives_ok($$ select book_lesson('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', now() + interval '3 days', now() + interval '3 days 1 hour') $$, 'school can book Noah now');
 select lives_ok($$ insert into billing_customers (school_id, student_id, display_name) values ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', 'Grace Kim') $$,
                 'school can bill Noah now');

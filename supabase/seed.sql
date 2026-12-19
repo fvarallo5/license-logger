@@ -23,13 +23,15 @@ from (values
   ('00000000-0000-4000-8000-000000000032', 'sam@student.example',        'Sam Carter'),
   ('00000000-0000-4000-8000-000000000041', 'stranger@nowhere.example',   'Not Linked'),
   ('00000000-0000-4000-8000-000000000051', 'noah@student.example',       'Noah Kim'),
-  ('00000000-0000-4000-8000-000000000052', 'grace@family.example',       'Grace Kim')
+  ('00000000-0000-4000-8000-000000000052', 'grace@family.example',       'Grace Kim'),
+  -- Pat is Riley's only parent and has no school role (B03 family sign-in).
+  ('00000000-0000-4000-8000-000000000023', 'pat@family.example',        'Pat Morales')
 ) as v(id, email, name)
 on conflict (id) do nothing;
 
 update public.profiles set account_type = 'staff'   where id in ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000031');
 update public.profiles set account_type = 'student' where id in ('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000051');
-update public.profiles set account_type = 'family'  where id in ('00000000-0000-4000-8000-000000000021','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000052');
+update public.profiles set account_type = 'family'  where id in ('00000000-0000-4000-8000-000000000021','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000052','00000000-0000-4000-8000-000000000023');
 
 -- ---------- schools ----------
 insert into public.schools (id, name, city, phone, timezone, created_by) values
@@ -65,6 +67,9 @@ insert into public.students (id, school_id, first_name, last_name, state_code, p
    null, '00000000-0000-4000-8000-000000000032', 'SAM003'),
   ('20000000-0000-4000-8000-000000000004', '10000000-0000-4000-8000-000000000001', 'Riley', 'Unclaimed', 'TX', null, 50, 10,
    null, null, 'RILEY4'),
+  -- Quinn is Pat's only student. Riley stays unclaimed for the join-code tests.
+  ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'Quinn', 'Adler', 'TX', '2026-08-01', 50, 10,
+   null, null, 'QUINN6'),
   -- Independent: school_id NULL. Owned by Noah's own account, linked to Grace below.
   ('20000000-0000-4000-8000-000000000005', null, 'Noah', 'Kim', 'TX', '2026-07-20', 50, 10,
    null, '00000000-0000-4000-8000-000000000051', 'NOAH05')
@@ -81,13 +86,19 @@ insert into public.family_links (id, student_id, user_id, relationship) values
   ('30000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000052', 'parent')
 on conflict do nothing;
 
+-- Pat is linked only to Quinn and may sign. No school membership.
+insert into public.family_links (id, student_id, user_id, relationship, can_sign) values
+  ('30000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000023', 'parent', true)
+on conflict do nothing;
+
 insert into public.supervisors (id, student_id, user_id, name, relationship, can_sign, meets_requirements) values
   ('40000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000021', 'Ana Lopez', 'parent', true, true),
   ('40000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000022', 'Carlos Lopez', 'parent', true, true),
   ('40000000-0000-4000-8000-000000000003', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'Jordan Hale', 'instructor', false, true),
   ('40000000-0000-4000-8000-000000000004', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000021', 'Ana Lopez', 'parent', true, true),
   ('40000000-0000-4000-8000-000000000005', '20000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000022', 'Carlos Lopez', 'parent', true, true),
-  ('40000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000052', 'Grace Kim', 'parent', true, true)
+  ('40000000-0000-4000-8000-000000000006', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000052', 'Grace Kim', 'parent', true, true),
+  ('40000000-0000-4000-8000-000000000007', '20000000-0000-4000-8000-000000000006', '00000000-0000-4000-8000-000000000023', 'Pat Morales', 'parent', true, true)
 on conflict do nothing;
 
 -- ---------- drives (from sample_data.dart) ----------
@@ -119,7 +130,10 @@ insert into seed_drives values
  -- Noah (independent): 150 min on 10/16 -> 120 credited (TX 2 h/day cap), 30 night; one pending, one signed on his phone.
  ('N-1016','20000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000006','practice','gps','2026-10-16','18:00','20:30',150,30,52.0,'Home · Round Rock','Home · Round Rock','{Dry,Dusk}','{"Highway merge","Night driving"}','Long loop on 45.','family'),
  ('N-1019','20000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000006','practice','gps','2026-10-19','09:00','10:00',60,0,20.5,'Home · Round Rock','Home · Round Rock','{Dry}','{Residential}','Neighborhood practice.','on_device'),
- ('N-1021','20000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000006','practice','gps','2026-10-21','17:00','17:40',40,0,11.0,'Home · Round Rock','H-E-B','{Dry}','{Parking}','Waiting for Mom to sign.',null);
+ ('N-1021','20000000-0000-4000-8000-000000000005','40000000-0000-4000-8000-000000000006','practice','gps','2026-10-21','17:00','17:40',40,0,11.0,'Home · Round Rock','H-E-B','{Dry}','{Parking}','Waiting for Mom to sign.',null),
+ -- Quinn Adler: two pending practice drives for Pat, who has no school role.
+ ('R-1102','20000000-0000-4000-8000-000000000006','40000000-0000-4000-8000-000000000007','practice','gps','2026-11-02','16:00','17:00',60,0,18.0,'Home · Mueller','Home · Mueller','{Dry}','{Residential}','Newer practice drive, waiting for Pat.',null),
+ ('R-1101','20000000-0000-4000-8000-000000000006','40000000-0000-4000-8000-000000000007','practice','gps','2026-11-01','15:00','16:00',60,0,12.0,'Home · Mueller','Home · Mueller','{Dry}','{Residential}','Older practice drive, waiting for Pat.',null);
 
 insert into public.drives (id, student_id, supervisor_id, kind, source, status, started_at, ended_at, tz,
                            duration_minutes, night_minutes, distance_miles, start_label, end_label,
