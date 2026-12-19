@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 6 — Fleet + map
 
 Fleet page: cars (compliance due dates), lots, OSM embed map (no API key).

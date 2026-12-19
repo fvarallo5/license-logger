@@ -20,7 +20,7 @@ docs/               Launch plan, state rules, Cloudflare, migration map
 scripts/            Local test helpers
 ```
 
-The old sample desk (`web/`) was retired in Phase 0. Use `apps/dashboard`.
+The old sample desk (`web/`) has been removed. Use `apps/dashboard`.
 
 ## Quick start (desk)
 
@@ -46,3 +46,13 @@ Cloudflare Worker `license-logger` for the desk — `docs/CLOUDFLARE_WORKERS.md`
 
 - Migrations go live only after Frank types `push`.
 - Merges need Frank’s explicit okay.
+
+## Git hooks
+
+Once per clone, point Git at the hooks in this repo:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The pre-push hook refuses pushes to `main` and force pushes.

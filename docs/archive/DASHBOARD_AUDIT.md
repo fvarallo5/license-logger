@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Dashboard audit — 2026-10-30 (America/New_York)
 
 Repo: `fvarallo5/license-logger` @ `a6f826e` (PR #4 phases 0–11 merged). Local `npm run ci`: typecheck/lint/48 tests/build pass after this zip.

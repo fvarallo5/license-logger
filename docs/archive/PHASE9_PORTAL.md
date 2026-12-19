@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 9 — Family portal
 
 Authenticated `/portal` route: linked students, hours snapshot, request_slot, billing read.

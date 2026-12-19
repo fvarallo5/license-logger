@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 4 — Packages & Pay
 
 - Packages catalog CRUD (desk)

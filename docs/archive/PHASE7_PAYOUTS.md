@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Phase 7 — Instructor pay
 
 Payouts page: taught lessons × hourly_rate for a date range.
