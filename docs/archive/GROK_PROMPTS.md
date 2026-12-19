@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Ready-to-paste prompts: wire the apps to the LicenseLogger backend
 
 Paste these one at a time into Grok in the matching codebase. Every prompt starts with the **shared rules** block, so copy that block in front of each one, or paste it once at the start of a session.

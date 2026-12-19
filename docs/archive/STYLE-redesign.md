@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # LicenseLogger redesign style notes
 
 ## Figma source (Frank)

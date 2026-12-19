@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # LicenseLogger — UI redesign (cumulative)
 
 Apply from the **repo root** of `fvarallo5/license-logger`.
