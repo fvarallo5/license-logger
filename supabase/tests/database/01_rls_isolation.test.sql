@@ -47,13 +47,13 @@ reset role;
 
 -- Green Light owner sees their school only
 select pg_temp.login('00000000-0000-4000-8000-000000000001'); set local role authenticated;
-select is((select count(*)::int from students), 3, 'owner sees the 3 Green Light students');
+select is((select count(*)::int from students), 4, 'owner sees the 4 Green Light students');
 select is((select count(*)::int from drives where student_id = '20000000-0000-4000-8000-000000000003'), 0, 'owner cannot see Blue Line drives');
 select is((select count(*)::int from schools), 1, 'owner sees only their school');
 select ok((select count(*) from audit_log) > 0, 'owner can read their audit log');
 select is((select count(*)::int from audit_log where school_id = '10000000-0000-4000-8000-000000000002'), 0, 'owner cannot read another school''s audit log');
 select is((select count(*)::int from invoices), 1, 'owner sees school invoices');
-select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 3, 'roster RPC returns own school');
+select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 4, 'roster RPC returns own school');
 select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000002')), 0, 'roster RPC returns nothing for another school');
 reset role;
 
@@ -74,7 +74,7 @@ reset role;
 
 -- Priya (front desk: students yes, pay no)
 select pg_temp.login('00000000-0000-4000-8000-000000000003'); set local role authenticated;
-select is((select count(*)::int from students), 3, 'front desk sees school roster');
+select is((select count(*)::int from students), 4, 'front desk sees school roster');
 select is((select count(*)::int from invoices), 0, 'front desk without Pay access sees no invoices');
 reset role;
 

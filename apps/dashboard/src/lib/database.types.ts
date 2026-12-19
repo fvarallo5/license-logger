@@ -2486,6 +2486,24 @@ export type Database = {
         Args: { p_reason?: string; p_reservation_id: string };
         Returns: undefined;
       };
+      family_pending_drives: {
+        Args: {
+          p_before_id?: string | null;
+          p_before_started_at?: string | null;
+          p_limit?: number;
+          p_student_id: string;
+        };
+        Returns: {
+          distance_miles: number;
+          drive_id: string;
+          duration_minutes: number;
+          first_name: string;
+          night_minutes: number;
+          started_at: string;
+          student_id: string;
+          supervisor_name: string;
+        }[];
+      };
       invite_to_school: {
         Args: {
           p_access?: Json;
@@ -2540,6 +2558,7 @@ export type Database = {
         Args: { p_school_id: string; p_user_id: string };
         Returns: number;
       };
+      my_account_context: { Args: never; Returns: Json };
       my_rule_resources: { Args: { p_student_id: string }; Returns: Json };
       my_school_requests: {
         Args: never;
