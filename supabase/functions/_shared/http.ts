@@ -1,9 +1,20 @@
-const allowedOrigins = (Deno.env.get("LL_ALLOWED_ORIGINS") ?? "")
-  .split(",").map((s) => s.trim()).filter(Boolean);
+// Desk origins used when LL_ALLOWED_ORIGINS is unset or blank (A08).
+// A configured list replaces these. "*" is never sent, even if it is configured.
+const DEFAULT_ORIGINS = ["https://app.licenselogger.com", "http://localhost:5173"];
+
+/** Origins this response may reflect. Never includes "*". */
+export function allowedOrigins(): string[] {
+  const raw = Deno.env.get("LL_ALLOWED_ORIGINS");
+  const source = raw == null || raw.trim() === ""
+    ? DEFAULT_ORIGINS
+    : raw.split(",").map((s) => s.trim()).filter(Boolean);
+  return source.filter((origin) => origin !== "*");
+}
 
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";
-  const allow = allowedOrigins.length === 0 ? "" : (allowedOrigins.includes(origin) ? origin : allowedOrigins[0]);
+  const list = allowedOrigins();
+  const allow = origin !== "" && origin !== "*" && list.includes(origin) ? origin : "";
   return {
     ...(allow ? { "Access-Control-Allow-Origin": allow, Vary: "Origin" } : {}),
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
