@@ -1,0 +1,470 @@
+kind,name,definition
+column,lessons,"id uuid not null, school_id uuid not null, student_id uuid, instructor_id uuid not null, car_id uuid, lot_id uuid, template_id uuid, start_at timestamp with time zone not null, end_at timestamp with time zone not null, travel_before_minutes integer not null, travel_after_minutes integer not null, meet text not null, kind text not null, status text not null, name text not null, notes text not null, hours_drawn numeric not null, created_at timestamp with time zone not null, drive_id uuid, package_id uuid, created_by uuid, updated_at timestamp with time zone not null, cancelled_at timestamp with time zone, topic text not null, pickup text not null"
+column,reservations,"id uuid not null, school_id uuid not null, student_id uuid not null, instructor_id uuid not null, car_id uuid, template_id uuid, lesson_id uuid, start_at timestamp with time zone not null, end_at timestamp with time zone not null, travel_before_minutes integer not null, travel_after_minutes integer not null, meet text not null, kind text not null, status text not null, note text not null, decline_reason text not null, created_at timestamp with time zone not null"
+column,slot_templates,"id uuid not null, school_id uuid not null, instructor_id uuid not null, car_id uuid, lot_id uuid, name text not null, kind text not null, duration_minutes integer not null, travel_before_minutes integer not null, travel_after_minutes integer not null, days ARRAY not null, window_start time without time zone not null, window_end time without time zone not null, meet text not null, min_notice_hours integer not null, max_advance_days integer not null, note text not null, active boolean not null, created_at timestamp with time zone not null"
+function,accept_reservation,"CREATE OR REPLACE FUNCTION public.accept_reservation(p_reservation_id uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rec public.reservations%rowtype;
+  lid uuid;
+  conflict text;
+  draw_when text;
+  hrs numeric;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into rec
+  from public.reservations
+  where id = p_reservation_id
+  for update;
+
+  if rec.id is null then
+    raise exception 'Request not found';
+  end if;
+  if rec.status <> 'requested' then
+    raise exception 'Request is no longer open';
+  end if;
+  if not private.can_schedule_row(rec.school_id, rec.instructor_id) then
+    raise exception 'Not allowed to accept this request';
+  end if;
+
+  conflict := private.schedule_conflict(
+    rec.school_id, rec.instructor_id, rec.car_id,
+    rec.start_at, rec.end_at, rec.travel_before_minutes, rec.travel_after_minutes,
+    null, rec.id
+  );
+  if conflict is not null then
+    raise exception '%', conflict;
+  end if;
+
+  select package_draw into draw_when from public.schools where id = rec.school_id;
+  hrs := private.lesson_hours(rec.start_at, rec.end_at);
+
+  insert into public.lessons (
+    school_id, student_id, instructor_id, car_id, template_id,
+    start_at, end_at, travel_before_minutes, travel_after_minutes,
+    meet, kind, status, notes, hours_drawn
+  ) values (
+    rec.school_id, rec.student_id, rec.instructor_id, rec.car_id, rec.template_id,
+    rec.start_at, rec.end_at, rec.travel_before_minutes, rec.travel_after_minutes,
+    rec.meet, rec.kind, 'booked', rec.note,
+    case when coalesce(draw_when, 'accept') = 'accept' then hrs else 0 end
+  )
+  returning id into lid;
+
+  update public.reservations
+  set status = 'accepted', lesson_id = lid
+  where id = rec.id;
+
+  if coalesce(draw_when, 'accept') = 'accept' then
+    perform private.draw_package(rec.student_id, hrs);
+  end if;
+
+  return lid;
+end;
+$function$
+"
+function,add_block,"CREATE OR REPLACE FUNCTION public.add_block(p_school_id uuid, p_instructor_id uuid, p_start timestamp with time zone, p_end timestamp with time zone, p_name text DEFAULT 'Blocked'::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  lid uuid;
+  conflict text;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+  if not private.can_schedule_row(p_school_id, p_instructor_id) then
+    raise exception 'Not allowed to block time';
+  end if;
+  if p_end <= p_start then
+    raise exception 'End must be after start';
+  end if;
+  if not exists (
+    select 1 from public.school_members
+    where school_id = p_school_id and user_id = p_instructor_id
+  ) then
+    raise exception 'Instructor is not on this school';
+  end if;
+
+  conflict := private.schedule_conflict(
+    p_school_id, p_instructor_id, null, p_start, p_end, 0, 0
+  );
+  if conflict is not null then
+    raise exception '%', conflict;
+  end if;
+
+  insert into public.lessons (
+    school_id, instructor_id, start_at, end_at, kind, status, name,
+    travel_before_minutes, travel_after_minutes
+  ) values (
+    p_school_id, p_instructor_id, p_start, p_end, 'blocked', 'booked',
+    coalesce(nullif(trim(p_name), ''), 'Blocked'),
+    0, 0
+  )
+  returning id into lid;
+  return lid;
+end;
+$function$
+"
+function,add_slot_template,"CREATE OR REPLACE FUNCTION public.add_slot_template(p_school_id uuid, p_instructor_id uuid, p_name text, p_kind text DEFAULT 'btw'::text, p_duration_minutes integer DEFAULT 60, p_travel_before_minutes integer DEFAULT 0, p_travel_after_minutes integer DEFAULT 15, p_days smallint[] DEFAULT '{1,2,3,4,5}'::smallint[], p_window_start text DEFAULT '09:00'::text, p_window_end text DEFAULT '17:00'::text, p_meet text DEFAULT 'lot'::text, p_car_id uuid DEFAULT NULL::uuid, p_min_notice_hours integer DEFAULT 24, p_max_advance_days integer DEFAULT 14, p_note text DEFAULT ''::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  tid uuid;
+  k text := lower(trim(coalesce(p_kind, 'btw')));
+  m text := lower(trim(coalesce(p_meet, 'lot')));
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+  if not private.can_schedule_row(p_school_id, p_instructor_id) then
+    raise exception 'Not allowed to add slots';
+  end if;
+  if not exists (
+    select 1 from public.school_members
+    where school_id = p_school_id and user_id = p_instructor_id
+  ) then
+    raise exception 'Instructor is not on this school';
+  end if;
+  if k = 'behind-the-wheel' then k := 'btw'; end if;
+  if k = 'road-test ride' then k := 'road_test'; end if;
+  if k not in ('btw', 'observation', 'classroom', 'road_test', 'blocked') then
+    raise exception 'Unknown slot kind';
+  end if;
+  if m not in ('lot', 'pickup') then
+    raise exception 'Meet must be lot or pickup';
+  end if;
+  if p_car_id is not null and not exists (
+    select 1 from public.cars where id = p_car_id and school_id = p_school_id
+  ) then
+    raise exception 'Car is not on this school';
+  end if;
+
+  insert into public.slot_templates (
+    school_id, instructor_id, car_id, name, kind, duration_minutes,
+    travel_before_minutes, travel_after_minutes, days, window_start, window_end,
+    meet, min_notice_hours, max_advance_days, note
+  ) values (
+    p_school_id,
+    p_instructor_id,
+    p_car_id,
+    trim(p_name),
+    k,
+    p_duration_minutes,
+    coalesce(p_travel_before_minutes, 0),
+    coalesce(p_travel_after_minutes, 15),
+    p_days,
+    p_window_start::time,
+    p_window_end::time,
+    m,
+    coalesce(p_min_notice_hours, 24),
+    coalesce(p_max_advance_days, 14),
+    coalesce(p_note, '')
+  )
+  returning id into tid;
+  return tid;
+end;
+$function$
+"
+function,book_lesson,"CREATE OR REPLACE FUNCTION public.book_lesson(p_school_id uuid, p_student_id uuid, p_instructor_id uuid, p_start timestamp with time zone, p_end timestamp with time zone, p_meet text DEFAULT 'lot'::text, p_kind text DEFAULT 'btw'::text, p_car_id uuid DEFAULT NULL::uuid, p_travel_before_minutes integer DEFAULT 0, p_travel_after_minutes integer DEFAULT 15, p_notes text DEFAULT ''::text, p_template_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  lid uuid;
+  k text := lower(trim(coalesce(p_kind, 'btw')));
+  m text := lower(trim(coalesce(p_meet, 'lot')));
+  conflict text;
+  draw_when text;
+  hrs numeric;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+  if not private.can_schedule_row(p_school_id, p_instructor_id) then
+    raise exception 'Not allowed to book lessons';
+  end if;
+  if p_end <= p_start then
+    raise exception 'End must be after start';
+  end if;
+  if k = 'behind-the-wheel' then k := 'btw'; end if;
+  if k = 'road-test ride' then k := 'road_test'; end if;
+  if k not in ('btw', 'observation', 'classroom', 'road_test') then
+    raise exception 'Unknown lesson kind';
+  end if;
+  if m not in ('lot', 'pickup') then
+    raise exception 'Meet must be lot or pickup';
+  end if;
+  if not exists (
+    select 1 from public.students
+    where id = p_student_id and school_id = p_school_id
+  ) then
+    raise exception 'Student is not on this school';
+  end if;
+  if not exists (
+    select 1 from public.school_members
+    where school_id = p_school_id and user_id = p_instructor_id
+  ) then
+    raise exception 'Instructor is not on this school';
+  end if;
+
+  conflict := private.schedule_conflict(
+    p_school_id, p_instructor_id, p_car_id,
+    p_start, p_end, coalesce(p_travel_before_minutes, 0), coalesce(p_travel_after_minutes, 15)
+  );
+  if conflict is not null then
+    raise exception '%', conflict;
+  end if;
+
+  select package_draw into draw_when from public.schools where id = p_school_id;
+  hrs := private.lesson_hours(p_start, p_end);
+
+  insert into public.lessons (
+    school_id, student_id, instructor_id, car_id, template_id,
+    start_at, end_at, travel_before_minutes, travel_after_minutes,
+    meet, kind, status, notes, hours_drawn
+  ) values (
+    p_school_id, p_student_id, p_instructor_id, p_car_id, p_template_id,
+    p_start, p_end,
+    coalesce(p_travel_before_minutes, 0),
+    coalesce(p_travel_after_minutes, 15),
+    m, k, 'booked', coalesce(p_notes, ''),
+    case when coalesce(draw_when, 'accept') = 'accept' then hrs else 0 end
+  )
+  returning id into lid;
+
+  if coalesce(draw_when, 'accept') = 'accept' then
+    perform private.draw_package(p_student_id, hrs);
+  end if;
+
+  return lid;
+end;
+$function$
+"
+function,decline_reservation,"CREATE OR REPLACE FUNCTION public.decline_reservation(p_reservation_id uuid, p_reason text DEFAULT ''::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rec public.reservations%rowtype;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into rec
+  from public.reservations
+  where id = p_reservation_id
+  for update;
+
+  if rec.id is null then
+    raise exception 'Request not found';
+  end if;
+  if rec.status <> 'requested' then
+    raise exception 'Request is no longer open';
+  end if;
+  if not private.can_schedule_row(rec.school_id, rec.instructor_id) then
+    raise exception 'Not allowed to decline this request';
+  end if;
+  if char_length(trim(coalesce(p_reason, ''))) < 1 then
+    raise exception 'Decline reason is required';
+  end if;
+
+  update public.reservations
+  set status = 'declined', decline_reason = trim(p_reason)
+  where id = rec.id;
+end;
+$function$
+"
+function,mark_lesson,"CREATE OR REPLACE FUNCTION public.mark_lesson(p_lesson_id uuid, p_status text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rec public.lessons%rowtype;
+  st text := lower(trim(p_status));
+  draw_when text;
+  hrs numeric;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into rec
+  from public.lessons
+  where id = p_lesson_id
+  for update;
+
+  if rec.id is null then
+    raise exception 'Lesson not found';
+  end if;
+  if rec.kind = 'blocked' then
+    raise exception 'Blocked time cannot be marked taught';
+  end if;
+  if not private.can_schedule_row(rec.school_id, rec.instructor_id) then
+    raise exception 'Not allowed to update this lesson';
+  end if;
+  if st not in ('taught', 'no_show', 'cancelled', 'in_lesson', 'booked') then
+    raise exception 'Unknown lesson status';
+  end if;
+
+  select package_draw into draw_when from public.schools where id = rec.school_id;
+  hrs := private.lesson_hours(rec.start_at, rec.end_at);
+
+  update public.lessons
+  set status = st
+  where id = rec.id;
+
+  if st = 'taught'
+    and coalesce(draw_when, 'accept') = 'taught'
+    and rec.hours_drawn = 0
+  then
+    perform private.draw_package(rec.student_id, hrs);
+    update public.lessons set hours_drawn = hrs where id = rec.id;
+  end if;
+end;
+$function$
+"
+function,reassign_lesson,"CREATE OR REPLACE FUNCTION public.reassign_lesson(p_lesson_id uuid, p_instructor_id uuid, p_car_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rec public.lessons%rowtype;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+  select * into rec from public.lessons where id = p_lesson_id for update;
+  if rec.id is null then
+    raise exception 'Lesson not found' using errcode = 'P0002';
+  end if;
+  if rec.kind = 'blocked' then
+    raise exception 'Blocked time cannot be reassigned';
+  end if;
+  if rec.status not in ('booked', 'in_lesson') then
+    raise exception 'Only open lessons can be reassigned';
+  end if;
+  if not private.can_schedule_row(rec.school_id, rec.instructor_id) then
+    raise exception 'Not allowed to reassign this lesson' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.school_members where school_id = rec.school_id and user_id = p_instructor_id) then
+    raise exception 'Instructor is not on this school';
+  end if;
+  if p_car_id is not null and not exists (select 1 from public.cars where id = p_car_id and school_id = rec.school_id and active) then
+    raise exception 'Car is not on this school';
+  end if;
+  update public.lessons
+  set instructor_id = p_instructor_id,
+      car_id = coalesce(p_car_id, rec.car_id),
+      updated_at = now()
+  where id = rec.id;
+end;
+$function$
+"
+function,request_slot,"CREATE OR REPLACE FUNCTION public.request_slot(p_school_id uuid, p_student_id uuid, p_instructor_id uuid, p_start timestamp with time zone, p_end timestamp with time zone, p_meet text DEFAULT 'lot'::text, p_kind text DEFAULT 'btw'::text, p_car_id uuid DEFAULT NULL::uuid, p_travel_before_minutes integer DEFAULT 0, p_travel_after_minutes integer DEFAULT 15, p_note text DEFAULT ''::text, p_template_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  rid uuid;
+  k text := lower(trim(coalesce(p_kind, 'btw')));
+  m text := lower(trim(coalesce(p_meet, 'lot')));
+  conflict text;
+begin
+  if (select auth.uid()) is null then
+    raise exception 'Not authenticated';
+  end if;
+  if not (
+    private.can_schedule_row(p_school_id, p_instructor_id)
+    or private.can_manage_students(p_school_id)
+    or private.can_act_for_student(p_student_id)
+  ) then
+    raise exception 'Not allowed to request a slot';
+  end if;
+  if k = 'behind-the-wheel' then k := 'btw'; end if;
+  if k = 'road-test ride' then k := 'road_test'; end if;
+  if k not in ('btw', 'observation', 'classroom', 'road_test') then
+    raise exception 'Unknown lesson kind';
+  end if;
+  if m not in ('lot', 'pickup') then
+    raise exception 'Meet must be lot or pickup';
+  end if;
+  if not exists (
+    select 1 from public.students
+    where id = p_student_id and school_id = p_school_id
+  ) then
+    raise exception 'Student is not on this school';
+  end if;
+
+  conflict := private.schedule_conflict(
+    p_school_id, p_instructor_id, p_car_id,
+    p_start, p_end, coalesce(p_travel_before_minutes, 0), coalesce(p_travel_after_minutes, 15)
+  );
+  if conflict is not null then
+    raise exception '%', conflict;
+  end if;
+
+  insert into public.reservations (
+    school_id, student_id, instructor_id, car_id, template_id,
+    start_at, end_at, travel_before_minutes, travel_after_minutes,
+    meet, kind, status, note
+  ) values (
+    p_school_id, p_student_id, p_instructor_id, p_car_id, p_template_id,
+    p_start, p_end,
+    coalesce(p_travel_before_minutes, 0),
+    coalesce(p_travel_after_minutes, 15),
+    m, k, 'requested', coalesce(p_note, '')
+  )
+  returning id into rid;
+  return rid;
+end;
+$function$
+"
+function,school_schedule,"CREATE OR REPLACE FUNCTION public.school_schedule(p_school_id uuid, p_from timestamp with time zone, p_to timestamp with time zone)
+ RETURNS SETOF lessons
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  select * from public.lessons
+   where school_id = p_school_id and start_at < p_to and end_at > p_from
+   order by start_at
+   limit 1000;
+$function$
+"
+grant,lessons:authenticated,"INSERT, TRIGGER, REFERENCES, TRUNCATE, DELETE, UPDATE, SELECT"
+grant,lessons:postgres,"INSERT, TRIGGER, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES"
+grant,lessons:service_role,"SELECT, INSERT, TRIGGER, REFERENCES, TRUNCATE, DELETE, UPDATE"
+grant,reservations:authenticated,"INSERT, SELECT, TRIGGER, REFERENCES, TRUNCATE, DELETE, UPDATE"
+grant,reservations:postgres,"DELETE, INSERT, SELECT, UPDATE, TRUNCATE, REFERENCES, TRIGGER"
+grant,reservations:service_role,"SELECT, INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER"
+grant,slot_templates:authenticated,"TRUNCATE, TRIGGER, INSERT, SELECT, UPDATE, DELETE, REFERENCES"
+grant,slot_templates:postgres,"SELECT, INSERT, TRIGGER, REFERENCES, TRUNCATE, DELETE, UPDATE"
+grant,slot_templates:service_role,"REFERENCES, TRIGGER, INSERT, SELECT, UPDATE, DELETE, TRUNCATE"
+policy,lessons.lessons_select,create policy lessons_select on public.lessons as permissive for select to authenticated using (((school_id IN ( SELECT private.user_school_ids() AS user_school_ids)) AND (private.can_schedule_desk(school_id) OR (instructor_id = ( SELECT auth.uid() AS uid)))));
+policy,reservations.reservations_select,create policy reservations_select on public.reservations as permissive for select to authenticated using (((school_id IN ( SELECT private.user_school_ids() AS user_school_ids)) AND (private.can_schedule_desk(school_id) OR (instructor_id = ( SELECT auth.uid() AS uid)))));
+policy,slot_templates.slot_templates_select,create policy slot_templates_select on public.slot_templates as permissive for select to authenticated using (((school_id IN ( SELECT private.user_school_ids() AS user_school_ids)) AND (private.can_schedule_desk(school_id) OR (instructor_id = ( SELECT auth.uid() AS uid)))));
