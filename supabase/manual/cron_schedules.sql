@@ -1,12 +1,40 @@
--- UPDATED 2026-10-30: still NOT a migration. Enable pg_cron + pg_net in Dashboard first.
--- Replace <project-ref> with nqfjudwncistygsmcgrq and set LL_APP_LINK=https://app.licenselogger.com
--- on Edge Function secrets. Run only after Frank types "push" for related migrations AND
--- Edge Functions are deployed.
+-- NOT a migration. Do not apply this from a build session.
+-- Run it once per environment, in the SQL Editor, only after Frank types "push".
+--
+-- Push Runbook order (docs/plans/04-BACKEND-PLAN.md). This file is the last
+-- part of step 6. Do the earlier steps first, in this order:
+--   1. B02 parity check. Confirm only the merged migration differs.
+--   2. For B01, apply that migration as a check, then confirm parity again.
+--   3. Apply the other merged migrations one at a time. Review each dry-run
+--      file first. Record each one in docs/LIVE_MIGRATION_MAP.md.
+--   4. Deploy edge functions, in this order: geocode, export-report,
+--      family-invite, send-notifications, then the five qbo-* functions once
+--      QuickBooks production keys exist.
+--   5. Set secrets: LL_ALLOWED_ORIGINS, LL_APP_LINK, CRON_SECRET, RESEND_API_KEY,
+--      and the QuickBooks client id, secret, and webhook verifier.
+--      LL_APP_LINK for production is https://app.licenselogger.com.
+--   6. Frank, in the dashboard: Auth → Leaked password protection on.
+--      Database → Extensions → pg_cron and pg_net on.
+--      Then run this file from top to bottom, once:
+--        a. Create pg_cron and pg_net if the toggles did not already.
+--        b. Store the project URL and CRON_SECRET in Vault (the two
+--           vault.create_secret lines). Replace each <...> placeholder in the
+--           editor. Do not write the secret back into this file.
+--        c. Create private.call_function. It reads those two Vault secrets.
+--        d. Unschedule ll-send-notifications, ll-qbo-sync, ll-qbo-refresh,
+--           and ll-housekeeping if they already exist.
+--        e. Schedule those four jobs, in that order.
+--   7. Deploy the desk (runbook step 7). That step does not use this file.
+--
+-- Every job calls private.call_function. That function reads ll_project_url
+-- and ll_cron_secret from Vault. No job has a URL or a secret in its command.
+-- Re-running this file replaces the four schedules. The two vault.create_secret
+-- lines are for the first run; a second run needs the secrets updated in Vault
+-- instead of inserted again.
 
--- Background jobs. NOT a migration: run it once per environment (staging, then production)
--- in the SQL Editor AFTER the Edge Functions are deployed and their secrets are set.
--- Needs the pg_cron and pg_net extensions (Dashboard > Integrations > Cron / Database > Extensions).
--- Replace the two <...> values first. They are stored in Vault, not in this file or in cron.job.
+-- Background jobs. NOT a migration.
+-- Replace the two <...> placeholders in the SQL Editor before running.
+-- They are stored in Vault, not in this file or in cron.job.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net with schema extensions;
