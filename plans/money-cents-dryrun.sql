@@ -11,7 +11,8 @@
 --   svc_qbo_mark_deleted, svc_qbo_claim_jobs, join_school_with_code.
 -- Drops: nothing. Dollar columns stay until plans/b05-contract-later.sql.
 -- Grants: execute on the new RPCs to authenticated. anon and public stay revoked.
---   hourly_rate_cents select is revoked from authenticated, same as hourly_rate.
+--   Table select on school_members is revoked from authenticated and re-granted
+--   on every column except hourly_rate and hourly_rate_cents.
 
 begin;
 
@@ -297,9 +298,20 @@ create trigger instructor_pay_runs_sync_cents
   before insert or update on public.instructor_pay_runs
   for each row execute function private.sync_money_cents();
 
--- Same pay gate as hourly_rate. The definer RPCs still read it.
-revoke select (hourly_rate_cents) on public.school_members from authenticated;
-grant select (hourly_rate_cents) on public.school_members to service_role;
+-- A column revoke cannot undo the table select from 20261019175634_schools.sql.
+-- Take the table grant back and return every column except the two rates.
+-- Pay callers read the rate through the definer RPCs below.
+revoke select on table public.school_members from authenticated;
+grant select (
+  school_id,
+  user_id,
+  role,
+  access,
+  color,
+  license_expires,
+  created_at
+) on table public.school_members to authenticated;
+grant select (hourly_rate_cents) on table public.school_members to service_role;
 
 create or replace view public.package_catalog_desk
 with (security_invoker = true)

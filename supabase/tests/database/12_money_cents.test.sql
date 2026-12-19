@@ -240,5 +240,109 @@ select throws_ok(
 );
 reset role;
 
+-- Table select used to cover these columns. The column list leaves both out.
+select ok(
+  not has_column_privilege('authenticated', 'public.school_members', 'hourly_rate_cents', 'select'),
+  'authenticated has no select on hourly_rate_cents'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.school_members', 'hourly_rate', 'select'),
+  'authenticated has no select on hourly_rate'
+);
+
+select pg_temp.login('00000000-0000-4000-8000-000000000003');
+set local role authenticated;
+select throws_ok(
+  $$ select hourly_rate_cents from public.school_members $$,
+  '42501', null, 'front desk cannot read hourly_rate_cents'
+);
+select throws_ok(
+  $$ select hourly_rate from public.school_members $$,
+  '42501', null, 'front desk cannot read hourly_rate'
+);
+select lives_ok(
+  $$ select role from public.school_members $$,
+  'front desk can still read the other school_members columns'
+);
+reset role;
+
+-- One taught hour at 2800 cents. The trigger keeps the dollar column in step.
+update public.school_members
+   set hourly_rate_cents = 2800
+ where school_id = '10000000-0000-4000-8000-000000000001'
+   and user_id = '00000000-0000-4000-8000-000000000002';
+insert into public.lessons (
+  id, school_id, student_id, instructor_id, start_at, end_at, status
+) values (
+  '50000000-0000-4000-8000-000000000099',
+  '10000000-0000-4000-8000-000000000001',
+  '20000000-0000-4000-8000-000000000001',
+  '00000000-0000-4000-8000-000000000002',
+  timestamptz '2026-12-01 18:00:00+00',
+  timestamptz '2026-12-01 19:00:00+00',
+  'taught'
+);
+
+select pg_temp.login('00000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select is(
+  public.member_hourly_rate_cents(
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002'),
+  2800::bigint,
+  'pay owner reads the seeded hourly rate in cents'
+);
+select is(
+  (select rate_cents from public.compute_instructor_pay_cents(
+     '10000000-0000-4000-8000-000000000001', date '2026-12-01', date '2026-12-01')
+    where instructor_id = '00000000-0000-4000-8000-000000000002'),
+  2800::bigint,
+  'pay owner gets 2800 rate cents for the taught lesson'
+);
+select is(
+  (select amount_cents from public.compute_instructor_pay_cents(
+     '10000000-0000-4000-8000-000000000001', date '2026-12-01', date '2026-12-01')
+    where instructor_id = '00000000-0000-4000-8000-000000000002'),
+  2800::bigint,
+  'one taught hour at 2800 cents is 2800 cents'
+);
+select is(
+  public.member_hourly_rate(
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002'),
+  (select 2800::numeric / 100),
+  'dollar rate wrapper divides the cents by 100'
+);
+select is(
+  (select rate from public.compute_instructor_pay(
+     '10000000-0000-4000-8000-000000000001', date '2026-12-01', date '2026-12-01')
+    where instructor_id = '00000000-0000-4000-8000-000000000002'),
+  (select 2800::numeric / 100),
+  'dollar pay wrapper divides rate cents by 100'
+);
+select is(
+  (select amount from public.compute_instructor_pay(
+     '10000000-0000-4000-8000-000000000001', date '2026-12-01', date '2026-12-01')
+    where instructor_id = '00000000-0000-4000-8000-000000000002'),
+  (select 2800::numeric / 100),
+  'dollar pay wrapper divides amount cents by 100'
+);
+reset role;
+
+select pg_temp.login('00000000-0000-4000-8000-000000000031');
+set local role authenticated;
+select throws_ok(
+  $$ select * from public.compute_instructor_pay_cents(
+       '10000000-0000-4000-8000-000000000001', date '2026-12-01', date '2026-12-01') $$,
+  'P0001', null, 'another school cannot compute pay in cents'
+);
+select ok(
+  public.member_hourly_rate_cents(
+    '10000000-0000-4000-8000-000000000001',
+    '00000000-0000-4000-8000-000000000002') is null,
+  'another school reads a null hourly rate in cents'
+);
+reset role;
+
 select * from finish();
 rollback;

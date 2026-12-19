@@ -158,7 +158,7 @@ values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-8000-0000000
 select pg_temp.login('00000000-0000-4000-8000-000000000025'); set local role authenticated;
 select is(my_account_context() ->> 'account_type', 'new', 'before redeem the account is new');
 select is((redeem_family_invite((select j ->> 'code' from inv)) ->> 'status'), 'ok', 'redeem works with no school role');
-select is((select count(*)::int from school_members where user_id = '00000000-0000-4000-8000-000000000025'), 0, 'redeem does not add a school role');
+select is((select count(user_id)::int from school_members where user_id = '00000000-0000-4000-8000-000000000025'), 0, 'redeem does not add a school role');
 select is(my_account_context() ->> 'account_type', 'family', 'after redeem the account is family');
 select is(my_account_context() -> 'family' -> 0 ->> 'student_id', '20000000-0000-4000-8000-000000000006', 'redeemed parent sees Quinn');
 select ok((my_account_context() -> 'family')::text not like '%20000000-0000-4000-8000-000000000001%', 'redeemed parent does not see Maya');
