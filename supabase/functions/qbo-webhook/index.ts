@@ -5,6 +5,7 @@
 // (Intuit's default since 2026); the legacy {eventNotifications:[...]} shape is converted.
 import { serviceClient } from "../_shared/clients.ts";
 import { env } from "../_shared/env.ts";
+import { qboDollarsToCents } from "../_shared/money.ts";
 import { verifyIntuitSignature } from "../_shared/qbo.ts";
 
 async function sha256(s: string): Promise<string> {
@@ -43,7 +44,8 @@ Deno.serve(async (req) => {
 
   let body: unknown;
   try {
-    body = JSON.parse(raw);
+    // CloudEvents usually have no amounts. If a payload does, store cents, not dollars.
+    body = qboDollarsToCents(JSON.parse(raw));
   } catch {
     return new Response("bad json", { status: 400 });
   }

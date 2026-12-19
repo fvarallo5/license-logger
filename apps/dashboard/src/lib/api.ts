@@ -286,7 +286,7 @@ export async function exportReport(
 
 // ---------- people & scheduling ----------
 export async function membersPage(sb: AppSupabase, schoolId: string, page: number, role?: Role): Promise<Page<Member, number>> {
-  let q = sb.from("school_members").select("school_id, user_id, role, license_expires, hourly_rate, color").eq("school_id", schoolId);
+  let q = sb.from("school_members").select("school_id, user_id, role, license_expires, color").eq("school_id", schoolId);
   if (role) q = q.eq("role", role);
   const rows = check(await q.order("created_at").range(...pageRange(page))) as Member[];
   return offsetPage(rows, page);

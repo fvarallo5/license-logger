@@ -5,6 +5,7 @@
 import { json, requireCron } from "../_shared/http.ts";
 import { serviceClient } from "../_shared/clients.ts";
 import { envOr } from "../_shared/env.ts";
+import { centsToDollars, qboDollarsToCents, wholeCents } from "../_shared/money.ts";
 import { accessTokenFor, QboAuthError, qboFetch } from "../_shared/qbo.ts";
 
 type Job = {
@@ -43,15 +44,16 @@ function invoiceBody(p: any) {
     ...(p.due_date ? { DueDate: p.due_date } : {}),
     ...(p.doc_number ? { DocNumber: p.doc_number } : {}),
     ...(p.memo ? { CustomerMemo: { value: String(p.memo).slice(0, 1000) } } : {}),
+    // Database stores cents. QuickBooks wants dollars, and only this edge converts.
     // deno-lint-ignore no-explicit-any -- untyped external JSON (QuickBooks API / PostgREST embed)
     Line: (p.lines ?? []).map((l: any) => ({
       DetailType: "SalesItemLineDetail",
-      Amount: Number(l.amount),
+      Amount: centsToDollars(wholeCents(l.amount_cents, "amount_cents")),
       Description: l.description,
       SalesItemLineDetail: {
         ItemRef: { value: l.qbo_item_id ?? defaultItem },
         Qty: Number(l.quantity),
-        UnitPrice: Number(l.unit_price),
+        UnitPrice: centsToDollars(wholeCents(l.unit_price_cents, "unit_price_cents")),
       },
     })),
   };
@@ -63,11 +65,16 @@ function paymentBody(p: any) {
   return {
     ...(p.qbo_payment_id ? { Id: p.qbo_payment_id, SyncToken: p.qbo_sync_token, sparse: true } : {}),
     CustomerRef: { value: p.customer_qbo_id },
-    TotalAmt: Number(p.amount),
+    TotalAmt: centsToDollars(wholeCents(p.amount_cents, "amount_cents")),
     TxnDate: p.received_on,
     ...(p.reference ? { PaymentRefNum: String(p.reference).slice(0, 21) } : {}),
     ...(p.invoice_qbo_id
-      ? { Line: [{ Amount: Number(p.amount), LinkedTxn: [{ TxnId: p.invoice_qbo_id, TxnType: "Invoice" }] }] }
+      ? {
+        Line: [{
+          Amount: centsToDollars(wholeCents(p.amount_cents, "amount_cents")),
+          LinkedTxn: [{ TxnId: p.invoice_qbo_id, TxnType: "Invoice" }],
+        }],
+      }
       : {}),
   };
 }
@@ -114,7 +121,8 @@ async function runJob(
   const { error } = await svc.rpc("svc_qbo_apply_entity", {
     p_school_id: job.school_id,
     p_entity: job.entity,
-    p_obj: r.json?.[name],
+    // Pull payloads arrive in dollars. The RPC stores whole cents.
+    p_obj: qboDollarsToCents(r.json?.[name]),
   });
   if (error) return { ok: false, error: `apply failed: ${error.message}` };
   return { ok: true };

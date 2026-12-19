@@ -70,6 +70,9 @@ create temporary table jobs on commit drop as select * from svc_qbo_claim_jobs(1
 select is((select count(*)::int from jobs), 3, 'worker claims 3 due jobs');
 select is((select count(*)::int from svc_qbo_claim_jobs(10)), 0, 'claimed jobs are not handed out twice');
 select ok((select payload -> 'lines' is not null from jobs where direction = 'push'), 'push payload includes invoice lines');
+select ok((select (payload -> 'lines' -> 0 ->> 'amount_cents')::bigint = 45000 from jobs where direction = 'push'),
+          'push payload carries line amount in cents');
+select ok((select payload -> 'total' is null from jobs where direction = 'push'), 'push payload omits the dollar total');
 select lives_ok($$ select svc_qbo_finish_job((select id from jobs where direction = 'push'), false, 'HTTP 503') $$, 'record a failure');
 reset role;
 select ok((select next_attempt_at > now() from private.qbo_sync_jobs where direction = 'push' and status = 'failed'), 'failure backs off');
@@ -78,12 +81,15 @@ select lives_ok($$ select svc_qbo_finish_job((select id from jobs where directio
 select is((select sync_status from invoices where id = '61000000-0000-4000-8000-000000000001'), 'synced', 'invoice synced');
 select is((select qbo_invoice_id from invoices where id = '61000000-0000-4000-8000-000000000001'), '145', 'QuickBooks id stored');
 -- Pull applies newer data, ignores stale data
+-- The edge converts QuickBooks dollars before this call, so TotalAmt and Balance are cents.
 select ok(svc_qbo_apply_entity('10000000-0000-4000-8000-000000000001', 'invoice',
-  '{"Id":"145","SyncToken":"4","DocNumber":"GL-1001","TxnDate":"2026-09-01","TotalAmt":450,"Balance":0,
+  '{"Id":"145","SyncToken":"4","DocNumber":"GL-1001","TxnDate":"2026-09-01","TotalAmt":45000,"Balance":0,
     "CustomerRef":{"value":"58","name":"Ana Lopez"},"MetaData":{"LastUpdatedTime":"2026-10-22T18:00:00Z"}}') is not null, 'newer QuickBooks data applied');
 select is((select status from invoices where id = '61000000-0000-4000-8000-000000000001'), 'paid', 'balance 0 -> paid');
+select is((select total_cents from invoices where id = '61000000-0000-4000-8000-000000000001'), 45000::bigint, 'pulled total stored as cents');
+select is((select total from invoices where id = '61000000-0000-4000-8000-000000000001'), 450.00::numeric, 'dollar total stayed in step');
 select is(svc_qbo_apply_entity('10000000-0000-4000-8000-000000000001', 'invoice',
-  '{"Id":"145","SyncToken":"2","TotalAmt":450,"Balance":450,"CustomerRef":{"value":"58"},"MetaData":{"LastUpdatedTime":"2026-10-01T00:00:00Z"}}'), null,
+  '{"Id":"145","SyncToken":"2","TotalAmt":45000,"Balance":45000,"CustomerRef":{"value":"58"},"MetaData":{"LastUpdatedTime":"2026-10-01T00:00:00Z"}}'), null,
   'stale (out-of-order) webhook data is ignored');
 select is((select status from invoices where id = '61000000-0000-4000-8000-000000000001'), 'paid', 'still paid');
 reset role;

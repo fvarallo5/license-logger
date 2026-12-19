@@ -774,6 +774,7 @@ export type Database = {
       instructor_pay_runs: {
         Row: {
           amount: number;
+          amount_cents: number;
           created_at: string;
           created_by: string | null;
           hours: number;
@@ -783,11 +784,13 @@ export type Database = {
           period_end: string;
           period_start: string;
           rate: number;
+          rate_cents: number;
           school_id: string;
           status: string;
         };
         Insert: {
           amount?: number;
+          amount_cents?: number;
           created_at?: string;
           created_by?: string | null;
           hours?: number;
@@ -797,11 +800,13 @@ export type Database = {
           period_end: string;
           period_start: string;
           rate?: number;
+          rate_cents?: number;
           school_id: string;
           status?: string;
         };
         Update: {
           amount?: number;
+          amount_cents?: number;
           created_at?: string;
           created_by?: string | null;
           hours?: number;
@@ -811,6 +816,7 @@ export type Database = {
           period_end?: string;
           period_start?: string;
           rate?: number;
+          rate_cents?: number;
           school_id?: string;
           status?: string;
         };
@@ -827,6 +833,7 @@ export type Database = {
       invoice_lines: {
         Row: {
           amount: number;
+          amount_cents: number;
           description: string;
           id: string;
           invoice_id: string;
@@ -836,9 +843,11 @@ export type Database = {
           quantity: number;
           school_id: string;
           unit_price: number;
+          unit_price_cents: number;
         };
         Insert: {
           amount?: number;
+          amount_cents?: number;
           description?: string;
           id?: string;
           invoice_id: string;
@@ -848,9 +857,11 @@ export type Database = {
           quantity?: number;
           school_id: string;
           unit_price?: number;
+          unit_price_cents?: number;
         };
         Update: {
           amount?: number;
+          amount_cents?: number;
           description?: string;
           id?: string;
           invoice_id?: string;
@@ -860,6 +871,7 @@ export type Database = {
           quantity?: number;
           school_id?: string;
           unit_price?: number;
+          unit_price_cents?: number;
         };
         Relationships: [
           {
@@ -895,6 +907,7 @@ export type Database = {
       invoices: {
         Row: {
           balance: number;
+          balance_cents: number;
           created_at: string;
           created_by: string | null;
           currency: string;
@@ -910,15 +923,19 @@ export type Database = {
           status: string;
           student_id: string | null;
           subtotal: number;
+          subtotal_cents: number;
           sync_error: string | null;
           sync_status: string;
           tax: number;
+          tax_cents: number;
           total: number;
+          total_cents: number;
           txn_date: string;
           updated_at: string;
         };
         Insert: {
           balance?: number;
+          balance_cents?: number;
           created_at?: string;
           created_by?: string | null;
           currency?: string;
@@ -934,15 +951,19 @@ export type Database = {
           status?: string;
           student_id?: string | null;
           subtotal?: number;
+          subtotal_cents?: number;
           sync_error?: string | null;
           sync_status?: string;
           tax?: number;
+          tax_cents?: number;
           total?: number;
+          total_cents?: number;
           txn_date?: string;
           updated_at?: string;
         };
         Update: {
           balance?: number;
+          balance_cents?: number;
           created_at?: string;
           created_by?: string | null;
           currency?: string;
@@ -958,10 +979,13 @@ export type Database = {
           status?: string;
           student_id?: string | null;
           subtotal?: number;
+          subtotal_cents?: number;
           sync_error?: string | null;
           sync_status?: string;
           tax?: number;
+          tax_cents?: number;
           total?: number;
+          total_cents?: number;
           txn_date?: string;
           updated_at?: string;
         };
@@ -1162,6 +1186,7 @@ export type Database = {
           kind: string;
           name: string;
           price: number;
+          price_cents: number;
           school_id: string;
         };
         Insert: {
@@ -1171,6 +1196,7 @@ export type Database = {
           kind?: string;
           name: string;
           price?: number;
+          price_cents?: number;
           school_id: string;
         };
         Update: {
@@ -1180,6 +1206,7 @@ export type Database = {
           kind?: string;
           name?: string;
           price?: number;
+          price_cents?: number;
           school_id?: string;
         };
         Relationships: [
@@ -1195,6 +1222,7 @@ export type Database = {
       payments: {
         Row: {
           amount: number;
+          amount_cents: number;
           created_at: string;
           created_by: string | null;
           customer_id: string;
@@ -1214,6 +1242,7 @@ export type Database = {
         };
         Insert: {
           amount: number;
+          amount_cents?: number;
           created_at?: string;
           created_by?: string | null;
           customer_id: string;
@@ -1233,6 +1262,7 @@ export type Database = {
         };
         Update: {
           amount?: number;
+          amount_cents?: number;
           created_at?: string;
           created_by?: string | null;
           customer_id?: string;
@@ -1618,6 +1648,7 @@ export type Database = {
           color: string | null;
           created_at: string;
           hourly_rate: number | null;
+          hourly_rate_cents: number | null;
           license_expires: string | null;
           role: string;
           school_id: string;
@@ -1628,6 +1659,7 @@ export type Database = {
           color?: string | null;
           created_at?: string;
           hourly_rate?: number | null;
+          hourly_rate_cents?: number | null;
           license_expires?: string | null;
           role: string;
           school_id: string;
@@ -1638,6 +1670,7 @@ export type Database = {
           color?: string | null;
           created_at?: string;
           hourly_rate?: number | null;
+          hourly_rate_cents?: number | null;
           license_expires?: string | null;
           role?: string;
           school_id?: string;
@@ -2149,6 +2182,7 @@ export type Database = {
       students: {
         Row: {
           balance: number;
+          balance_cents: number;
           birthday: string | null;
           created_at: string;
           first_name: string;
@@ -2175,6 +2209,7 @@ export type Database = {
         };
         Insert: {
           balance?: number;
+          balance_cents?: number;
           birthday?: string | null;
           created_at?: string;
           first_name: string;
@@ -2201,6 +2236,7 @@ export type Database = {
         };
         Update: {
           balance?: number;
+          balance_cents?: number;
           birthday?: string | null;
           created_at?: string;
           first_name?: string;
@@ -2318,6 +2354,7 @@ export type Database = {
           kind: string | null;
           name: string | null;
           price: number | null;
+          price_cents: number | null;
           school_id: string | null;
         };
         Insert: {
@@ -2327,6 +2364,7 @@ export type Database = {
           kind?: string | null;
           name?: string | null;
           price?: never;
+          price_cents?: never;
           school_id?: string | null;
         };
         Update: {
@@ -2336,6 +2374,7 @@ export type Database = {
           kind?: string | null;
           name?: string | null;
           price?: never;
+          price_cents?: never;
           school_id?: string | null;
         };
         Relationships: [
@@ -2350,24 +2389,6 @@ export type Database = {
       };
     };
     Functions: {
-      attention_counts: {
-        Args: { p_school_id: string };
-        Returns: {
-          kind: string;
-          total: number;
-        }[];
-      };
-      attention_items: {
-        Args: { p_limit?: number; p_school_id: string };
-        Returns: {
-          args: Json;
-          entity: string;
-          entity_id: string;
-          happened_at: string;
-          kind: string;
-          severity: string;
-        }[];
-      };
       accept_my_invites: { Args: never; Returns: number };
       accept_reservation: {
         Args: { p_reservation_id: string };
@@ -2441,6 +2462,24 @@ export type Database = {
         };
         Returns: string;
       };
+      attention_counts: {
+        Args: { p_school_id: string };
+        Returns: {
+          kind: string;
+          total: number;
+        }[];
+      };
+      attention_items: {
+        Args: { p_limit?: number; p_school_id: string };
+        Returns: {
+          args: Json;
+          entity: string;
+          entity_id: string;
+          happened_at: string;
+          kind: string;
+          severity: string;
+        }[];
+      };
       book_lesson: {
         Args: {
           p_car_id?: string | null;
@@ -2474,6 +2513,19 @@ export type Database = {
           hours: number;
           instructor_id: string;
           rate: number;
+        }[];
+      };
+      compute_instructor_pay_cents: {
+        Args: {
+          p_period_end: string;
+          p_period_start: string;
+          p_school_id: string;
+        };
+        Returns: {
+          amount_cents: number;
+          hours: number;
+          instructor_id: string;
+          rate_cents: number;
         }[];
       };
       create_family_invite: {
@@ -2576,6 +2628,10 @@ export type Database = {
         Args: { p_school_id: string; p_user_id: string };
         Returns: number;
       };
+      member_hourly_rate_cents: {
+        Args: { p_school_id: string; p_user_id: string };
+        Returns: number;
+      };
       my_account_context: { Args: never; Returns: Json };
       my_rule_resources: { Args: { p_student_id: string }; Returns: Json };
       my_school_requests: {
@@ -2641,19 +2697,33 @@ export type Database = {
         };
         Returns: undefined;
       };
-      record_invoice_payment: {
-        Args: {
-          p_amount: number;
-          p_customer_id: string;
-          p_invoice_id: string | null;
-          p_method?: string;
-          p_received_on?: string | null;
-          p_reference?: string;
-          p_school_id: string;
-          p_student_id: string | null;
-        };
-        Returns: string;
-      };
+      record_invoice_payment:
+        | {
+            Args: {
+              p_amount: number;
+              p_customer_id: string;
+              p_invoice_id: string | null;
+              p_method?: string;
+              p_received_on?: string | null;
+              p_reference?: string;
+              p_school_id: string;
+              p_student_id: string | null;
+            };
+            Returns: string;
+          }
+        | {
+            Args: {
+              p_amount_cents: number;
+              p_customer_id: string;
+              p_invoice_id: string | null;
+              p_method?: string;
+              p_received_on?: string | null;
+              p_reference?: string;
+              p_school_id: string;
+              p_student_id: string | null;
+            };
+            Returns: string;
+          };
       redeem_family_invite: { Args: { p_code: string }; Returns: Json };
       register_web_push: {
         Args: {

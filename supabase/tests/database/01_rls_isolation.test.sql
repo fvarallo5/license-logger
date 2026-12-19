@@ -12,7 +12,7 @@ select is((select count(*)::int from drive_signoffs where student_id <> '2000000
 select is((select count(*)::int from schools), 1, 'student sees her school (name/phone for the app)');
 select is((select count(*)::int from invoices), 1, 'student sees her own (non-draft) invoice');
 select is((select count(*)::int from audit_log), 0, 'student cannot read the audit log');
-select is((select count(*)::int from school_members), 0, 'student does not see staff membership rows');
+select is((select count(user_id)::int from school_members), 0, 'student does not see staff membership rows');
 reset role;
 
 -- Leo (student) cannot see his sister's data
