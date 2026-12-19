@@ -15,6 +15,7 @@ from (values
   ('00000000-0000-4000-8000-000000000001', 'owner@greenlight.example',   'Dana Reyes'),
   ('00000000-0000-4000-8000-000000000002', 'jordan@greenlight.example',  'Jordan Hale'),
   ('00000000-0000-4000-8000-000000000003', 'desk@greenlight.example',    'Priya Shah'),
+  ('00000000-0000-4000-8000-000000000004', 'rivera@greenlight.example',  'Alex Rivera'),
   ('00000000-0000-4000-8000-000000000011', 'maya@student.example',       'Maya Lopez'),
   ('00000000-0000-4000-8000-000000000012', 'leo@student.example',        'Leo Lopez'),
   ('00000000-0000-4000-8000-000000000021', 'ana@family.example',         'Ana Lopez'),
@@ -29,7 +30,7 @@ from (values
 ) as v(id, email, name)
 on conflict (id) do nothing;
 
-update public.profiles set account_type = 'staff'   where id in ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000031');
+update public.profiles set account_type = 'staff'   where id in ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000031');
 update public.profiles set account_type = 'student' where id in ('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000051');
 update public.profiles set account_type = 'family'  where id in ('00000000-0000-4000-8000-000000000021','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000052','00000000-0000-4000-8000-000000000023');
 
@@ -43,6 +44,7 @@ insert into public.school_members (school_id, user_id, role, access) values
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001', 'owner',      private.school_normalize_access('owner', '{}')),
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'instructor', private.school_normalize_access('instructor', '{}')),
   ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000003', 'front_desk', private.school_normalize_access('front_desk', '{}')),
+  ('10000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000004', 'instructor', private.school_normalize_access('instructor', '{}')),
   ('10000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000031', 'owner',      private.school_normalize_access('owner', '{}'))
 on conflict do nothing;
 
@@ -70,6 +72,12 @@ insert into public.students (id, school_id, first_name, last_name, state_code, p
   -- Quinn is Pat's only student. Riley stays unclaimed for the join-code tests.
   ('20000000-0000-4000-8000-000000000006', '10000000-0000-4000-8000-000000000001', 'Quinn', 'Adler', 'TX', '2026-08-01', 50, 10,
    null, null, 'QUINN6'),
+  -- Casey is 90 minutes short of the Texas 30-hour total. Drew is short of both totals.
+  -- No signed drives, so these roster hours stay as typed.
+  ('20000000-0000-4000-8000-000000000007', '10000000-0000-4000-8000-000000000001', 'Casey', 'Nguyen', 'TX', '2026-06-01', 30, 10,
+   '00000000-0000-4000-8000-000000000002', null, 'CASEY7'),
+  ('20000000-0000-4000-8000-000000000008', '10000000-0000-4000-8000-000000000001', 'Drew', 'Patel', 'TX', '2026-06-01', 30, 10,
+   '00000000-0000-4000-8000-000000000004', null, 'DREW08'),
   -- Independent: school_id NULL. Owned by Noah's own account, linked to Grace below.
   ('20000000-0000-4000-8000-000000000005', null, 'Noah', 'Kim', 'TX', '2026-07-20', 50, 10,
    null, '00000000-0000-4000-8000-000000000051', 'NOAH05')
@@ -196,6 +204,73 @@ on conflict do nothing;
 insert into public.payments (id, school_id, customer_id, invoice_id, student_id, amount, received_on, method) values
   ('62000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000001',
    '61000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', 250.00, '2026-09-02', 'card')
+on conflict do nothing;
+
+-- Hours typed above are applied after the insert (the column list there is the roster defaults).
+update public.students
+   set practice_hours = 28.5, night_hours = 4.0
+ where id = '20000000-0000-4000-8000-000000000007';
+update public.students
+   set practice_hours = 29.0, night_hours = 8.0
+ where id = '20000000-0000-4000-8000-000000000008';
+
+-- ---------- needs attention (one of each kind, plus a second instructor's copy) ----------
+-- Licenses: Jordan in 14 days, Alex in 20. Desk sees both. Jordan sees only his.
+update public.school_members
+   set license_expires = current_date + 14
+ where school_id = '10000000-0000-4000-8000-000000000001'
+   and user_id = '00000000-0000-4000-8000-000000000002';
+update public.school_members
+   set license_expires = current_date + 20
+ where school_id = '10000000-0000-4000-8000-000000000001'
+   and user_id = '00000000-0000-4000-8000-000000000004';
+
+-- Cars: Red Civic inspection is soon (assigned to Jordan). Blue Corolla registration is past (Alex).
+update public.cars
+   set inspect_due = current_date + 7
+ where id = '12000000-0000-4000-8000-000000000001';
+insert into public.cars (id, school_id, name, plate, color, model, assigned_user_id, reg_due) values
+  ('12000000-0000-4000-8000-000000000003', '10000000-0000-4000-8000-000000000001', 'Blue Corolla', 'LRN-2290', '#1D5FAF', 'Toyota Corolla', '00000000-0000-4000-8000-000000000004', current_date - 3)
+on conflict do nothing;
+
+-- Lesson drives still waiting on the school. Practice drives already in the seed cover family.
+insert into public.drives (id, student_id, kind, source, status, started_at, ended_at, tz,
+                           duration_minutes, night_minutes, distance_miles, created_by) values
+  ('71000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', 'lesson', 'instructor', 'pending',
+   now() - interval '2 hours', now() - interval '1 hour', 'America/Chicago', 60, 0, 8.0,
+   '00000000-0000-4000-8000-000000000002'),
+  ('71000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000008', 'lesson', 'instructor', 'pending',
+   now() - interval '3 hours', now() - interval '2 hours', 'America/Chicago', 60, 0, 7.5,
+   '00000000-0000-4000-8000-000000000004');
+
+-- Booked lessons: one already ended (unmarked) and one starting soon with no car, per instructor.
+-- The October 29 Maya lesson is also still booked.
+insert into public.lessons (id, school_id, student_id, instructor_id, car_id, lot_id, start_at, end_at, topic, status, created_by) values
+  ('50000000-0000-4000-8000-000000000011', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000002',
+   '12000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001',
+   now() - interval '150 minutes', now() - interval '90 minutes', 'Unmarked lesson', 'booked', '00000000-0000-4000-8000-000000000003'),
+  ('50000000-0000-4000-8000-000000000012', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000002',
+   null, '11000000-0000-4000-8000-000000000001',
+   now() + interval '3 hours', now() + interval '4 hours', 'No car yet', 'booked', '00000000-0000-4000-8000-000000000003'),
+  ('50000000-0000-4000-8000-000000000013', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000004',
+   '12000000-0000-4000-8000-000000000003', '11000000-0000-4000-8000-000000000001',
+   now() - interval '4 hours', now() - interval '3 hours', 'Alex unmarked lesson', 'booked', '00000000-0000-4000-8000-000000000003'),
+  ('50000000-0000-4000-8000-000000000014', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000004',
+   null, '11000000-0000-4000-8000-000000000001',
+   now() + interval '5 hours', now() + interval '6 hours', 'Alex no car', 'booked', '00000000-0000-4000-8000-000000000003');
+
+insert into public.reservations (id, school_id, student_id, instructor_id, start_at, end_at, status, note) values
+  ('73000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', '00000000-0000-4000-8000-000000000002',
+   now() + interval '2 days', now() + interval '2 days' + interval '1 hour', 'requested', 'Casey requested a lesson'),
+  ('73000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000008', '00000000-0000-4000-8000-000000000004',
+   now() + interval '3 days', now() + interval '3 days' + interval '1 hour', 'requested', 'Drew requested a lesson');
+
+insert into public.billing_customers (id, school_id, student_id, display_name, email) values
+  ('60000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000007', 'Casey Nguyen', 'casey@student.example')
+on conflict do nothing;
+insert into public.invoices (id, school_id, customer_id, student_id, doc_number, txn_date, due_date, subtotal, total, balance, status) values
+  ('61000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '60000000-0000-4000-8000-000000000002',
+   '20000000-0000-4000-8000-000000000007', 'GL-ATTN', current_date - 20, current_date - 5, 80.00, 80.00, 80.00, 'open')
 on conflict do nothing;
 
 -- The seed inserted drives as "pending" before signing them, which queued

@@ -28,21 +28,26 @@ insert into public.cars (id, school_id, name, plate) values
 
 -- ---------- read ----------
 select pg_temp.login('00000000-0000-4000-8000-000000000001'); set local role authenticated;
-select is((select count(*)::int from lessons), 2, 'owner reads the school lessons');
-select is((select count(*)::int from school_schedule('10000000-0000-4000-8000-000000000001', '2026-01-01', '2027-01-01')), 2, 'owner schedule RPC returns the school');
+select is((select count(*)::int from lessons), 6, 'owner reads the school lessons');
+select is(
+  (select count(*)::int from school_schedule('10000000-0000-4000-8000-000000000001', '2026-01-01', '2027-01-01')),
+  (select count(*)::int from lessons
+    where start_at < '2027-01-01' and end_at > '2026-01-01'),
+  'owner schedule RPC returns the school lessons in range'
+);
 select is((select count(*)::int from school_schedule('10000000-0000-4000-8000-000000000002', '2026-01-01', '2027-01-01')), 0, 'owner schedule RPC returns nothing for the other school');
 reset role;
 
 select pg_temp.login('00000000-0000-4000-8000-000000000041'); set local role authenticated;
-select is((select count(*)::int from lessons), 2, 'admin reads the school lessons');
+select is((select count(*)::int from lessons), 6, 'admin reads the school lessons');
 reset role;
 
 select pg_temp.login('00000000-0000-4000-8000-000000000003'); set local role authenticated;
-select is((select count(*)::int from lessons), 2, 'front desk reads the school lessons');
+select is((select count(*)::int from lessons), 6, 'front desk reads the school lessons');
 reset role;
 
 select pg_temp.login('00000000-0000-4000-8000-000000000002'); set local role authenticated;
-select is((select count(*)::int from lessons), 2, 'instructor reads own lessons');
+select is((select count(*)::int from lessons), 4, 'instructor reads own lessons');
 reset role;
 
 select pg_temp.login('00000000-0000-4000-8000-000000000021'); set local role authenticated;
