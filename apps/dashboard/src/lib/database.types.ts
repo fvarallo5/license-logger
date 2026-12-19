@@ -2350,6 +2350,24 @@ export type Database = {
       };
     };
     Functions: {
+      attention_counts: {
+        Args: { p_school_id: string };
+        Returns: {
+          kind: string;
+          total: number;
+        }[];
+      };
+      attention_items: {
+        Args: { p_limit?: number; p_school_id: string };
+        Returns: {
+          args: Json;
+          entity: string;
+          entity_id: string;
+          happened_at: string;
+          kind: string;
+          severity: string;
+        }[];
+      };
       accept_my_invites: { Args: never; Returns: number };
       accept_reservation: {
         Args: { p_reservation_id: string };
