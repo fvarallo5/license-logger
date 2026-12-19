@@ -1,3 +1,5 @@
+Superseded by docs/plans (Dec 2026).
+
 # Grok prompts — wiring & testing the dashboard against STAGING
 
 Paste these one at a time. Each one is safe on its own. Never run them against the live `license-logger` project until step 6.
