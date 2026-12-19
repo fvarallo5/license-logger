@@ -153,3 +153,22 @@ describe("payments and booking accept", () => {
     expect(rpc).toHaveBeenCalledWith("accept_reservation", { p_reservation_id: "res-1" });
   });
 });
+
+describe("membersPage column privacy (B05.6)", () => {
+  it("omits hourly_rate and hourly_rate_cents from school_members select", async () => {
+    const rows = [{ school_id: "sch", user_id: "u1", role: "instructor", license_expires: null, color: "#000" }];
+    const range = vi.fn().mockResolvedValue({ data: rows, error: null });
+    const order = vi.fn().mockReturnValue({ range });
+    const eq = vi.fn().mockReturnValue({ eq: vi.fn().mockReturnValue({ order }), order });
+    const select = vi.fn().mockReturnValue({ eq });
+    const from = vi.fn().mockReturnValue({ select });
+    const sb = { from } as unknown as SupabaseClient;
+
+    const page = await api.membersPage(sb, "sch", 0);
+    expect(from).toHaveBeenCalledWith("school_members");
+    expect(select).toHaveBeenCalledTimes(1);
+    const cols = String(select.mock.calls[0][0]);
+    expect(cols).not.toMatch(/hourly_rate/);
+    expect(page.rows).toEqual(rows);
+  });
+});

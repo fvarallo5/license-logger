@@ -178,7 +178,7 @@ export interface Member {
   user_id: string;
   role: Role;
   license_expires: string | null;
-  hourly_rate: number | null;
+  hourly_rate?: number | null;
   color: string | null;
 }
 export interface Invite {
