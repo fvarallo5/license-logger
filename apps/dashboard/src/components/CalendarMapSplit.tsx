@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { listLots, schedule } from "../lib/api";
 import type { Lesson, Lot } from "../lib/types";
 import { useDesktopMedia } from "../lib/theme";
+import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
 import { pinForLesson, rangeForCalView } from "../lib/lessonPins";
 import { Card } from "./ui";
 import { LessonCalendar, type CalView } from "./LessonCalendar";
@@ -146,10 +147,17 @@ export function CalendarMapSplit({
       </div>
       {selected && (
         <div className="ll-split-sel">
-          <strong>{selected.student_id ? allNames[selected.student_id] || selected.kind || "Lesson" : selected.kind || "Lesson"}</strong>
+          <strong>
+            {selected.student_id
+              ? allNames[selected.student_id] || (selected.kind ? lessonKindLabel(selected.kind) : "Lesson")
+              : selected.kind
+                ? lessonKindLabel(selected.kind)
+                : "Lesson"}
+          </strong>
           <span className="muted">
             {" "}
-            · {allNames[selected.instructor_id] || "Instructor"} · {selected.meet || "—"} · {selected.status}
+            · {allNames[selected.instructor_id] || "Instructor"} · {selected.meet ? meetLabel(selected.meet) : "—"} ·{" "}
+            {lessonStatusLabel(selected.status)}
           </span>
           {desktop && (
             <Link className="btn sm primary" to="/board" style={{ marginLeft: "auto" }}>

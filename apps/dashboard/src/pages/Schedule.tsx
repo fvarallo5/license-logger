@@ -4,6 +4,8 @@ import { markLesson, profileNames, schedule } from "../lib/api";
 import { useSchool, useSession } from "../session";
 import type { Lesson } from "../lib/types";
 import { statusTone } from "../lib/format";
+import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
+import { formatDate, formatTime, schoolTimeZone } from "../lib/time";
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 
 function weekStart(d: Date) {
@@ -17,6 +19,7 @@ export default function SchedulePage() {
   const { session } = useSession();
   const current = useSchool();
   const schoolId = current.school_id;
+  const zone = schoolTimeZone(current.schools);
   const mine = current.role === "instructor";
   const [start, setStart] = useState(() => weekStart(new Date()));
   const end = useMemo(() => new Date(start.getTime() + 7 * 864e5), [start]);
@@ -59,8 +62,6 @@ export default function SchedulePage() {
       setErr((e as Error).message);
     }
   }
-  const t = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-
   return (
     <>
       <PageHeader title="Schedule" desc={mine ? "Your Lessons This Week." : "Lessons Across Your School, One Week At A Time."}>
@@ -69,8 +70,8 @@ export default function SchedulePage() {
             ←
           </button>
           <span className="pill light board-date" aria-live="polite">
-            {start.toLocaleDateString(undefined, { month: "short", day: "numeric" })} –{" "}
-            {new Date(end.getTime() - 1).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+            {formatDate(start, zone, { month: "short", day: "numeric" })} –{" "}
+            {formatDate(new Date(end.getTime() - 1), zone, { month: "short", day: "numeric" })}
           </span>
           <button className="btn" aria-label="Next week" onClick={() => move(1)}>
             →
@@ -91,7 +92,7 @@ export default function SchedulePage() {
         byDay.map(([day, ls]) => (
           <Card
             key={day}
-            title={new Date(day).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}
+            title={formatDate(new Date(day), zone, { weekday: "long", month: "short", day: "numeric" })}
             count={`${ls.length} lesson${ls.length > 1 ? "s" : ""}`}
           >
             <table className="t fixed">
@@ -107,13 +108,13 @@ export default function SchedulePage() {
                 {ls.map((l) => (
                   <tr key={l.id}>
                     <td>
-                      {t(l.start_at)} – {t(l.end_at)}
+                      {formatTime(l.start_at, zone)} – {formatTime(l.end_at, zone)}
                     </td>
-                    <td>{l.topic || l.name || l.kind}</td>
-                    <td className="muted">{l.meet}</td>
+                    <td>{l.topic || l.name || lessonKindLabel(l.kind)}</td>
+                    <td className="muted">{meetLabel(l.meet)}</td>
                     <td>{names[l.instructor_id] ?? "Instructor"}</td>
                     <td>
-                      <Badge tone={statusTone(l.status)}>{l.status.replace(/_/g, " ")}</Badge>
+                      <Badge tone={statusTone(l.status)}>{lessonStatusLabel(l.status)}</Badge>
                     </td>
                     <td>
                       {l.status === "booked" && (

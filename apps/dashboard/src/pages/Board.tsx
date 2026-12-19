@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { friendly, listCars, markLesson, membersPage, pendingDrivesPage, profileNames, reassignLesson, schedule } from "../lib/api";
+import { friendly, listCars, markLesson, pendingDrivesPage, profileNames, reassignLesson, schedule } from "../lib/api";
 import { perms } from "../lib/perms";
 import { fullName, statusTone } from "../lib/format";
+import { driveKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
+import { formatDate, schoolTimeZone } from "../lib/time";
+import { useAllMembers } from "../lib/useAllMembers";
 import {
   addDays,
   canMark,
@@ -28,7 +31,10 @@ export default function BoardPage() {
   const current = useSchool();
   const p = perms(current);
   const schoolId = current.school_id;
+  const zone = schoolTimeZone(current.schools);
   const me = session?.user.id ?? "";
+  const { members } = useAllMembers();
+  const instructors = useMemo(() => members.filter((m) => m.role === "instructor" || m.role === "owner" || m.role === "admin"), [members]);
   const desktop = useDesktopMedia(900);
 
   const [view, setView] = useState<BoardView>("today");
@@ -40,7 +46,6 @@ export default function BoardPage() {
   const [err, setErr] = useState<string | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [cars, setCars] = useState<Car[]>([]);
-  const [instructors, setInstructors] = useState<Member[]>([]);
   const [pending, setPending] = useState<Drive[]>([]);
   const [queueN, setQueueN] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -54,17 +59,16 @@ export default function BoardPage() {
     setErr(null);
     setLessons(null);
     try {
-      const [ls, carRows, memPage] = await Promise.all([
+      const [ls, carRows] = await Promise.all([
         schedule(supabase, schoolId, from, to),
         listCars(supabase, schoolId).catch(() => [] as Car[]),
-        membersPage(supabase, schoolId, 0).catch(() => ({ rows: [] as Member[], next: null })),
       ]);
       setLessons(ls);
       setCars(carRows);
-      const staff = memPage.rows.filter((m) => m.role === "instructor" || m.role === "owner" || m.role === "admin");
-      setInstructors(staff);
       const studentIds = [...new Set(ls.map((l) => l.student_id).filter(Boolean))] as string[];
-      const instructorIds = [...new Set([...ls.map((l) => l.instructor_id).filter(Boolean), ...staff.map((m) => m.user_id)])] as string[];
+      const instructorIds = [
+        ...new Set([...ls.map((l) => l.instructor_id).filter(Boolean), ...instructors.map((m) => m.user_id)]),
+      ] as string[];
       const [prof, studentNames] = await Promise.all([profileNames(supabase, instructorIds), fetchStudentNames(studentIds)]);
       setNames({ ...prof, ...studentNames });
       if (p.reviewDrives) {
@@ -77,7 +81,7 @@ export default function BoardPage() {
       setErr(friendly(e));
       setLessons([]);
     }
-  }, [schoolId, from, to, p.reviewDrives]);
+  }, [schoolId, from, to, p.reviewDrives, instructors]);
 
   useEffect(() => {
     void load();
@@ -185,8 +189,8 @@ export default function BoardPage() {
 
   const rangeLabel =
     view === "today"
-      ? anchor.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
-      : `${weekStart(anchor).toLocaleDateString(undefined, { month: "short", day: "numeric" })} – ${addDays(weekStart(anchor), 6).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+      ? formatDate(anchor, zone, { weekday: "short", month: "short", day: "numeric" })
+      : `${formatDate(weekStart(anchor), zone, { month: "short", day: "numeric" })} – ${formatDate(addDays(weekStart(anchor), 6), zone, { month: "short", day: "numeric" })}`;
 
   return (
     <>
@@ -257,7 +261,7 @@ export default function BoardPage() {
                 <strong>{fullName(d.students)}</strong>
                 <span className="muted">
                   {" "}
-                  · {d.kind} · {Math.round(d.duration_minutes)} min
+                  · {driveKindLabel(d.kind)} · {Math.round(d.duration_minutes)} min
                 </span>
               </li>
             ))}
@@ -302,7 +306,7 @@ export default function BoardPage() {
         <div className="board-live" aria-live="polite">
           <Badge tone="ok">Live now</Badge>
           <strong>
-            {fmtTime(live.start_at)}–{fmtTime(live.end_at)}
+            {fmtTime(live.start_at, zone)}–{fmtTime(live.end_at, zone)}
           </strong>
           <span>{live.student_id ? names[live.student_id] || "Student" : live.name || "Blocked"}</span>
           <span className="muted">{names[live.instructor_id] || "Instructor"}</span>
@@ -322,22 +326,26 @@ export default function BoardPage() {
             const studentLabel = l.kind === "blocked" ? l.name || "Blocked" : l.student_id ? names[l.student_id] || "Student" : "Open slot";
             const tone = statusTone(l.status === "taught" ? "taught" : l.status);
             return (
-              <article key={l.id} className={`board-card${isLive(l) ? " live" : ""}`} aria-label={`${studentLabel} ${fmtTime(l.start_at)}`}>
+              <article
+                key={l.id}
+                className={`board-card${isLive(l) ? " live" : ""}`}
+                aria-label={`${studentLabel} ${fmtTime(l.start_at, zone)}`}
+              >
                 <div className="board-card-top">
                   <div>
                     <div className="board-time">
-                      {view === "week" && <span className="board-day">{fmtDayLabel(l.start_at)} · </span>}
-                      {fmtTime(l.start_at)}–{fmtTime(l.end_at)}
+                      {view === "week" && <span className="board-day">{fmtDayLabel(l.start_at, zone)} · </span>}
+                      {fmtTime(l.start_at, zone)}–{fmtTime(l.end_at, zone)}
                     </div>
                     <h3>{studentLabel}</h3>
                     <p className="muted">
                       {names[l.instructor_id] || "Instructor"}
                       {carName(l.car_id) ? ` · ${carName(l.car_id)}` : ""}
-                      {l.meet ? ` · ${l.meet}` : ""}
+                      {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       {l.topic ? ` · ${l.topic}` : ""}
                     </p>
                   </div>
-                  <Badge tone={tone}>{l.status.replace("_", " ")}</Badge>
+                  <Badge tone={tone}>{lessonStatusLabel(l.status)}</Badge>
                 </div>
                 <div className="board-actions">
                   {l.student_id && (
@@ -409,12 +417,13 @@ function ReassignModal({
   onClose: () => void;
   onSave: (instructorId: string, carId: string | null) => void;
 }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const [instructorId, setInstructorId] = useState(lesson.instructor_id);
   const [carId, setCarId] = useState(lesson.car_id ?? "");
   return (
     <Modal title="Reassign Lesson" onClose={onClose}>
       <p className="muted" style={{ marginTop: 0 }}>
-        {fmtTime(lesson.start_at)}–{fmtTime(lesson.end_at)}
+        {fmtTime(lesson.start_at, zone)}–{fmtTime(lesson.end_at, zone)}
         {lesson.student_id ? ` · ${names[lesson.student_id] || "Student"}` : ""}
       </p>
       <label className="stack">

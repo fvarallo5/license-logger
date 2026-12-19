@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { updateSchool } from "../lib/api";
+import { label } from "../lib/labels";
 import { useSchool, useSession } from "../session";
 import type { School } from "../lib/types";
 import { Card, ErrorBox, PageHeader } from "../components/ui";
@@ -98,9 +99,9 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
         <div className="field">
           <label htmlFor="ws">Who starts a lesson drive</label>
           <select id="ws" value={f.who_starts} onChange={(e) => set("who_starts", e.target.value)}>
-            {[...new Set([f.who_starts, "instructor", "student"])].map((v) => (
+            {[...new Set([f.who_starts, "instructor", "student", "either"])].map((v) => (
               <option key={v} value={v}>
-                {v}
+                {label("whoStarts", v)}
               </option>
             ))}
           </select>

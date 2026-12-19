@@ -15,6 +15,8 @@ import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, fmtDateTime, statusTone } from "../lib/format";
+import { requestStatusLabel } from "../lib/labels";
+import { schoolTimeZone } from "../lib/time";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager, Progress } from "../components/ui";
 
 type Tab = "active" | "requests" | "former";
@@ -93,6 +95,7 @@ export default function Students() {
 }
 
 function Roster({ schoolId }: { schoolId: string }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: StudentCursor | null) => studentsPage(supabase, schoolId, c), schoolId);
   return (
     <Card title="Enrolled Students" count={pg.loading ? "" : `${pg.rows.length} on this page`}>
@@ -145,7 +148,7 @@ function Roster({ schoolId }: { schoolId: string }) {
                       <span className="muted">—</span>
                     )}
                   </td>
-                  <td>{fmtDate(r.last_drive_at)}</td>
+                  <td>{fmtDate(r.last_drive_at, zone)}</td>
                 </tr>
               ))}
             </tbody>
@@ -158,6 +161,7 @@ function Roster({ schoolId }: { schoolId: string }) {
 }
 
 function Requests({ schoolId, canManage, onDone }: { schoolId: string; canManage: boolean; onDone: (m: string) => void }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: number | null) => linkRequestsPage(supabase, schoolId, c ?? 0), schoolId);
   const [err, setErr] = useState<string | null>(null);
   async function cancel(id: string) {
@@ -195,11 +199,11 @@ function Requests({ schoolId, canManage, onDone }: { schoolId: string; canManage
               <tr key={r.id}>
                 <td className="mono">{r.student_id.slice(0, 8)}</td>
                 <td>
-                  <Badge tone={statusTone(r.status)}>{r.status}</Badge>
+                  <Badge tone={statusTone(r.status)}>{requestStatusLabel(r.status)}</Badge>
                 </td>
-                <td>{fmtDateTime(r.created_at)}</td>
-                <td>{fmtDate(r.expires_at)}</td>
-                <td>{fmtDateTime(r.responded_at)}</td>
+                <td>{fmtDateTime(r.created_at, zone)}</td>
+                <td>{fmtDate(r.expires_at, zone)}</td>
+                <td>{fmtDateTime(r.responded_at, zone)}</td>
                 <td>
                   {canManage && r.status === "pending" && (
                     <button className="btn sm danger" onClick={() => void cancel(r.id)}>
@@ -218,6 +222,7 @@ function Requests({ schoolId, canManage, onDone }: { schoolId: string; canManage
 }
 
 function Former({ schoolId }: { schoolId: string }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: number | null) => formerStudentsPage(supabase, schoolId, c ?? 0), schoolId);
   return (
     <Card title="Former Students" count="Kept for your records. Their new hours are private to them.">
@@ -244,9 +249,9 @@ function Former({ schoolId }: { schoolId: string }) {
                 <td>
                   {r.first_name} {r.last_name}
                 </td>
-                <td>{fmtDate(r.joined_at)}</td>
+                <td>{fmtDate(r.joined_at, zone)}</td>
                 <td>{r.joined_via.replace(/_/g, " ")}</td>
-                <td>{fmtDate(r.left_at)}</td>
+                <td>{fmtDate(r.left_at, zone)}</td>
                 <td>{(r.left_reason ?? "—").replace(/_/g, " ")}</td>
               </tr>
             ))}

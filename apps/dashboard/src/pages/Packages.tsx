@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 import { deactivatePackage, friendly, listPackageCatalog, upsertPackageCatalog } from "../lib/api";
 import { useSchool } from "../session";
+import { lessonKindLabel } from "../lib/labels";
 import type { PackageCatalog } from "../lib/types";
 import { Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 
@@ -104,7 +105,7 @@ export default function PackagesPage() {
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td>{r.name}</td>
-                    <td>{r.kind}</td>
+                    <td>{lessonKindLabel(r.kind)}</td>
                     <td className="num">{r.hours}</td>
                     <td className="num">${Number(r.price).toFixed(2)}</td>
                     <td className="row nowrap">
@@ -132,10 +133,10 @@ export default function PackagesPage() {
           <label>
             Kind
             <select value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option value="btw">Behind-the-wheel</option>
-              <option value="observation">Observation</option>
-              <option value="road_test">Road test</option>
-              <option value="other">Other</option>
+              <option value="btw">{lessonKindLabel("btw")}</option>
+              <option value="observation">{lessonKindLabel("observation")}</option>
+              <option value="road_test">{lessonKindLabel("road_test")}</option>
+              <option value="other">{lessonKindLabel("other")}</option>
             </select>
           </label>
           <label>

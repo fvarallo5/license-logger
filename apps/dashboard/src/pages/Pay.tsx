@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { friendly, listBillingCustomers, listInvoices, recordPayment } from "../lib/api";
 import { statusTone } from "../lib/format";
+import { invoiceStatusLabel } from "../lib/labels";
 import { useSchool } from "../session";
 import type { Invoice } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
@@ -105,7 +106,7 @@ export default function PayPage() {
                     <td>{i.doc_number || i.id.slice(0, 8)}</td>
                     <td>{i.txn_date}</td>
                     <td>
-                      <Badge tone={statusTone(i.status)}>{i.status}</Badge>
+                      <Badge tone={statusTone(i.status)}>{invoiceStatusLabel(i.status)}</Badge>
                     </td>
                     <td className="num">${Number(i.total).toFixed(2)}</td>
                     <td className="num">${Number(i.balance).toFixed(2)}</td>

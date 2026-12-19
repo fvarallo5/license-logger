@@ -5,12 +5,15 @@ import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, roleLabel } from "../lib/format";
+import { label } from "../lib/labels";
+import { schoolTimeZone } from "../lib/time";
 import type { Role } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager } from "../components/ui";
 
 export default function People() {
   const current = useSchool();
   const schoolId = current.school_id;
+  const zone = schoolTimeZone(current.schools);
   const p = perms(current);
   const [filter, setFilter] = useState<Role | "">("");
   const [inviting, setInviting] = useState(false);
@@ -79,7 +82,7 @@ export default function People() {
                     <td>
                       {m.license_expires ? (
                         <>
-                          {fmtDate(m.license_expires)}{" "}
+                          {fmtDate(m.license_expires, zone)}{" "}
                           {soon(m.license_expires) && (
                             <Badge tone={new Date(m.license_expires) < new Date() ? "bad" : "warn"}>
                               {new Date(m.license_expires) < new Date() ? "expired" : "expiring"}
@@ -115,6 +118,7 @@ export default function People() {
 }
 
 function Invites({ schoolId }: { schoolId: string }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: number | null) => invitesPage(supabase, schoolId, c ?? 0), schoolId);
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -134,7 +138,7 @@ function Invites({ schoolId }: { schoolId: string }) {
                 <td>
                   {i.email}
                   <div className="muted">
-                    {roleLabel[i.role] ?? i.role} · expires {fmtDate(i.expires_at)}
+                    {label("role", i.role)} · expires {fmtDate(i.expires_at, zone)}
                   </div>
                 </td>
                 <td>

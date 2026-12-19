@@ -5,13 +5,17 @@ import { type DriveCursor, pendingDrivesPage, rejectDrive, signLesson, voidDrive
 import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { fmtDateTime, fullName, hrs } from "../lib/format";
+import { driveKindLabel } from "../lib/labels";
+import { schoolTimeZone } from "../lib/time";
 import type { Drive } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager } from "../components/ui";
 
 type Action = { drive: Drive; kind: "reject" | "void" };
 
 export default function Drives() {
-  const schoolId = useSchool().school_id;
+  const current = useSchool();
+  const zone = schoolTimeZone(current.schools);
+  const schoolId = current.school_id;
   const pg = usePaged((c: DriveCursor | null) => pendingDrivesPage(supabase, schoolId, c), schoolId);
   const [action, setAction] = useState<Action | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -72,9 +76,9 @@ export default function Drives() {
                     <td>
                       <Link to={`/students/${d.student_id}`}>{fullName(d.students)}</Link>
                     </td>
-                    <td>{fmtDateTime(d.started_at)}</td>
+                    <td>{fmtDateTime(d.started_at, zone)}</td>
                     <td>
-                      <Badge tone={d.kind === "lesson" ? "info" : ""}>{d.kind}</Badge>
+                      <Badge tone={d.kind === "lesson" ? "info" : ""}>{driveKindLabel(d.kind)}</Badge>
                     </td>
                     <td>
                       {d.start_label} → {d.end_label}
@@ -123,6 +127,7 @@ export default function Drives() {
 }
 
 function ReasonModal({ action, onClose, onDone }: { action: Action; onClose: () => void; onDone: (t: string) => void }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const [reason, setReason] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -143,7 +148,7 @@ function ReasonModal({ action, onClose, onDone }: { action: Action; onClose: () 
   return (
     <Modal title={isVoid ? "Void This Drive" : "Reject This Drive"} onClose={onClose}>
       <p className="muted">
-        {fullName(action.drive.students)} · {fmtDateTime(action.drive.started_at)} · {hrs(action.drive.duration_minutes)}
+        {fullName(action.drive.students)} · {fmtDateTime(action.drive.started_at, zone)} · {hrs(action.drive.duration_minutes)}
       </p>
       {err && <ErrorBox error={err} />}
       <div className="field">

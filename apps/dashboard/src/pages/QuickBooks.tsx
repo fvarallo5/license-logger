@@ -3,13 +3,17 @@ import { supabase } from "../lib/supabase";
 import { friendly, qboConnect, qboStatus, qboSyncNow } from "../lib/api";
 import { useSchool } from "../session";
 import { fmtDateTime } from "../lib/format";
+import { label } from "../lib/labels";
+import { schoolTimeZone } from "../lib/time";
 import type { QboStatus } from "../lib/types";
 import { Badge, Card, ErrorBox, Loading, PageHeader } from "../components/ui";
 
 const ENABLE = import.meta.env.VITE_ENABLE_QBO === "1";
 
 export default function QuickBooks() {
-  const schoolId = useSchool().school_id;
+  const current = useSchool();
+  const schoolId = current.school_id;
+  const zone = schoolTimeZone(current.schools);
   const [d, setD] = useState<QboStatus | null | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,7 +81,9 @@ export default function QuickBooks() {
         title="Connection"
         actions={
           d === undefined ? null : conn ? (
-            <Badge tone={conn.status === "active" ? "ok" : "warn"}>{conn.status}</Badge>
+            <Badge tone={conn.status === "active" || conn.status === "connected" ? "ok" : "warn"}>
+              {label("qboConnectionStatus", conn.status)}
+            </Badge>
           ) : (
             <Badge>not connected</Badge>
           )
@@ -93,7 +99,7 @@ export default function QuickBooks() {
               <dt>Company</dt>
               <dd>{conn.company_name ?? "—"}</dd>
               <dt>Last sync</dt>
-              <dd>{fmtDateTime(conn.last_sync_at)}</dd>
+              <dd>{fmtDateTime(conn.last_sync_at, zone)}</dd>
               <dt>Queue</dt>
               <dd>
                 {conn.queued} waiting · {conn.failed} retrying ·{" "}

@@ -1,4 +1,5 @@
 import type { Lesson } from "./types";
+import { formatDate, formatTime } from "./time";
 
 /** Monday 00:00 local of the week containing `d`. */
 export function weekStart(d: Date): Date {
@@ -84,10 +85,10 @@ export function canMark(lesson: Lesson): boolean {
   return lesson.status === "booked" || lesson.status === "in_lesson";
 }
 
-export function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+export function fmtTime(iso: string, timeZone: string): string {
+  return formatTime(iso, timeZone);
 }
 
-export function fmtDayLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+export function fmtDayLabel(iso: string, timeZone: string): string {
+  return formatDate(iso, timeZone, { weekday: "short", month: "short", day: "numeric" });
 }

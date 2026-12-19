@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { friendly, getStudent, listInvoices, listMyFamilyLinks, requestSlot, ruleProgress } from "../../lib/api";
+import { invoiceStatusLabel } from "../../lib/labels";
 import { useSession } from "../../session";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../../components/ui";
 
@@ -160,7 +161,7 @@ export default function PortalApp() {
                 <ul>
                   {invoices.map((i, idx) => (
                     <li key={idx}>
-                      {i.doc_number || "Invoice"} · {i.status} · ${Number(i.balance).toFixed(2)} due
+                      {i.doc_number || "Invoice"} · {invoiceStatusLabel(i.status)} · ${Number(i.balance).toFixed(2)} due
                     </li>
                   ))}
                 </ul>

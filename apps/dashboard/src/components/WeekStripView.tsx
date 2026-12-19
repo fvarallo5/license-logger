@@ -1,24 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Lesson } from "../lib/types";
 import { addDays, startOfDay, statusColor, statusTone, weekStart } from "../lib/lessonPins";
+import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
+import { formatDate, formatTime, schoolTimeZone } from "../lib/time";
+import { useSchool } from "../session";
 import { Badge } from "./ui";
 
 function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
-
-function fmtDow(d: Date) {
-  return d.toLocaleDateString(undefined, { weekday: "short" });
-}
-
 function studentLabel(l: Lesson, names: Record<string, string>) {
   if (l.kind === "blocked") return l.name || "Blocked";
   if (l.student_id && names[l.student_id]) return names[l.student_id];
-  return l.topic || l.kind || "Lesson";
+  return l.topic || (l.kind ? lessonKindLabel(l.kind) : "Lesson");
 }
 
 /**
@@ -38,6 +33,7 @@ export function WeekStripView({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }) {
+  const zone = schoolTimeZone(useSchool().schools);
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart(anchor), i)), [anchor]);
   const today = useMemo(() => startOfDay(new Date()), []);
   const [selectedDay, setSelectedDay] = useState<Date>(() => startOfDay(new Date()));
@@ -60,11 +56,7 @@ export function WeekStripView({
       .sort((a, b) => a.start_at.localeCompare(b.start_at));
   }, [lessons, selectedDay]);
 
-  const dayTitle = selectedDay.toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  });
+  const dayTitle = formatDate(selectedDay, zone, { weekday: "long", month: "long", day: "numeric" });
 
   return (
     <div className="ll-week-d" data-testid="week-strip-view">
@@ -82,7 +74,7 @@ export function WeekStripView({
               className={`ll-week-d-day${on ? " is-on" : ""}${isToday ? " is-today" : ""}`}
               onClick={() => setSelectedDay(startOfDay(day))}
             >
-              <span className="ll-week-d-dow">{fmtDow(day)}</span>
+              <span className="ll-week-d-dow">{formatDate(day, zone, { weekday: "short" })}</span>
               <span className="ll-week-d-dom">{day.getDate()}</span>
               <span className="ll-week-d-cnt" aria-label={`${n} lesson${n === 1 ? "" : "s"}`}>
                 {n}
@@ -116,18 +108,18 @@ export function WeekStripView({
                     onClick={() => onSelect(l.id)}
                   >
                     <span className="ll-week-d-time">
-                      {fmtTime(l.start_at)}
-                      <span className="muted"> – {fmtTime(l.end_at)}</span>
+                      {formatTime(l.start_at, zone)}
+                      <span className="muted"> – {formatTime(l.end_at, zone)}</span>
                     </span>
                     <span className="ll-week-d-copy">
                       <strong>{student}</strong>
                       <small className="muted">
                         {instructor}
-                        {l.kind ? ` · ${l.kind}` : ""}
-                        {l.meet ? ` · ${l.meet}` : ""}
+                        {l.kind ? ` · ${lessonKindLabel(l.kind)}` : ""}
+                        {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       </small>
                     </span>
-                    <Badge tone={statusTone(l.status)}>{l.status}</Badge>
+                    <Badge tone={statusTone(l.status)}>{lessonStatusLabel(l.status)}</Badge>
                   </button>
                 </li>
               );
