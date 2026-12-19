@@ -35,7 +35,7 @@ describe("Pay & Packages", () => {
 
   it("lists invoices on Pay", async () => {
     go("/pay");
-    expect(await screen.findByRole("heading", { name: "Pay" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Invoices & Payments" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("INV-1001")).toBeTruthy());
   });
 });

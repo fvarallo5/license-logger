@@ -30,16 +30,16 @@ function renderAt(path: string) {
 describe("Board page", () => {
   it("Home is the default landing; Board shows Today / Week", async () => {
     renderAt("/");
-    expect(await screen.findByRole("heading", { name: /Good / })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
     renderAt("/board");
-    expect(await screen.findByRole("heading", { name: "Board" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Schedule" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Today" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Week" })).toBeTruthy();
   });
 
   it("lists today's booked lessons with Taught action", async () => {
     renderAt("/board");
-    expect(await screen.findByRole("heading", { name: "Board" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Schedule" })).toBeTruthy();
     await waitFor(() => expect(screen.getAllByRole("button", { name: "Taught" }).length).toBeGreaterThan(0));
     expect(screen.getByLabelText("Filter by car")).toBeTruthy();
     expect(screen.getByLabelText("Filter by instructor")).toBeTruthy();
@@ -57,16 +57,16 @@ describe("Board page", () => {
 
   it("week view still renders the board chrome", async () => {
     renderAt("/board");
-    await screen.findByRole("heading", { name: "Board" });
+    await screen.findByRole("heading", { name: "Schedule" });
     fireEvent.click(screen.getByRole("tab", { name: "Week" }));
     expect(screen.getByRole("tab", { name: "Week" }).className).toMatch(/on/);
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Board" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Schedule" })).toBeTruthy());
   });
 
-  it("nav highlights Board", async () => {
+  it("nav highlights Schedule", async () => {
     renderAt("/board");
-    await screen.findByRole("heading", { name: "Board" });
+    await screen.findByRole("heading", { name: "Schedule" });
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Board" })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: "Schedule" }).getAttribute("aria-current")).toBe("page");
   });
 });

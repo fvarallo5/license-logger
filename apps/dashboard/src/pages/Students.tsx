@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import {
   type StudentCursor,
@@ -23,7 +23,9 @@ export default function Students() {
   const current = useSchool();
   const schoolId = current.school_id;
   const p = perms(current);
-  const [tab, setTab] = useState<Tab>("active");
+  const [params, setParams] = useSearchParams();
+  const raw = params.get("tab");
+  const tab: Tab = raw === "requests" ? "requests" : raw === "former" ? "former" : "active";
   const [adding, setAdding] = useState(false);
   const [linking, setLinking] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
@@ -32,17 +34,16 @@ export default function Students() {
     setFlash(m);
     setReloadKey((k) => k + 1);
   };
+  const setTab = (next: Tab) => {
+    const query = new URLSearchParams(params);
+    if (next === "active") query.delete("tab");
+    else query.set("tab", next);
+    setParams(query, { replace: true });
+  };
 
   return (
     <>
       <PageHeader title="Students" desc="Everyone Enrolled At Your School, Their Hours, And Pending Sign-offs.">
-        <div className="seg" role="tablist">
-          {(["active", "requests", "former"] as Tab[]).map((t) => (
-            <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-              {{ active: "Enrolled", requests: "Join requests", former: "Former" }[t]}
-            </button>
-          ))}
-        </div>
         {p.manageStudents && (
           <div className="ph-btn-row">
             <button className="btn" onClick={() => setLinking(true)}>

@@ -1,0 +1,365 @@
+/* Desk rail, top bar, and nest tabs. UX plan §3.
+   TrekTrack reference: frontend/src/styles/ice.css "Narrow rail" block.
+   Width stays --rail-w from 768px up. Under that the rail is an off-canvas drawer. */
+
+.desk {
+  display: grid;
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
+  align-items: stretch;
+  min-height: 100vh;
+}
+
+.rail {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  width: var(--rail-w);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px;
+  background: var(--surface);
+  color: var(--muted);
+  border-right: 1px solid var(--line);
+  z-index: 40;
+}
+
+.rail-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
+.rail-brand img {
+  width: 40px;
+  height: 40px;
+  display: block;
+}
+
+.rail-nav {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  overflow: auto;
+}
+
+.rail-foot {
+  width: 100%;
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.rail-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 76px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.rail-label {
+  display: block;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.rail-item svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rail-item:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+  color: var(--ink);
+}
+
+.rail-item.active,
+.rail-item[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.rail-item.active:hover,
+.rail-item[aria-current="page"]:hover {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+.rail-ico {
+  position: relative;
+  display: inline-flex;
+}
+
+.rail-dot {
+  position: absolute;
+  top: -2px;
+  right: -5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+.rail-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.rail-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.account {
+  position: relative;
+}
+
+.account-menu {
+  position: absolute;
+  left: calc(100% + 8px);
+  bottom: 0;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 70;
+  text-align: left;
+}
+
+.account-name {
+  margin: 0;
+  font-weight: 700;
+}
+
+.account-role,
+.account-email {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.account-menu select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px;
+}
+
+.account-theme {
+  display: flex;
+  gap: 4px;
+}
+
+.account-theme button {
+  flex: 1;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-theme button[aria-pressed="true"] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  border-color: transparent;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-sizing: border-box;
+}
+
+.topbar-school {
+  font-family: Poppins, Geist, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--ink);
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+}
+
+select.topbar-school {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.topbar-search-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.topbar-search-wrap svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.topbar-search {
+  width: 100%;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 12px 0 36px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.topbar .menu-btn {
+  display: none;
+}
+
+.bell-btn {
+  margin-left: auto;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nest-tabs {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 12px;
+  overflow-x: auto;
+}
+
+.nest-tabs button {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.nest-tabs button[aria-selected="true"] {
+  color: var(--brand-ink);
+  border-bottom-color: var(--brand);
+}
+
+.rail-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  border: 0;
+  z-index: 50;
+}
+
+@media (max-width: 767px) {
+  .desk {
+    display: block;
+  }
+
+  .rail {
+    position: fixed;
+    left: 0;
+    top: 0;
+    transform: translateX(-105%);
+    transition: transform 0.2s ease;
+    z-index: 60;
+  }
+
+  .desk.rail-open .rail {
+    transform: none;
+  }
+
+  .topbar .menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

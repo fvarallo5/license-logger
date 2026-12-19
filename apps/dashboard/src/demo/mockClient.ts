@@ -104,9 +104,21 @@ class Query implements PromiseLike<Res> {
   }
 }
 
+function demoRoleOverride(): { role?: string; pay?: boolean } {
+  const bag = globalThis as typeof globalThis & { __LL_DEMO_ROLE__?: string; __LL_DEMO_PAY__?: boolean };
+  const allowed = ["owner", "admin", "front_desk", "instructor"];
+  if (bag.__LL_DEMO_ROLE__ && allowed.includes(bag.__LL_DEMO_ROLE__)) {
+    return { role: bag.__LL_DEMO_ROLE__, pay: Boolean(bag.__LL_DEMO_PAY__) };
+  }
+  if (typeof location === "undefined") return {};
+  const role = new URLSearchParams(location.search).get("demoRole");
+  if (!role || !allowed.includes(role)) return {};
+  return { role, pay: new URLSearchParams(location.search).get("demoPay") === "1" };
+}
+
 export function createMockClient(): SupabaseClient<Database> {
   const t = demo.tables;
-  const withSchool = (m: Row) => ({ ...m, schools: t.schools.find((s) => s.id === m.school_id) ?? null });
+  const withSchool = (m: Row): Row => ({ ...m, schools: t.schools.find((s) => s.id === m.school_id) ?? null });
   const rpcs: Record<string, (a: Row) => unknown> = {
     school_students_progress: (a) =>
       t.students
@@ -241,7 +253,17 @@ export function createMockClient(): SupabaseClient<Database> {
   const ok = (data: unknown) => Promise.resolve({ data, error: null });
   const session = { access_token: "demo", user: { id: demo.me, email: "owner@example.com" } };
   const client = {
-    from: (table: string) => new Query(table === "school_members" ? t.school_members.map(withSchool) : (t[table] ?? [])),
+    from: (table: string) => {
+      if (table !== "school_members") return new Query(t[table] ?? []);
+      const over = demoRoleOverride();
+      const rows = t.school_members.map(withSchool).map((row) => {
+        if (!over.role || row.user_id !== demo.me) return row;
+        const access = { ...(row.access as Record<string, boolean>) };
+        if (over.pay) access.pay = true;
+        return { ...row, role: over.role, access };
+      });
+      return new Query(rows);
+    },
     rpc: (name: string, args: Row = {}) => ok(rpcs[name] ? rpcs[name](args) : { status: "ok" }),
     functions: {
       invoke: () => Promise.resolve({ data: null, error: { name: "FunctionsHttpError", message: "Not found", context: { status: 404 } } }),

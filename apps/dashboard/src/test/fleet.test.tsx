@@ -23,7 +23,7 @@ describe("Fleet", () => {
         </SessionProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "Fleet" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Cars & Lots" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText(/Main lot|Search address|OpenStreetMap|not pinned/i)).toBeTruthy());
   });
 });

@@ -32,7 +32,7 @@ describe("Booking accept flow", () => {
         </SessionProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: /^Plan$/i }, { timeout: 8000 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /^Availability$/i }, { timeout: 8000 })).toBeTruthy();
     // Open booking requests card — Accept buttons for requested rows
     const accept = await screen.findAllByRole("button", { name: /^Accept$/i }, { timeout: 8000 });
     expect(accept.length).toBeGreaterThan(0);

@@ -23,6 +23,11 @@ export const useSession = () => {
   return c;
 };
 
+/** Pages and the header also render outside a signed-in desk (the sign-in screen, unit tests). */
+export function useOptionalSession(): Ctx | null {
+  return useContext(SessionCtx);
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);

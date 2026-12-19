@@ -56,15 +56,18 @@ describe("brand colors", () => {
   });
 });
 
-describe("sidebar and type", () => {
-  it("sticks the sidebar for the full dynamic viewport and paints the active item in brand", () => {
-    const block = styles.match(/\.sidebar \{[^}]+\}/)?.[0] ?? "";
+describe("rail and type", () => {
+  it("sticks the rail for the full dynamic viewport and paints the active item in brand", () => {
+    const rail = readFileSync(join(root, "src/styles/rail.css"), "utf8");
+    const block = rail.match(/\.rail \{[^}]+\}/)?.[0] ?? "";
     expect(block).toContain("position: sticky");
     expect(block).toContain("top: 0");
     expect(block).toContain("height: 100dvh");
-    const active = styles.match(/\.side-link\.active \{[^}]+\}/)?.[0] ?? "";
+    expect(block).toContain("var(--surface)");
+    const active = rail.match(/\.rail-item\.active,\s*\n\.rail-item\[aria-current="page"\] \{[^}]+\}/)?.[0] ?? "";
     expect(active).toContain("var(--brand-soft)");
     expect(active).toContain("var(--brand-ink)");
+    expect(colorLiterals(rail)).toEqual([]);
   });
 
   it("uses self-hosted Poppins for headings and the wordmark", () => {
