@@ -46,6 +46,7 @@
   --scrim: rgb(15 27 23 / 0.45);
   --shadow: 0 1px 2px rgb(15 27 23 / 0.04), 0 8px 24px rgb(15 27 23 / 0.06);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.08);
+  --rail-w: 84px;
   --brand-ring: 0 0 0 3px color-mix(in srgb, var(--brand) 28%, transparent);
   /* Legacy names. They follow the brand tokens so older rules stay on-brand. */
   --primary: var(--brand-ink);

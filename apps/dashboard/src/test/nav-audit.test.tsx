@@ -22,27 +22,28 @@ function renderAt(path: string) {
 
 describe("Desk nav (audit)", () => {
   it("exposes skip link and main landmark", async () => {
-    renderAt("/board");
-    await screen.findByRole("heading", { name: "Board" });
+    renderAt("/schedule");
+    await screen.findByRole("heading", { name: "Schedule" });
     expect(screen.getByRole("link", { name: "Skip to content" })).toBeTruthy();
     expect(document.getElementById("main")).toBeTruthy();
   });
 
-  it("redirects legacy /schedule to Board", async () => {
+  it("opens the calendar at /schedule", async () => {
     renderAt("/schedule");
-    expect(await screen.findByRole("heading", { name: "Board" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Schedule" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Calendar" })).toBeTruthy();
   });
 
-  it("hides QuickBooks when VITE_ENABLE_QBO is off", async () => {
-    renderAt("/board");
-    await screen.findByRole("heading", { name: "Board" });
+  it("keeps QuickBooks and the family portal out of the staff menu", async () => {
+    renderAt("/schedule");
+    await screen.findByRole("heading", { name: "Schedule" });
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(nav.textContent || "").not.toMatch(/QuickBooks/);
+    expect(nav.textContent || "").not.toMatch(/QuickBooks|Family portal/);
   });
 
-  it("keeps main nav in the sidebar (desktop-first; no mobile dock)", async () => {
-    renderAt("/board");
-    await screen.findByRole("heading", { name: "Board" });
+  it("keeps the main nav in the rail", async () => {
+    renderAt("/schedule");
+    await screen.findByRole("heading", { name: "Schedule" });
     expect(screen.getByRole("navigation", { name: "Main" })).toBeTruthy();
     expect(screen.queryByRole("navigation", { name: "Quick" })).toBeNull();
   });

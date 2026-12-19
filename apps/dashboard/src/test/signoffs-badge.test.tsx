@@ -27,8 +27,9 @@ describe("Sign-offs badge", () => {
     );
     const nav = await screen.findByRole("navigation", { name: "Main" });
     await waitFor(() => {
-      const link = within(nav).getByRole("link", { name: /Sign-offs/i });
-      expect(link.textContent).toMatch(/\d/);
+      const link = within(nav).getByRole("link", { name: /Sign-Offs, \d+ waiting/ });
+      expect(link.querySelector(".rail-dot")).toBeTruthy();
+      expect(link.textContent ?? "").not.toMatch(/\d/);
     });
   });
 });

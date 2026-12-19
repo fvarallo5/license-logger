@@ -29,7 +29,7 @@ function renderAt(path: string) {
 describe("Plan page", () => {
   it("lists slot templates and booking requests", async () => {
     renderAt("/plan");
-    expect(await screen.findByRole("heading", { name: "Plan" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Availability" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Marcus weekdays")).toBeTruthy());
     // Accept appears when a demo request falls in the visible week (Sunday week-boundary can exclude it).
     await waitFor(() => {
@@ -41,7 +41,7 @@ describe("Plan page", () => {
 
   it("opens new template modal", async () => {
     renderAt("/plan");
-    await screen.findByRole("heading", { name: "Plan" });
+    await screen.findByRole("heading", { name: "Availability" });
     fireEvent.click(screen.getByRole("button", { name: "+ Template" }));
     expect(await screen.findByRole("dialog", { name: "New Slot Template" })).toBeTruthy();
   });

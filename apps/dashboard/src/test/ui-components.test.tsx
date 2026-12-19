@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { Modal, PageHeader } from "../components/ui";
 import { statusTone } from "../lib/format";
 
@@ -18,7 +19,11 @@ describe("shared UI", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
   it("PageHeader sets the browser tab title", () => {
-    render(<PageHeader title="Students" />);
+    render(
+      <MemoryRouter>
+        <PageHeader title="Students" />
+      </MemoryRouter>,
+    );
     expect(document.title).toBe("Students · LicenseLogger");
   });
   it("statusTone maps statuses consistently", () => {

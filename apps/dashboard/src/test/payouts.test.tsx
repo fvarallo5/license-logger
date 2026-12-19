@@ -21,6 +21,6 @@ describe("Payouts", () => {
         </SessionProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "Payouts" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Instructor Pay" })).toBeTruthy();
   });
 });

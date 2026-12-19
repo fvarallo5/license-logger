@@ -25,7 +25,7 @@ describe("QuickBooks page", () => {
         </SessionProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByRole("heading", { name: "QuickBooks" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Integrations" })).toBeTruthy();
     const btn = await screen.findByRole("button", { name: /Connect to QuickBooks/i });
     expect((btn as HTMLButtonElement).disabled).toBe(true);
   });
