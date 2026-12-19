@@ -1,17 +1,12 @@
 /**
- * Generated from Supabase project nqfjudwncistygsmcgrq (MCP generate_typescript_types).
- * Wire into the desk with: createClient<Database>(url, key)
- * Do not hand-edit tables/RPCs — regenerate instead.
+ * Generated with `supabase gen types typescript --local --schema public`.
+ * Function arguments that accept SQL null keep `| null`. This CLI prints those as optional only.
+ * Do not hand-edit tables or RPCs. Regenerate instead.
  */
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.18";
-  };
   public: {
     Tables: {
       audit_log: {
@@ -1004,7 +999,7 @@ export type Database = {
           end_at: string;
           hours_drawn: number;
           id: string;
-          instructor_id: string;
+          instructor_id: string | null;
           kind: string;
           lot_id: string | null;
           meet: string;
@@ -1031,7 +1026,7 @@ export type Database = {
           end_at: string;
           hours_drawn?: number;
           id?: string;
-          instructor_id: string;
+          instructor_id?: string | null;
           kind?: string;
           lot_id?: string | null;
           meet?: string;
@@ -1058,7 +1053,7 @@ export type Database = {
           end_at?: string;
           hours_drawn?: number;
           id?: string;
-          instructor_id?: string;
+          instructor_id?: string | null;
           kind?: string;
           lot_id?: string | null;
           meet?: string;
@@ -1082,13 +1077,6 @@ export type Database = {
             columns: ["car_id"];
             isOneToOne: false;
             referencedRelation: "cars";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "lessons_drive_id_fkey";
-            columns: ["drive_id"];
-            isOneToOne: false;
-            referencedRelation: "drives";
             referencedColumns: ["id"];
           },
           {
@@ -1380,7 +1368,7 @@ export type Database = {
         Row: {
           car_id: string | null;
           created_at: string;
-          decline_reason: string;
+          decline_reason: string | null;
           end_at: string;
           id: string;
           instructor_id: string;
@@ -1395,11 +1383,12 @@ export type Database = {
           template_id: string | null;
           travel_after_minutes: number;
           travel_before_minutes: number;
+          updated_at: string;
         };
         Insert: {
           car_id?: string | null;
           created_at?: string;
-          decline_reason?: string;
+          decline_reason?: string | null;
           end_at: string;
           id?: string;
           instructor_id: string;
@@ -1414,11 +1403,12 @@ export type Database = {
           template_id?: string | null;
           travel_after_minutes?: number;
           travel_before_minutes?: number;
+          updated_at?: string;
         };
         Update: {
           car_id?: string | null;
           created_at?: string;
-          decline_reason?: string;
+          decline_reason?: string | null;
           end_at?: string;
           id?: string;
           instructor_id?: string;
@@ -1433,6 +1423,7 @@ export type Database = {
           template_id?: string | null;
           travel_after_minutes?: number;
           travel_before_minutes?: number;
+          updated_at?: string;
         };
         Relationships: [
           {
@@ -1723,6 +1714,7 @@ export type Database = {
           school_id: string;
           travel_after_minutes: number;
           travel_before_minutes: number;
+          updated_at: string;
           window_end: string;
           window_start: string;
         };
@@ -1731,7 +1723,7 @@ export type Database = {
           car_id?: string | null;
           created_at?: string;
           days?: number[];
-          duration_minutes: number;
+          duration_minutes?: number;
           id?: string;
           instructor_id: string;
           kind?: string;
@@ -1744,6 +1736,7 @@ export type Database = {
           school_id: string;
           travel_after_minutes?: number;
           travel_before_minutes?: number;
+          updated_at?: string;
           window_end?: string;
           window_start?: string;
         };
@@ -1765,6 +1758,7 @@ export type Database = {
           school_id?: string;
           travel_after_minutes?: number;
           travel_before_minutes?: number;
+          updated_at?: string;
           window_end?: string;
           window_start?: string;
         };
@@ -2680,7 +2674,7 @@ export type Database = {
           end_at: string;
           hours_drawn: number;
           id: string;
-          instructor_id: string;
+          instructor_id: string | null;
           kind: string;
           lot_id: string | null;
           meet: string;

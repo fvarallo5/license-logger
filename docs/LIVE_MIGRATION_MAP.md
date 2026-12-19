@@ -35,3 +35,23 @@ Live applied the same logical migrations under later timestamps, plus two live-o
 | 20261029192822 | instructor_pay | 20261029192822_instructor_pay.sql |
 | 20261029192825 | skills_checklist_rpc | 20261029192825_skills_checklist_rpc.sql |
 | 20261029192841 | request_slot_family | 20261029192841_request_slot_family.sql (live 12-arg RPC; family/desk allowed) |
+| — | schedule_parity | 20261219150000_schedule_parity.sql. **Not a new live version.** The nine schedule functions and the three select policies already exist on live (export `plans/live-export-2026-12/schedule.csv`). On push, apply this file as a no-op check (Push Runbook step 2): `create or replace` and policy drop-and-create replay live's own text. Confirm with parity afterward. |
+
+### `20261219150000_schedule_parity.sql` on push
+
+Replay of live, safe to run as a check:
+
+- `create or replace` of `accept_reservation`, `add_block`, `add_slot_template`, `book_lesson`, `decline_reservation`, `mark_lesson`, `reassign_lesson`, `request_slot`, `school_schedule` with the exported bodies (`taught` kept).
+- `revoke all ... from public, anon` and `grant execute ... to authenticated` on those functions.
+- `drop policy if exists` + `create policy` for `lessons_select`, `reservations_select`, `slot_templates_select` using live's text.
+
+Intentional deltas (not a pure no-op). Call them out before push:
+
+- `force row level security` on `lessons`, `reservations`, `slot_templates`. Live has RLS enabled and not forced (audit A02).
+- `updated_at timestamptz not null default now()` plus `private.touch_updated_at()` on `reservations` and `slot_templates` only. Live has no `updated_at` on those two. `lessons.updated_at` already exists on live; this migration does not add a lessons trigger.
+- `revoke truncate, trigger, references` on the three tables from `anon` and `authenticated`. The export shows live still grants those. The repo schema lint rejects them because `TRUNCATE` bypasses RLS.
+- Private helpers `can_schedule_desk`, `can_schedule_row`, `schedule_conflict`, `lesson_hours`, `draw_package` are created only when that signature is missing. They were not in the export. A push must not replace live's copies.
+- `private.students_after_school_change` is replaced only when its source still mentions `starts_at`. The lessons column is `start_at`. If live is already on `start_at`, this statement does nothing.
+- `grant select, insert, update, delete` on the three tables to `authenticated`, and `grant all` to `service_role`. A fresh database was not granting `authenticated` anything on these tables, so reads failed even with the policies. Live already grants these (plus truncate, which this file revokes).
+- `create index if not exists` on the schedule foreign keys that had no covering index (`06_schema_lint`). No-op when an index of that name already exists.
+- Four `device_push_tokens` policies are dropped and recreated so `auth.uid()` is `( SELECT auth.uid() AS uid)`. Not a schedule object. The schema lint fails on the old text, and the suite could not pass once the seed ran. On push this rewrites those four policies in place. Same rule, initplan form.
