@@ -156,12 +156,12 @@ begin
 end $$;
 
 -- ---------- lessons ----------
-insert into public.lessons (id, student_id, instructor_id, car_id, lot_id, starts_at, ends_at, topic, pickup, status, drive_id, created_by) values
-  ('50000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
+insert into public.lessons (id, school_id, student_id, instructor_id, car_id, lot_id, start_at, end_at, topic, pickup, status, drive_id, created_by) values
+  ('50000000-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
    '12000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001',
    timestamp '2026-10-29 16:00' at time zone 'America/Chicago', timestamp '2026-10-29 17:00' at time zone 'America/Chicago',
    'Highway merge practice', 'Green Light lot', 'booked', null, '00000000-0000-4000-8000-000000000003'),
-  ('50000000-0000-4000-8000-000000000002', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
+  ('50000000-0000-4000-8000-000000000002', '10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002',
    '12000000-0000-4000-8000-000000000001', '11000000-0000-4000-8000-000000000001',
    timestamp '2026-10-15 16:00' at time zone 'America/Chicago', timestamp '2026-10-15 17:00' at time zone 'America/Chicago',
    'Lane changes', 'Green Light lot', 'completed',

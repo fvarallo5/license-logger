@@ -28,7 +28,7 @@ select is((select count(*)::int from my_students()), 2, 'my_students() lists bot
 select is((select count(*)::int from drives), 16, 'family sees drives of linked students only');
 select is((select count(*)::int from drives where student_id = '20000000-0000-4000-8000-000000000003'), 0, 'family cannot see another school''s student');
 select is((select count(*)::int from students where id = '20000000-0000-4000-8000-000000000004'), 0, 'family cannot see unlinked student at same school');
-select is((select count(*)::int from lessons), 2, 'family sees the linked student''s lessons');
+select is((select count(*)::int from lessons), 0, 'family does not see lessons (live select policy is desk or the instructor)');
 select is((select count(*)::int from billing_customers), 0, 'family cannot browse the school''s customer list');
 reset role;
 

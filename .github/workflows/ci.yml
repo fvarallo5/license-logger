@@ -1,5 +1,5 @@
 # Proves the desk, the local database, and the edge functions on every pull request and on main.
-# The database job is expected to fail on seed.sql until B01 (column starts_at vs start_at).
+# Database job resets the local stack and runs pgTAP. Schedule seed uses start_at (B01).
 name: ci
 
 on:

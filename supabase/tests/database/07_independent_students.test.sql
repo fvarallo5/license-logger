@@ -75,8 +75,8 @@ select is((select count(*)::int from list_drives('20000000-0000-4000-8000-000000
 select throws_ok($$ select * from student_hours_summary('20000000-0000-4000-8000-000000000005') $$, 'P0002', null, 'GL owner: no hours');
 select throws_ok($$ select create_family_invite('20000000-0000-4000-8000-000000000005') $$, '42501', null, 'GL owner: no invites for Noah');
 select throws_ok($$ insert into drives (student_id, started_at) values ('20000000-0000-4000-8000-000000000005', now()) $$, '42501', null, 'GL owner: cannot log drives');
-select throws_ok($$ insert into lessons (student_id, starts_at, ends_at) values ('20000000-0000-4000-8000-000000000005', now() + interval '1 day', now() + interval '25 hours') $$,
-                 '22023', null, 'GL owner: cannot book a lesson for an independent student');
+select throws_ok($$ select book_lesson('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', now() + interval '1 day', now() + interval '25 hours') $$,
+                 'P0001', null, 'GL owner: cannot book a lesson for an independent student');
 select throws_ok($$ insert into billing_customers (school_id, student_id, display_name) values ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', 'x') $$,
                  '42501', null, 'GL owner: cannot bill an independent student (QuickBooks is school-only)');
 update students set school_id = '10000000-0000-4000-8000-000000000001' where id = '20000000-0000-4000-8000-000000000005';
@@ -140,8 +140,7 @@ select is((select count(*)::int from drives where student_id = '20000000-0000-40
 select is((select credited_minutes from student_hours_summary('20000000-0000-4000-8000-000000000005')), 250, 'hours preserved after joining');
 select is((select school_goal_minutes from student_hours_summary('20000000-0000-4000-8000-000000000005')), 3000, 'school goal now applies');
 select is((select count(*)::int from school_students_progress('10000000-0000-4000-8000-000000000001')), 4, 'roster shows 4');
-select lives_ok($$ insert into lessons (id, student_id, starts_at, ends_at) values ('55000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005',
-                   now() + interval '3 days', now() + interval '3 days 1 hour') $$, 'school can book Noah now');
+select lives_ok($$ select book_lesson('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', now() + interval '3 days', now() + interval '3 days 1 hour') $$, 'school can book Noah now');
 select lives_ok($$ insert into billing_customers (school_id, student_id, display_name) values ('10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000005', 'Grace Kim') $$,
                 'school can bill Noah now');
 reset role;
@@ -164,7 +163,7 @@ reset role;
 select is((select school_id from students where id = '20000000-0000-4000-8000-000000000005'), null, 'independent again');
 select is((select left_reason from school_enrollments where student_id = '20000000-0000-4000-8000-000000000005'), 'student_left', 'enrollment closed');
 select is((select school_id from drives where id = '77000000-0000-4000-8000-000000000003'), null, 'unsigned drive left with the student');
-select is((select status from lessons where id = '55000000-0000-4000-8000-000000000001'), 'cancelled', 'future lesson at the old school cancelled');
+select is((select status from lessons where student_id = '20000000-0000-4000-8000-000000000005' and start_at > now()), 'cancelled', 'future lesson at the old school cancelled');
 select is((select school_id from family_links where student_id = '20000000-0000-4000-8000-000000000005' limit 1), null, 'family link no longer tied to GL');
 
 select pg_temp.login('00000000-0000-4000-8000-000000000001'); set local role authenticated;
