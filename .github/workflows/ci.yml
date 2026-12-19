@@ -39,6 +39,8 @@ jobs:
       - run: supabase start
       - run: supabase db reset
       - run: supabase test db
+      # Two local databases: the stack, and a clone with one edited function.
+      - run: bash scripts/parity.sh --self-test
 
   functions:
     name: functions

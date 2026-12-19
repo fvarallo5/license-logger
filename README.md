@@ -38,6 +38,21 @@ Never put `service_role` / `sb_secret_` in the dashboard. The app refuses to sta
 
 Migrations and functions live under `supabase/`. **Production already has the schema applied** (see `docs/LIVE_MIGRATION_MAP.md`). Do not `db push` to prod without Frank typing `push` and comparing the map. Edge functions are not deployed yet.
 
+## Check live parity
+
+One command shows any difference between this repo's local database and live: functions, policies, columns, indexes, triggers, and row level security flags in `public`, `private`, and `storage`.
+
+1. Frank exports live. Open the Supabase dashboard for project `license-logger`, then **SQL Editor**. Paste the whole file `supabase/manual/parity_fingerprint.sql`, run it, and choose **Download CSV**. Save the download as `plans/parity/live.csv`. The query only reads the catalog. It does not change live. The grid may show only the first page; Download CSV is the full result (about a thousand rows). Do not commit the file.
+
+2. From the repo root, with the local stack running:
+
+```sh
+supabase start
+scripts/parity.sh
+```
+
+The script writes `plans/parity/local.csv` and prints objects that are **added** (in local, not in live), **missing** (in live, not in local), or **changed** (same object, different definition).
+
 ## Hosting
 
 Cloudflare Worker `license-logger` for the desk — `docs/CLOUDFLARE_WORKERS.md`.

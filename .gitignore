@@ -25,6 +25,9 @@ backups/
 # Local copies of rendered log samples (not source of truth)
 docs/log_layouts/samples/
 
+# Parity exports. Frank keeps live.csv locally; local.csv is generated.
+plans/parity/*.csv
+
 # OS / misc
 .DS_Store
 *.log
