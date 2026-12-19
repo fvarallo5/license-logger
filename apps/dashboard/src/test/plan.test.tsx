@@ -42,7 +42,7 @@ describe("Plan page", () => {
   it("opens new template modal", async () => {
     renderAt("/plan");
     await screen.findByRole("heading", { name: "Availability" });
-    fireEvent.click(screen.getByRole("button", { name: "+ Template" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add template" }));
     expect(await screen.findByRole("dialog", { name: "New Slot Template" })).toBeTruthy();
   });
 });

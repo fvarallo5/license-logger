@@ -4,6 +4,8 @@ import { updateSchool } from "../lib/api";
 import { label } from "../lib/labels";
 import { useSchool, useSession } from "../session";
 import type { School } from "../lib/types";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 import { Card, ErrorBox, PageHeader } from "../components/ui";
 
 const ZONES = [
@@ -19,7 +21,7 @@ const ZONES = [
 export default function Settings() {
   const s = useSession();
   const school = useSchool().schools;
-  if (!school) return <ErrorBox error="School details could not be loaded." />;
+  if (!school) return <ErrorBox error={t("settings.error.load")} />;
   return <SettingsForm initial={school} refresh={s.refreshSchools} />;
 }
 
@@ -37,7 +39,7 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
     try {
       await updateSchool(supabase, f);
       await refresh();
-      setMsg("Saved.");
+      setMsg(t("settings.label.saved"));
     } catch (x) {
       setErr((x as Error).message);
     } finally {
@@ -46,26 +48,26 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
   }
   return (
     <>
-      <PageHeader title="Settings" desc="Your School’s Profile And Booking Rules." />
+      <PageHeader title={t("settings.title.page")} desc={t("settings.hint.subtitle")} />
       <form className="card" style={{ maxWidth: 640 }} onSubmit={save}>
         {msg && <div className="alert ok">{msg}</div>}
         {err && <ErrorBox error={err} />}
         <div className="field">
-          <label htmlFor="n">School name</label>
+          <label htmlFor="n">{t("settings.label.name")}</label>
           <input id="n" required value={f.name} onChange={(e) => set("name", e.target.value)} />
         </div>
         <div className="row">
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="c">City</label>
+            <label htmlFor="c">{t("settings.label.city")}</label>
             <input id="c" value={f.city} onChange={(e) => set("city", e.target.value)} />
           </div>
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="p">Phone</label>
+            <label htmlFor="p">{t("settings.label.phone")}</label>
             <input id="p" value={f.phone} onChange={(e) => set("phone", e.target.value)} />
           </div>
         </div>
         <div className="field">
-          <label htmlFor="tz">Time zone</label>
+          <label htmlFor="tz">{t("settings.label.timezone")}</label>
           <select id="tz" value={f.timezone} onChange={(e) => set("timezone", e.target.value)}>
             {[...new Set([f.timezone, ...ZONES])].map((z) => (
               <option key={z}>{z}</option>
@@ -74,7 +76,7 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
         </div>
         <div className="row">
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="dl">Default lesson (minutes)</label>
+            <label htmlFor="dl">{t("settings.label.lessonMinutes")}</label>
             <input
               id="dl"
               type="number"
@@ -85,7 +87,7 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
             />
           </div>
           <div className="field" style={{ flex: 1 }}>
-            <label htmlFor="cw">Cancel window (hours)</label>
+            <label htmlFor="cw">{t("settings.label.cancelWindow")}</label>
             <input
               id="cw"
               type="number"
@@ -97,7 +99,7 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
           </div>
         </div>
         <div className="field">
-          <label htmlFor="ws">Who starts a lesson drive</label>
+          <label htmlFor="ws">{t("settings.label.whoStarts")}</label>
           <select id="ws" value={f.who_starts} onChange={(e) => set("who_starts", e.target.value)}>
             {[...new Set([f.who_starts, "instructor", "student", "either"])].map((v) => (
               <option key={v} value={v}>
@@ -107,14 +109,11 @@ function SettingsForm({ initial, refresh }: { initial: School; refresh: () => Pr
           </select>
         </div>
         <button className="btn primary" disabled={busy}>
-          {busy ? "Saving…" : "Save changes"}
+          {busy ? t("settings.button.saving") : t("settings.button.save")}
         </button>
       </form>
-      <Card title="Coming Next">
-        <p className="muted">
-          Manage packages under Packages, cars and lots under Fleet, and weekly availability under Plan. More school editors arrive in the
-          next dashboard update.
-        </p>
+      <Card title={t("settings.title.coming")}>
+        <InfoTip>{t("settings.message.coming")}</InfoTip>
       </Card>
     </>
   );

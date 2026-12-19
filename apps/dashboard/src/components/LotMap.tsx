@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { t } from "../l10n/t";
 import type { Lot } from "../lib/types";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite/Workers Builds. */
@@ -13,7 +14,7 @@ function pinIcon() {
   });
 }
 
-const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+const OSM_ATTR = t("map.credit.osm");
 const DEFAULT_CENTER: L.LatLngExpression = [39.8283, -98.5795]; // continental US
 const DEFAULT_ZOOM = 4;
 
@@ -24,7 +25,7 @@ async function geocode(q: string): Promise<NominatimHit[]> {
   const res = await fetch(url, {
     headers: { Accept: "application/json" },
   });
-  if (!res.ok) throw new Error("Address search failed");
+  if (!res.ok) throw new Error(t("lot.error.searchFailed"));
   return (await res.json()) as NominatimHit[];
 }
 
@@ -63,12 +64,12 @@ export function LotMap({
 
     map.on("click", (e: L.LeafletMouseEvent) => {
       if (!targetLot) {
-        setHint("Add a lot first, then click the map to pin it.");
+        setHint(t("lot.hint.addFirst"));
         return;
       }
-      setHint(`Pinning ${targetLot.name}…`);
+      setHint(t("lot.hint.pinning", { name: targetLot.name }));
       void onPin(targetLot.id, e.latlng.lat, e.latlng.lng)
-        .then(() => setHint(`Saved pin for ${targetLot.name}.`))
+        .then(() => setHint(t("lot.hint.saved", { name: targetLot.name })))
         .catch((ex: Error) => setErr(ex.message));
     });
 
@@ -88,12 +89,12 @@ export function LotMap({
     map.off("click");
     map.on("click", (e: L.LeafletMouseEvent) => {
       if (!targetLot) {
-        setHint("Add a lot first, then click the map to pin it.");
+        setHint(t("lot.hint.addFirst"));
         return;
       }
-      setHint(`Pinning ${targetLot.name}…`);
+      setHint(t("lot.hint.pinning", { name: targetLot.name }));
       void onPin(targetLot.id, e.latlng.lat, e.latlng.lng)
-        .then(() => setHint(`Saved pin for ${targetLot.name}.`))
+        .then(() => setHint(t("lot.hint.saved", { name: targetLot.name })))
         .catch((ex: Error) => setErr(ex.message));
     });
   }, [targetLot, onPin]);
@@ -128,12 +129,12 @@ export function LotMap({
             return;
           }
           map.setView([Number(rows[0].lat), Number(rows[0].lon)], 12);
-          setHint(`Centered on ${city}. Click the map (or search an address) to pin ${targetLot?.name ?? "a lot"}.`);
+          setHint(t("lot.message.centered", { city, name: targetLot?.name ?? t("lot.word.aLot") }));
         })
         .catch(() => map.setView(DEFAULT_CENTER, DEFAULT_ZOOM));
     } else {
       map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-      setHint("Search an address or click the map to pin your lot. No API key needed (OpenStreetMap).");
+      setHint(t("lot.help.emptyMap"));
     }
     return () => {
       cancelled = true;
@@ -149,7 +150,7 @@ export function LotMap({
     try {
       const rows = await geocode(q);
       setHits(rows);
-      if (!rows.length) setHint("No matches — try a fuller address (street, city, state).");
+      if (!rows.length) setHint(t("lot.hint.noMatches"));
     } catch (e) {
       setErr((e as Error).message);
     } finally {
@@ -165,12 +166,12 @@ export function LotMap({
     map.setView([lat, lng], 15);
     setHits([]);
     if (!targetLot) {
-      setHint("Add a lot, then search again or click the map.");
+      setHint(t("lot.hint.addAgain"));
       return;
     }
-    setHint(`Pinning ${targetLot.name} at this address…`);
+    setHint(t("lot.hint.pinningAddress", { name: targetLot.name }));
     void onPin(targetLot.id, lat, lng)
-      .then(() => setHint(`Saved pin for ${targetLot.name}.`))
+      .then(() => setHint(t("lot.hint.saved", { name: targetLot.name })))
       .catch((ex: Error) => setErr(ex.message));
   }
 
@@ -178,8 +179,8 @@ export function LotMap({
     <div className="lot-map">
       <div className="lot-map-toolbar">
         <input
-          aria-label="Search address"
-          placeholder={schoolCity ? `e.g. ${schoolCity}` : "Street, city, state"}
+          aria-label={t("lot.label.searchAddress")}
+          placeholder={schoolCity ? t("lot.placeholder.example", { city: schoolCity }) : t("lot.placeholder.address")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -190,11 +191,11 @@ export function LotMap({
           }}
         />
         <button type="button" className="btn sm primary" disabled={busy || !query.trim()} onClick={() => void search()}>
-          {busy ? "…" : "Search"}
+          {busy ? t("lot.button.searching") : t("lot.button.search")}
         </button>
       </div>
       {hits.length > 0 && (
-        <ul className="lot-map-hits" role="listbox" aria-label="Address matches">
+        <ul className="lot-map-hits" role="listbox" aria-label={t("lot.label.addressMatches")}>
           {hits.map((h) => (
             <li key={`${h.lat},${h.lon},${h.display_name}`}>
               <button type="button" className="btn link" onClick={() => pickHit(h)}>
@@ -204,13 +205,8 @@ export function LotMap({
           ))}
         </ul>
       )}
-      <div ref={host} className="lot-map-canvas" role="application" aria-label="Lots map" title="Lots map" />
-      <p className="muted lot-map-help">
-        {hint ??
-          (pinned.length
-            ? "Drag or zoom · click to move the default lot pin"
-            : "No pins yet — search an address or click the map. Uses OpenStreetMap (no API key).")}
-      </p>
+      <div ref={host} className="lot-map-canvas" role="application" aria-label={t("lot.label.lotsMap")} title={t("lot.label.lotsMap")} />
+      <p className="muted lot-map-help">{hint ?? (pinned.length ? t("lot.hint.drag") : t("lot.help.noPins"))}</p>
       {err && (
         <div className="alert bad" role="alert">
           {err}

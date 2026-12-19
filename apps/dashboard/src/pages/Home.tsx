@@ -11,6 +11,7 @@ import { perms } from "../lib/perms";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 import { CalendarMapSplit } from "../components/CalendarMapSplit";
 import type { Lesson } from "../lib/types";
+import { t } from "../l10n";
 
 const CHECKLIST_KEY = (schoolId: string) => `ll-setup-${schoolId}`;
 
@@ -26,7 +27,7 @@ export default function HomePage() {
   const membership = useSchool();
   const schoolId = membership.school_id;
   const zone = schoolTimeZone(membership.schools);
-  const schoolName = membership.schools?.name ?? "your school";
+  const schoolName = membership.schools?.name ?? t("home.page.label.yourSchool");
   const { members } = useAllMembers();
   const p = perms(membership);
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
@@ -101,23 +102,23 @@ export default function HomePage() {
   }, [load]);
 
   const hour = new Date().getHours();
-  const hello = hour < 12 ? "Good Morning" : hour < 17 ? "Good Afternoon" : "Good Evening";
+  const hello = hour < 12 ? t("home.page.title.morning") : hour < 17 ? t("home.page.title.afternoon") : t("home.page.title.evening");
   const items = [
-    { key: "invite" as const, label: "Invite an instructor or front desk", to: "/people", icon: <UserPlus size={16} /> },
-    { key: "lot" as const, label: "Pin your lot on the map", to: "/fleet", icon: <MapPin size={16} /> },
-    { key: "packages" as const, label: "Set package prices", to: "/packages", icon: <Package size={16} /> },
-    { key: "car" as const, label: "Add a training car", to: "/fleet", icon: <Car size={16} /> },
+    { key: "invite" as const, label: t("home.setup.label.invite"), to: "/people", icon: <UserPlus size={16} /> },
+    { key: "lot" as const, label: t("home.setup.label.lot"), to: "/fleet", icon: <MapPin size={16} /> },
+    { key: "packages" as const, label: t("home.setup.label.packages"), to: "/packages", icon: <Package size={16} /> },
+    { key: "car" as const, label: t("home.setup.label.car"), to: "/fleet", icon: <Car size={16} /> },
   ];
   const remaining = items.filter((i) => !check[i.key]).length;
   const showChecklist = p.manageSchool && !check.dismissed && remaining > 0;
 
-  if (lessons === null && !err) return <Loading label="Loading today…" />;
+  if (lessons === null && !err) return <Loading label={t("home.list.hint.loading")} />;
 
   return (
     <>
-      <PageHeader title={`${hello}`} desc={`${schoolName} · Today At A Glance`}>
+      <PageHeader title={hello} desc={t("home.page.hint.glance", { school: schoolName })}>
         <Link className="btn primary" to="/board">
-          Open board
+          {t("home.page.button.board")}
         </Link>
       </PageHeader>
       {err && <ErrorBox error={err} onRetry={() => void load()} />}
@@ -125,39 +126,39 @@ export default function HomePage() {
       <div className="kpi-grid">
         <div className="kpi">
           <div className="kpi-label">
-            <CalendarDays size={16} /> Lessons Today
+            <CalendarDays size={16} /> {t("home.kpi.label.lessons")}
           </div>
           <div className="kpi-value">{lessons?.length ?? 0}</div>
           <Link className="kpi-link" to="/board">
-            View board
+            {t("home.kpi.button.board")}
           </Link>
         </div>
         {p.reviewDrives && (
           <div className="kpi">
             <div className="kpi-label">
-              <ClipboardCheck size={16} /> Sign-offs
+              <ClipboardCheck size={16} /> {t("home.kpi.label.signoffs")}
             </div>
             <div className="kpi-value">{pendingN}</div>
             <Link className="kpi-link" to="/drives">
-              Review
+              {t("home.kpi.button.review")}
             </Link>
           </div>
         )}
         {p.manageSchool && (
           <div className="kpi">
             <div className="kpi-label">
-              <Car size={16} /> Fleet
+              <Car size={16} /> {t("home.kpi.label.fleet")}
             </div>
             <div className="kpi-value">{carN}</div>
-            <div className="kpi-meta">{dueCars ? `${dueCars} due soon` : "All clear"}</div>
+            <div className="kpi-meta">{dueCars ? t("home.fleet.hint.due", { count: dueCars }) : t("home.fleet.label.clear")}</div>
           </div>
         )}
         <div className="kpi">
           <div className="kpi-label">
-            <Package size={16} /> Setup
+            <Package size={16} /> {t("home.kpi.label.setup")}
           </div>
           <div className="kpi-value">{showChecklist ? remaining : "✓"}</div>
-          <div className="kpi-meta">{showChecklist ? "steps left" : "Ready"}</div>
+          <div className="kpi-meta">{showChecklist ? t("home.setup.label.steps") : t("home.setup.label.ready")}</div>
         </div>
       </div>
 
@@ -167,11 +168,11 @@ export default function HomePage() {
 
       {showChecklist && (
         <Card
-          title="Get Your School Ready"
-          count={`${remaining} left`}
+          title={t("home.setup.title.card")}
+          count={t("home.setup.hint.left", { count: remaining })}
           actions={
             <button type="button" className="btn sm ghost" onClick={() => saveCheck({ ...check, dismissed: true })}>
-              Dismiss
+              {t("home.setup.button.dismiss")}
             </button>
           }
         >
@@ -184,7 +185,7 @@ export default function HomePage() {
                   <span>{i.label}</span>
                   {!done && (
                     <Link className="btn sm" to={i.to}>
-                      {i.icon} Go
+                      {i.icon} {t("home.setup.button.go")}
                     </Link>
                   )}
                 </li>
@@ -194,10 +195,15 @@ export default function HomePage() {
         </Card>
       )}
 
-      <Card title="Today’s Lessons" count={lessons?.length ? `${lessons.length}` : undefined} actions={<Link to="/board">Board</Link>}>
+      <Card
+        title={t("home.today.title.card")}
+        count={lessons?.length ? `${lessons.length}` : undefined}
+        actions={<Link to="/board">{t("home.today.button.board")}</Link>}
+      >
         {!lessons?.length ? (
           <Empty>
-            No lessons scheduled today. <Link to="/plan">Plan availability</Link> or open the <Link to="/board">Board</Link>.
+            {t("home.today.hint.empty")} <Link to="/plan">{t("home.today.button.plan")}</Link>{" "}
+            <Link to="/board">{t("home.today.button.open")}</Link>
           </Empty>
         ) : (
           <ul className="today-list">
@@ -209,9 +215,9 @@ export default function HomePage() {
                   <li key={l.id}>
                     <span className="today-time">{formatTime(l.start_at, zone)}</span>
                     <span className="today-body">
-                      <strong>{l.kind ? lessonKindLabel(l.kind) : "Lesson"}</strong>
+                      <strong>{l.kind ? lessonKindLabel(l.kind) : t("home.today.label.lesson")}</strong>
                       <span className="muted">
-                        {names[l.instructor_id || ""] || "Instructor"}
+                        {names[l.instructor_id || ""] || t("home.today.label.instructor")}
                         {l.meet ? ` · ${meetLabel(l.meet)}` : ""}
                       </span>
                     </span>

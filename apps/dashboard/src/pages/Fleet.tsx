@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, lazy, Suspense } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { addCar, addLot, friendly, listCars, listLots, profileNames, updateCarCompliance, updateLotCoords } from "../lib/api";
 import { useAllMembers } from "../lib/useAllMembers";
 import { useSchool } from "../session";
 const LotMap = lazy(() => import("../components/LotMap").then((m) => ({ default: m.LotMap })));
 import type { Car, Lot } from "../lib/types";
+import { t } from "../l10n";
 import { Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 
 function dueTone(d: string | null | undefined): string {
@@ -13,6 +15,13 @@ function dueTone(d: string | null | undefined): string {
   if (days < 0) return "bad";
   if (days < 30) return "warn";
   return "ok";
+}
+
+function dueLabel(k: "service_due" | "inspect_due" | "reg_due" | "ins_due") {
+  if (k === "service_due") return t("fleet.label.serviceDue");
+  if (k === "inspect_due") return t("fleet.label.inspectDue");
+  if (k === "reg_due") return t("fleet.label.regDue");
+  return t("fleet.label.insDue");
 }
 
 export default function FleetPage() {
@@ -121,23 +130,36 @@ export default function FleetPage() {
 
   return (
     <>
-      <PageHeader title="Fleet" desc="Cars, Compliance Dates, And Lots. Due Dates Turn Amber Within 30 Days.">
+      <PageHeader title={t("fleet.title.page")} desc={t("fleet.subtitle.text")}>
         <div className="ph-btn-row">
-          <button className="btn" onClick={() => setShowLot(true)}>
-            + Lot
+          <button className="btn with-icon" onClick={() => setShowLot(true)}>
+            <Plus size={16} strokeWidth={2} aria-hidden />
+            {t("fleet.button.lot")}
           </button>
-          <button className="btn primary" onClick={() => setShowCar(true)}>
-            + Car
+          <button className="btn primary with-icon" onClick={() => setShowCar(true)}>
+            <Plus size={16} strokeWidth={2} aria-hidden />
+            {t("fleet.button.car")}
           </button>
         </div>
       </PageHeader>
       {err && <ErrorBox error={err} onRetry={load} />}
 
-      <Card title="Map" count={mapLots.length ? `${mapLots.length} pinned` : undefined}>
+      <Card
+        title={t("fleet.title.map")}
+        count={
+          mapLots.length === 1
+            ? t("fleet.map.pinnedOne")
+            : mapLots.length > 1
+              ? t("fleet.map.pinnedMany", { count: mapLots.length })
+              : undefined
+        }
+      >
         {!lots.length ? (
-          <Empty>Add a lot, then search an address or click the map to pin it. OpenStreetMap — no API key.</Empty>
+          <Empty>
+            {t("fleet.hint.mapEmpty")} {t("fleet.message.mapCredit")}
+          </Empty>
         ) : (
-          <Suspense fallback={<div className="muted">Loading map…</div>}>
+          <Suspense fallback={<div className="muted">{t("fleet.label.loadingMap")}</div>}>
             <LotMap
               lots={lots}
               schoolCity={schoolCity}
@@ -153,9 +175,9 @@ export default function FleetPage() {
             {lots.map((l) => (
               <li key={l.id}>
                 <strong>{l.name}</strong>
-                {l.is_default && <span className="pill">default</span>}
+                {l.is_default && <span className="pill">{t("fleet.label.defaultLot")}</span>}
                 <span className="muted">
-                  {l.lat != null && l.lng != null ? `${Number(l.lat).toFixed(5)}, ${Number(l.lng).toFixed(5)}` : "not pinned yet"}
+                  {l.lat != null && l.lng != null ? `${Number(l.lat).toFixed(5)}, ${Number(l.lng).toFixed(5)}` : t("fleet.label.notPinned")}
                 </span>
               </li>
             ))}
@@ -163,22 +185,24 @@ export default function FleetPage() {
         )}
       </Card>
 
-      <Card title="Cars" count={cars?.length ?? 0}>
+      <Card title={t("fleet.title.cars")} count={cars?.length ?? 0}>
         {cars === null ? (
           <Loading />
         ) : !cars.length ? (
-          <Empty>No cars yet. Add the dual-control vehicles instructors drive.</Empty>
+          <Empty>
+            {t("fleet.hint.noCars")} {t("fleet.hint.addCars")}
+          </Empty>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="t">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Plate</th>
-                  <th>Instructor</th>
-                  <th>Service</th>
-                  <th>Reg</th>
-                  <th>Ins</th>
+                  <th>{t("fleet.column.name")}</th>
+                  <th>{t("fleet.column.plate")}</th>
+                  <th>{t("fleet.column.instructor")}</th>
+                  <th>{t("fleet.column.service")}</th>
+                  <th>{t("fleet.column.reg")}</th>
+                  <th>{t("fleet.column.ins")}</th>
                   <th />
                 </tr>
               </thead>
@@ -187,7 +211,12 @@ export default function FleetPage() {
                   <tr key={c.id}>
                     <td>
                       <span className="car-dot" style={{ background: c.color }} /> {c.name}
-                      {c.dual_control ? "" : " · no dual"}
+                      {c.dual_control ? null : (
+                        <>
+                          {" · "}
+                          {t("fleet.label.noDual")}
+                        </>
+                      )}
                     </td>
                     <td>{c.plate || "—"}</td>
                     <td>{c.assigned_user_id ? (names[c.assigned_user_id] ?? "…") : "—"}</td>
@@ -196,7 +225,7 @@ export default function FleetPage() {
                     <td className={dueTone(c.ins_due)}>{c.ins_due ?? "—"}</td>
                     <td>
                       <button className="btn sm" onClick={() => setEditCar({ ...c })}>
-                        Edit
+                        {t("fleet.button.edit")}
                       </button>
                     </td>
                   </tr>
@@ -208,50 +237,50 @@ export default function FleetPage() {
       </Card>
 
       {showCar && (
-        <Modal title="Add Car" onClose={() => setShowCar(false)}>
+        <Modal title={t("fleet.title.addCar")} onClose={() => setShowCar(false)}>
           <label>
-            Name
+            {t("fleet.label.name")}
             <input value={carName} onChange={(e) => setCarName(e.target.value)} required />
           </label>
           <label>
-            Plate
+            {t("fleet.label.plate")}
             <input value={plate} onChange={(e) => setPlate(e.target.value)} />
           </label>
           <div className="row end">
             <button className="btn" onClick={() => setShowCar(false)}>
-              Cancel
+              {t("fleet.button.cancel")}
             </button>
             <button className="btn primary" disabled={busy || !carName.trim()} onClick={() => void saveCar()}>
-              Add
+              {t("fleet.button.add")}
             </button>
           </div>
         </Modal>
       )}
       {showLot && (
-        <Modal title="Add Lot" onClose={() => setShowLot(false)}>
+        <Modal title={t("fleet.title.addLot")} onClose={() => setShowLot(false)}>
           <label>
-            Name
+            {t("fleet.label.name")}
             <input value={lotName} onChange={(e) => setLotName(e.target.value)} required />
           </label>
           <div className="row end">
             <button className="btn" onClick={() => setShowLot(false)}>
-              Cancel
+              {t("fleet.button.cancel")}
             </button>
             <button className="btn primary" disabled={busy || !lotName.trim()} onClick={() => void saveLot()}>
-              Add
+              {t("fleet.button.add")}
             </button>
           </div>
         </Modal>
       )}
       {editCar && (
-        <Modal title={`Edit ${editCar.name}`} onClose={() => setEditCar(null)}>
+        <Modal title={t("fleet.title.editCar", { name: editCar.name })} onClose={() => setEditCar(null)}>
           <label>
-            Assigned instructor
+            {t("fleet.label.assigned")}
             <select
               value={editCar.assigned_user_id ?? ""}
               onChange={(e) => setEditCar({ ...editCar, assigned_user_id: e.target.value || null })}
             >
-              <option value="">Unassigned</option>
+              <option value="">{t("fleet.label.unassigned")}</option>
               {instructors.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
                   {names[m.user_id] ?? m.user_id.slice(0, 8)}
@@ -265,24 +294,24 @@ export default function FleetPage() {
               checked={editCar.dual_control}
               onChange={(e) => setEditCar({ ...editCar, dual_control: e.target.checked })}
             />{" "}
-            Dual control
+            {t("fleet.label.dualControl")}
           </label>
           {(["service_due", "inspect_due", "reg_due", "ins_due"] as const).map((k) => (
             <label key={k}>
-              {k.replace("_", " ")}
+              {dueLabel(k)}
               <input type="date" value={editCar[k] ?? ""} onChange={(e) => setEditCar({ ...editCar, [k]: e.target.value || null })} />
             </label>
           ))}
           <label>
-            Notes
+            {t("fleet.label.notes")}
             <input value={editCar.notes ?? ""} onChange={(e) => setEditCar({ ...editCar, notes: e.target.value })} />
           </label>
           <div className="row end">
             <button className="btn" onClick={() => setEditCar(null)}>
-              Cancel
+              {t("fleet.button.cancel")}
             </button>
             <button className="btn primary" disabled={busy} onClick={() => void saveCompliance()}>
-              Save
+              {t("fleet.button.save")}
             </button>
           </div>
         </Modal>

@@ -21,6 +21,6 @@ describe("Skills checklist", () => {
         </SessionProvider>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(screen.getByText(/Skills \/ road-test readiness/i)).toBeTruthy(), { timeout: 3000 });
+    await waitFor(() => expect(screen.getByText(/Skills and Road-Test Readiness/i)).toBeTruthy(), { timeout: 3000 });
   });
 });

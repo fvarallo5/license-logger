@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { useSession } from "../session";
+import { t } from "../l10n";
 
 type Mode = "signin" | "signup" | "reset";
 const siteUrl = () => (import.meta.env.VITE_SITE_URL as string | undefined) || window.location.origin;
@@ -23,7 +24,7 @@ export default function AuthPage() {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
       } else if (mode === "signup") {
-        if (password.length < 8) throw new Error("Use at least 8 characters for your password.");
+        if (password.length < 8) throw new Error(t("auth.error.shortPassword"));
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
@@ -32,12 +33,12 @@ export default function AuthPage() {
         if (error) throw error;
         if (!data.session) {
           setSignupDone(true);
-          setMsg({ tone: "ok", text: "Check your email to confirm your account, then sign in." });
+          setMsg({ tone: "ok", text: t("auth.hint.confirmEmail") });
         }
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: siteUrl() });
         if (error) throw error;
-        setMsg({ tone: "ok", text: "If that email has an account, a reset link is on its way." });
+        setMsg({ tone: "ok", text: t("auth.hint.resetSent") });
       }
     } catch (err) {
       setMsg({ tone: "bad", text: (err as Error).message });
@@ -46,11 +47,23 @@ export default function AuthPage() {
     }
   }
 
-  const title = { signin: "Sign In To Your School", signup: "Create A School Account", reset: "Reset Your Password" }[mode];
+  const title = { signin: t("auth.title.signIn"), signup: t("auth.title.signUp"), reset: t("auth.title.reset") }[mode];
+  const showName = mode === "signup";
+  const showPassword = mode !== "reset";
+  const showBack = mode !== "signin";
+  const showForgot = mode === "signin";
+  const submitLabel =
+    busy || signupDone
+      ? t("auth.button.wait")
+      : mode === "signin"
+        ? t("auth.button.signIn")
+        : mode === "signup"
+          ? t("auth.button.createAccount")
+          : t("auth.button.sendReset");
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={submit}>
-        <img className="auth-logo" src="/brand/logo-on-light.svg" alt="LicenseLogger" />
+        <img className="auth-logo" src="/brand/logo-on-light.svg" alt={t("auth.label.logo")} />
         <h2 style={{ marginTop: 0 }}>{title}</h2>
         {msg && (
           <div className={`alert ${msg.tone} ${signupDone ? "alert-lg" : ""}`} role="alert">
@@ -66,20 +79,20 @@ export default function AuthPage() {
                     setMsg(null);
                   }}
                 >
-                  Back to sign in
+                  {t("auth.button.back")}
                 </button>
               </div>
             )}
           </div>
         )}
-        {mode === "signup" && (
+        {showName && (
           <div className="field">
-            <label htmlFor="name">Your name</label>
+            <label htmlFor="name">{t("auth.label.name")}</label>
             <input id="name" value={name} onChange={(e) => setName(e.target.value)} required disabled={signupDone} />
           </div>
         )}
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t("auth.label.email")}</label>
           <input
             id="email"
             type="email"
@@ -90,9 +103,9 @@ export default function AuthPage() {
             disabled={signupDone}
           />
         </div>
-        {mode !== "reset" && (
+        {showPassword && (
           <div className="field">
-            <label htmlFor="pw">Password</label>
+            <label htmlFor="pw">{t("auth.label.password")}</label>
             <input
               id="pw"
               disabled={signupDone}
@@ -105,21 +118,21 @@ export default function AuthPage() {
           </div>
         )}
         <button className="btn primary" style={{ width: "100%" }} disabled={busy || signupDone}>
-          {busy || signupDone ? "Please wait…" : mode === "signin" ? "Sign in" : mode === "signup" ? "Create account" : "Send reset link"}
+          {submitLabel}
         </button>
         <div className="row" style={{ justifyContent: "space-between", marginTop: 12 }}>
-          {mode !== "signin" ? (
+          {showBack ? (
             <button type="button" className="btn link" onClick={() => setMode("signin")}>
-              Back to sign in
+              {t("auth.button.back")}
             </button>
           ) : (
             <button type="button" className="btn link" onClick={() => setMode("signup")}>
-              New school? Create account
+              {t("auth.button.newSchool")} {t("auth.button.createAccount")}
             </button>
           )}
-          {mode === "signin" && (
+          {showForgot && (
             <button type="button" className="btn link" onClick={() => setMode("reset")}>
-              Forgot password?
+              {t("auth.button.forgot")}
             </button>
           )}
         </div>
@@ -145,15 +158,15 @@ export function NewPasswordPage() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card" onSubmit={submit}>
-        <img className="auth-logo" src="/brand/logo-on-light.svg" alt="LicenseLogger" />
-        <h2>Choose A New Password</h2>
+        <img className="auth-logo" src="/brand/logo-on-light.svg" alt={t("auth.label.logo")} />
+        <h2>{t("auth.title.newPassword")}</h2>
         {err && <div className="alert bad">{err}</div>}
         <div className="field">
-          <label htmlFor="npw">New password</label>
+          <label htmlFor="npw">{t("auth.label.newPassword")}</label>
           <input id="npw" type="password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required />
         </div>
         <button className="btn primary" disabled={busy}>
-          Save password
+          {t("auth.button.savePassword")}
         </button>
       </form>
     </div>

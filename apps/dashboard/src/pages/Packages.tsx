@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { deactivatePackage, friendly, listPackageCatalog, upsertPackageCatalog } from "../lib/api";
 import { useSchool } from "../session";
 import { lessonKindLabel } from "../lib/labels";
 import type { PackageCatalog } from "../lib/types";
+import { t } from "../l10n";
 import { Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 
 export default function PackagesPage() {
@@ -71,33 +73,36 @@ export default function PackagesPage() {
   }
 
   async function deactivate(r: PackageCatalog) {
-    if (!confirm(`Deactivate “${r.name}”?`)) return;
+    if (!confirm(t("packages.hint.confirmDeactivate", { name: r.name }))) return;
     await deactivatePackage(supabase, schoolId, r.id);
     await load();
   }
 
   return (
     <>
-      <PageHeader title="Packages" desc="Price Book For BTW And Other Lesson Packages. Assign On Enroll Or From A Student.">
-        <button className="btn primary" onClick={openNew}>
-          + Package
+      <PageHeader title={t("packages.title.page")} desc={t("packages.subtitle.text")}>
+        <button className="btn primary with-icon" onClick={openNew}>
+          <Plus size={16} strokeWidth={2} aria-hidden />
+          {t("packages.button.add")}
         </button>
       </PageHeader>
       {err && <ErrorBox error={err} onRetry={load} />}
-      <Card title="Catalog" count={rows?.length ?? 0}>
+      <Card title={t("packages.title.catalog")} count={rows?.length ?? 0}>
         {rows === null ? (
           <Loading />
         ) : !rows.length ? (
-          <Empty>No active packages. Add a 6 / 10 / 14-hour BTW package to get started.</Empty>
+          <Empty>
+            {t("packages.hint.empty")} {t("packages.hint.emptyNext")}
+          </Empty>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="t">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Kind</th>
-                  <th className="num">Hours</th>
-                  <th className="num">Price</th>
+                  <th>{t("packages.column.name")}</th>
+                  <th>{t("packages.column.kind")}</th>
+                  <th className="num">{t("packages.column.hours")}</th>
+                  <th className="num">{t("packages.column.price")}</th>
                   <th />
                 </tr>
               </thead>
@@ -110,10 +115,10 @@ export default function PackagesPage() {
                     <td className="num">${Number(r.price).toFixed(2)}</td>
                     <td className="row nowrap">
                       <button className="btn sm" onClick={() => openEdit(r)}>
-                        Edit
+                        {t("packages.button.edit")}
                       </button>
                       <button className="btn sm danger" onClick={() => void deactivate(r)}>
-                        Deactivate
+                        {t("packages.button.deactivate")}
                       </button>
                     </td>
                   </tr>
@@ -125,13 +130,13 @@ export default function PackagesPage() {
       </Card>
 
       {show && (
-        <Modal title={edit ? "Edit Package" : "New Package"} onClose={() => setShow(false)}>
+        <Modal title={edit ? t("packages.title.edit") : t("packages.title.create")} onClose={() => setShow(false)}>
           <label>
-            Name
+            {t("packages.label.name")}
             <input value={name} onChange={(e) => setName(e.target.value)} required />
           </label>
           <label>
-            Kind
+            {t("packages.label.kind")}
             <select value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="btw">{lessonKindLabel("btw")}</option>
               <option value="observation">{lessonKindLabel("observation")}</option>
@@ -140,19 +145,19 @@ export default function PackagesPage() {
             </select>
           </label>
           <label>
-            Hours
+            {t("packages.label.hours")}
             <input type="number" min={0.5} step={0.5} value={hours} onChange={(e) => setHours(e.target.value)} />
           </label>
           <label>
-            Price
+            {t("packages.label.price")}
             <input type="number" min={0} step={0.01} value={price} onChange={(e) => setPrice(e.target.value)} />
           </label>
           <div className="row end">
             <button className="btn" onClick={() => setShow(false)}>
-              Cancel
+              {t("packages.button.cancel")}
             </button>
             <button className="btn primary" disabled={busy || !name.trim()} onClick={() => void save()}>
-              Save
+              {t("packages.button.save")}
             </button>
           </div>
         </Modal>

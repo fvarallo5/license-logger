@@ -21,6 +21,14 @@ import { driveKindLabel, driveStatusLabel, label } from "../lib/labels";
 import { schoolTimeZone } from "../lib/time";
 import type { Requirement, RuleProgress, Student } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader, Pager, Progress } from "../components/ui";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
+
+function skillSource(source: string): string {
+  if (source === "school") return t("student.skills.label.school");
+  if (source === "instructor") return t("student.skills.label.instructor");
+  return t("kit.status.unknown");
+}
 
 export default function StudentDetail() {
   const { id = "" } = useParams();
@@ -46,11 +54,7 @@ export default function StudentDetail() {
   useEffect(load, [load]);
 
   async function release() {
-    if (
-      !student ||
-      !confirm(`Release ${student.first_name} from your school? They keep their app account and hours; you keep your records.`)
-    )
-      return;
+    if (!student || !confirm(t("student.release.hint.confirm", { name: student.first_name }))) return;
     try {
       await releaseStudent(supabase, student.id);
       nav("/students");
@@ -60,11 +64,11 @@ export default function StudentDetail() {
   }
 
   if (state === "loading") return <Loading />;
-  if (state === "error") return <ErrorBox error={err ?? "Error"} onRetry={load} />;
+  if (state === "error") return <ErrorBox error={err ?? t("student.detail.error.generic")} onRetry={load} />;
   if (state === "missing" || !student)
     return (
       <Empty>
-        This student isn’t at your school (they may have left). <Link to="/students">Back to students</Link>
+        {t("student.detail.hint.missing")} <Link to="/students">{t("student.detail.button.back")}</Link>
       </Empty>
     );
 
@@ -72,14 +76,18 @@ export default function StudentDetail() {
     <>
       <PageHeader
         title={`${student.first_name} ${student.last_name}`}
-        desc={`${student.state_code} · Permit ${fmtDate(student.permit_on, zone)} · ${student.user_id ? "App Connected" : "No App Yet"}`}
+        desc={
+          student.user_id
+            ? t("student.page.hint.connected", { state: student.state_code, date: fmtDate(student.permit_on, zone) })
+            : t("student.page.hint.offline", { state: student.state_code, date: fmtDate(student.permit_on, zone) })
+        }
       >
         <Link className="btn" to="/students">
-          ← Students
+          ← {t("student.page.button.students")}
         </Link>
         {p.manageStudents && student.user_id && (
           <button className="btn danger" onClick={() => void release()}>
-            Release student
+            {t("student.release.button.open")}
           </button>
         )}
       </PageHeader>
@@ -90,9 +98,9 @@ export default function StudentDetail() {
           <DrivesCard studentId={student.id} />
         </div>
         <div>
-          <Card title="Join Code">
+          <Card title={t("student.join.title.card")}>
             <div className="kpi mono">{student.join_code}</div>
-            <p className="muted">The student enters this in the LicenseLogger app to connect to this profile.</p>
+            <InfoTip>{t("student.join.hint.body")}</InfoTip>
           </Card>
           <SkillsCard studentId={student.id} />
           <ExportCard studentId={student.id} />
@@ -109,8 +117,10 @@ function ReqRow({ r }: { r: Requirement }) {
       <div className="row" style={{ justifyContent: "space-between" }}>
         <strong>{r.label ?? r.key}</strong>
         <span>
-          {hrs(r.credited_minutes)} / {hrs(r.required_minutes)} {r.met ? <Badge tone="ok">met</Badge> : null}
-          {r.pending_minutes ? <span className="muted"> (+{hrs(r.pending_minutes)} pending)</span> : null}
+          {hrs(r.credited_minutes)} / {hrs(r.required_minutes)} {r.met ? <Badge tone="ok">{t("student.progress.label.met")}</Badge> : null}
+          {r.pending_minutes ? (
+            <span className="muted"> {t("student.progress.hint.pending", { hours: hrs(r.pending_minutes) })}</span>
+          ) : null}
         </span>
       </div>
       <Progress have={r.credited_minutes ?? 0} need={r.required_minutes ?? 0} label={r.label} />
@@ -128,23 +138,28 @@ function ProgressCard({ studentId }: { studentId: string }) {
   }, [studentId]);
   return (
     <Card
-      title="Progress Vs State Rules"
+      title={t("student.progress.title.rules")}
       count={d?.rule ? d.rule.label : undefined}
-      actions={d && (d.all_met ? <Badge tone="ok">ready</Badge> : <Badge tone="warn">in progress</Badge>)}
+      actions={
+        d &&
+        (d.all_met ? (
+          <Badge tone="ok">{t("student.progress.label.ready")}</Badge>
+        ) : (
+          <Badge tone="warn">{t("student.progress.label.inProgress")}</Badge>
+        ))
+      }
     >
       {err ? (
         <ErrorBox error={err} />
       ) : !d ? (
         <Loading />
       ) : !d.rule ? (
-        <Empty>No state rule set found for this student yet. Check their state and permit date.</Empty>
+        <Empty>{t("student.progress.hint.empty")}</Empty>
       ) : (
         <>
-          {d.rule.status !== "active" && (
-            <div className="alert warn">
-              This state’s rules are marked “{label("ruleStatus", d.rule.status)}”. Double-check with the official source.
-            </div>
-          )}
+          {d.rule.status !== "active" ? (
+            <div className="alert warn">{t("student.progress.hint.ruleStatus", { status: label("ruleStatus", d.rule.status) })}</div>
+          ) : null}
           {d.requirements.map((r, i) => (
             <ReqRow key={r.key ?? i} r={r} />
           ))}
@@ -152,7 +167,7 @@ function ProgressCard({ studentId }: { studentId: string }) {
             <div key={s.key} style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
               <div className="row">
                 <strong>{s.label}</strong>
-                {s.met && <Badge tone="ok">met</Badge>}
+                {s.met && <Badge tone="ok">{t("student.progress.label.met")}</Badge>}
               </div>
               {s.requirements.map((r, i) => (
                 <ReqRow key={r.key ?? i} r={r} />
@@ -161,13 +176,13 @@ function ProgressCard({ studentId }: { studentId: string }) {
           ))}
           {d.still_needed.length > 0 && (
             <div className="alert">
-              <strong>Still needed:</strong> {d.still_needed.join(" · ")}
+              <strong>{t("student.progress.label.stillNeeded")}</strong> {d.still_needed.join(" · ")}
             </div>
           )}
           {d.paperwork?.form_name && (
-            <p className="muted">
-              Official form: {d.paperwork.form_name} {d.paperwork.form_number}
-            </p>
+            <div className="muted">
+              {t("student.progress.hint.form", { name: d.paperwork.form_name, number: d.paperwork.form_number ?? "" })}
+            </div>
           )}
         </>
       )}
@@ -179,26 +194,26 @@ function DrivesCard({ studentId }: { studentId: string }) {
   const zone = schoolTimeZone(useSchool().schools);
   const pg = usePaged((c: DriveCursor | null) => studentDrivesPage(supabase, studentId, c), studentId);
   return (
-    <Card title="Drives">
+    <Card title={t("student.drives.title.card")}>
       {pg.error ? (
         <ErrorBox error={pg.error} onRetry={pg.reload} />
       ) : pg.loading ? (
         <Loading />
       ) : !pg.rows.length ? (
-        <Empty>No drives logged yet.</Empty>
+        <Empty>{t("student.drives.hint.empty")}</Empty>
       ) : (
         <div style={{ overflowX: "auto" }}>
           <table className="t">
             <thead>
               <tr>
-                <th>When</th>
-                <th>Type</th>
-                <th>Route</th>
-                <th>Time</th>
-                <th>Night</th>
-                <th>Miles</th>
-                <th>Supervisor</th>
-                <th>Status</th>
+                <th>{t("student.drives.column.when")}</th>
+                <th>{t("student.drives.column.type")}</th>
+                <th>{t("student.drives.column.route")}</th>
+                <th>{t("student.drives.column.time")}</th>
+                <th>{t("student.drives.column.night")}</th>
+                <th>{t("student.drives.column.miles")}</th>
+                <th>{t("student.drives.column.supervisor")}</th>
+                <th>{t("student.drives.column.status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -230,7 +245,7 @@ function DrivesCard({ studentId }: { studentId: string }) {
 function SkillsCard({ studentId }: { studentId: string }) {
   const [rows, setRows] = useState<{ student_id: string; item_key: string; label: string; done: boolean; source: string }[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [label, setLabel] = useState("");
+  const [skill, setSkill] = useState("");
   const load = useCallback(async () => {
     try {
       setRows(await listStudentChecklist(supabase, studentId));
@@ -248,23 +263,23 @@ function SkillsCard({ studentId }: { studentId: string }) {
     await load();
   }
   async function add() {
-    if (!label.trim()) return;
-    const key = label
+    if (!skill.trim()) return;
+    const key = skill
       .trim()
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .slice(0, 40);
-    await upsertChecklistItem(supabase, { studentId, itemKey: key || `skill_${Date.now()}`, label: label.trim() });
-    setLabel("");
+    await upsertChecklistItem(supabase, { studentId, itemKey: key || `skill_${Date.now()}`, label: skill.trim() });
+    setSkill("");
     await load();
   }
   return (
-    <Card title="Skills / Road-test Readiness" count={rows ? `${rows.filter((r) => r.done).length}/${rows.length}` : undefined}>
+    <Card title={t("student.skills.title.card")} count={rows ? `${rows.filter((r) => r.done).length}/${rows.length}` : undefined}>
       {err && <ErrorBox error={err} onRetry={load} />}
       {rows === null ? (
         <Loading />
       ) : !rows.length ? (
-        <Empty>No checklist items yet. Add school-defined skills below.</Empty>
+        <Empty>{t("student.skills.hint.empty")}</Empty>
       ) : (
         <ul className="skills-list">
           {rows.map((r) => (
@@ -272,16 +287,16 @@ function SkillsCard({ studentId }: { studentId: string }) {
               <label className="row">
                 <input type="checkbox" checked={r.done} onChange={(e) => void toggle(r.item_key, e.target.checked)} />
                 <span>{r.label}</span>
-                <span className="muted">{r.source}</span>
+                <span className="muted">{skillSource(r.source)}</span>
               </label>
             </li>
           ))}
         </ul>
       )}
       <div className="row" style={{ marginTop: "0.75rem" }}>
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="New skill (e.g. Parallel park)" />
-        <button className="btn primary" disabled={!label.trim()} onClick={() => void add()}>
-          Add
+        <input value={skill} onChange={(e) => setSkill(e.target.value)} placeholder={t("student.skills.hint.placeholder")} />
+        <button className="btn primary" disabled={!skill.trim()} onClick={() => void add()}>
+          {t("student.skills.button.add")}
         </button>
       </div>
     </Card>
@@ -298,28 +313,26 @@ function ExportCard({ studentId }: { studentId: string }) {
     setBusy(null);
     if (r.ok) {
       window.open(r.url, "_blank", "noopener");
-      setMsg({ tone: "ok", text: "Download started. The link works for 10 minutes." });
+      setMsg({ tone: "ok", text: t("student.reports.hint.started") });
     } else setMsg({ tone: r.notDeployed ? "warn" : "bad", text: r.message });
   }
   return (
-    <Card title="Reports">
+    <Card title={t("student.reports.title.card")}>
       {msg && (
         <div className={`alert ${msg.tone}`} role="alert">
           {msg.text}
         </div>
       )}
-      <p className="muted" style={{ marginBottom: "0.5rem" }}>
-        One-tap state-matched log for the DMV, plus a school hours report and CSV. Links expire in 10 minutes.
-      </p>
+      <InfoTip>{t("student.reports.hint.body")}</InfoTip>
       <div className="row">
         <button className="btn primary" disabled={!!busy} onClick={() => void go("pdf", "state")}>
-          {busy === "pdfstate" ? "Building…" : "State log (PDF)"}
+          {busy === "pdfstate" ? t("student.reports.button.building") : t("student.reports.button.statePdf")}
         </button>
         <button className="btn" disabled={!!busy} onClick={() => void go("pdf", "report")}>
-          Hours report
+          {t("student.reports.button.hours")}
         </button>
         <button className="btn" disabled={!!busy} onClick={() => void go("csv", "report")}>
-          CSV
+          {t("student.reports.button.csv")}
         </button>
       </div>
     </Card>
@@ -337,7 +350,7 @@ function ResourcesCard({ state, permitOn }: { state: string; permitOn: string | 
   const links = (d?.links as { kind: string; url: string; label?: string; status?: string }[] | undefined) ?? [];
   const checklist = (d?.checklist as { step: number; text: string }[] | undefined) ?? [];
   return (
-    <Card title={`${state} Resources`}>
+    <Card title={t("student.resources.title.card", { state })}>
       {err ? (
         <ErrorBox error={err} />
       ) : !d ? (
@@ -356,19 +369,19 @@ function ResourcesCard({ state, permitOn }: { state: string; permitOn: string | 
               {links.map((l) => (
                 <li key={l.kind}>
                   <a href={l.url} target="_blank" rel="noreferrer">
-                    {l.label ?? l.kind.replace(/_url$/, "").replace(/_/g, " ")}
+                    {l.label ?? t("kit.status.unknown")}
                   </a>
-                  {l.status && l.status !== "ok" && (
+                  {l.status && l.status !== "ok" ? (
                     <>
                       {" "}
-                      <Badge tone="warn">{l.status}</Badge>
+                      <Badge tone="warn">{label("exportStatus", l.status)}</Badge>
                     </>
-                  )}
+                  ) : null}
                 </li>
               ))}
             </ul>
           ) : (
-            <Empty>No official links on file for this state.</Empty>
+            <Empty>{t("student.resources.hint.empty")}</Empty>
           )}
         </>
       )}

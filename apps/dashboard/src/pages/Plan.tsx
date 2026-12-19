@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import {
   acceptReservation,
@@ -22,8 +23,18 @@ import { useAllMembers } from "../lib/useAllMembers";
 import { useSchool, useSession } from "../session";
 import type { Car, Member, Reservation, SlotTemplate, StudentProgressRow } from "../lib/types";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
+import { t } from "../l10n";
 
-const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+function dayName(d: number): string {
+  const index = (d + 6) % 7;
+  if (index === 0) return t("plan.day.button.mon");
+  if (index === 1) return t("plan.day.button.tue");
+  if (index === 2) return t("plan.day.button.wed");
+  if (index === 3) return t("plan.day.button.thu");
+  if (index === 4) return t("plan.day.button.fri");
+  if (index === 5) return t("plan.day.button.sat");
+  return t("plan.day.button.sun");
+}
 
 export default function PlanPage() {
   const { session } = useSession();
@@ -59,12 +70,12 @@ export default function PlanPage() {
         listCars(supabase, schoolId).catch(() => [] as Car[]),
         studentsPage(supabase, schoolId, null, 100),
       ]);
-      setTemplates(p.instructorOnly ? tpl.filter((t) => t.instructor_id === me) : tpl);
+      setTemplates(p.instructorOnly ? tpl.filter((slot) => slot.instructor_id === me) : tpl);
       setReservations(p.instructorOnly ? res.filter((r) => r.instructor_id === me) : res.filter((r) => r.status === "requested"));
       setCars(carRows);
       setStudents(stu.rows);
       const ids = [
-        ...new Set([...tpl.map((t) => t.instructor_id), ...res.map((r) => r.instructor_id), ...instructors.map((m) => m.user_id)]),
+        ...new Set([...tpl.map((slot) => slot.instructor_id), ...res.map((r) => r.instructor_id), ...instructors.map((m) => m.user_id)]),
       ];
       const prof = await profileNames(supabase, ids);
       setNames((prev) => ({ ...prev, ...prof }));
@@ -83,38 +94,39 @@ export default function PlanPage() {
 
   return (
     <>
-      <PageHeader title="Plan" desc="Slot Templates, Booking Requests, And Blocks For The Week.">
-        <button className="btn" aria-label="Previous week" onClick={() => setAnchor((a) => addDays(a, -7))}>
+      <PageHeader title={t("plan.page.title.main")} desc={t("plan.page.hint.desc")}>
+        <button className="btn" aria-label={t("plan.range.label.previous")} onClick={() => setAnchor((a) => addDays(a, -7))}>
           ←
         </button>
         <span className="pill light">
           {formatDate(anchor, zone, { month: "short", day: "numeric" })} –{" "}
           {formatDate(addDays(anchor, 6), zone, { month: "short", day: "numeric" })}
         </span>
-        <button className="btn" aria-label="Next week" onClick={() => setAnchor((a) => addDays(a, 7))}>
+        <button className="btn" aria-label={t("plan.range.label.next")} onClick={() => setAnchor((a) => addDays(a, 7))}>
           →
         </button>
         <button className="btn" onClick={() => setAnchor(weekStart(new Date()))}>
-          This week
+          {t("plan.range.button.week")}
         </button>
         {p.manageBoard && (
-          <button className="btn primary" onClick={() => setShowTemplate(true)}>
-            + Template
+          <button className="btn primary with-icon" onClick={() => setShowTemplate(true)}>
+            <Plus size={16} strokeWidth={2} aria-hidden />
+            {t("plan.template.button.add")}
           </button>
         )}
         <button className="btn" onClick={() => setShowBook(true)}>
-          Book Lesson
+          {t("plan.book.button.open")}
         </button>
         <button className="btn" onClick={() => setShowBlock(true)}>
-          Block Time
+          {t("plan.block.button.open")}
         </button>
       </PageHeader>
 
-      {err && <ErrorBox error={err} onRetry={() => setTick((t) => t + 1)} />}
+      {err && <ErrorBox error={err} onRetry={() => setTick((n) => n + 1)} />}
 
-      <Card title="Booking Requests" count={openRequests.length}>
+      <Card title={t("plan.requests.title.card")} count={openRequests.length}>
         {openRequests.length === 0 ? (
-          <Empty>No open requests this week.</Empty>
+          <Empty>{t("plan.requests.hint.empty")}</Empty>
         ) : (
           <ul className="plan-list">
             {openRequests.map((r) => (
@@ -124,8 +136,12 @@ export default function PlanPage() {
                     {fmtTime(r.start_at, zone)}–{fmtTime(r.end_at, zone)}
                   </strong>
                   <span className="muted">
-                    {" "}
-                    · {names[r.instructor_id] || "Instructor"} · {meetLabel(r.meet)} · {lessonKindLabel(r.kind)}
+                    {" · "}
+                    {names[r.instructor_id] || t("plan.requests.label.instructor")}
+                    {" · "}
+                    {meetLabel(r.meet)}
+                    {" · "}
+                    {lessonKindLabel(r.kind)}
                   </span>
                   {r.note && <div className="muted">{r.note}</div>}
                 </div>
@@ -136,23 +152,23 @@ export default function PlanPage() {
                       className="btn sm primary"
                       onClick={() =>
                         void acceptReservation(supabase, r.id)
-                          .then(() => setTick((t) => t + 1))
+                          .then(() => setTick((n) => n + 1))
                           .catch((e) => setErr(friendly(e)))
                       }
                     >
-                      Accept
+                      {t("plan.requests.button.accept")}
                     </button>
                     <button
                       className="btn sm"
                       onClick={() => {
-                        const reason = window.prompt("Decline reason?") || "";
+                        const reason = window.prompt(t("plan.requests.hint.decline")) || "";
                         if (!reason.trim()) return;
                         void declineReservation(supabase, r.id, reason)
-                          .then(() => setTick((t) => t + 1))
+                          .then(() => setTick((n) => n + 1))
                           .catch((e) => setErr(friendly(e)));
                       }}
                     >
-                      Decline
+                      {t("plan.requests.button.decline")}
                     </button>
                   </div>
                 ) : null}
@@ -162,27 +178,28 @@ export default function PlanPage() {
         )}
       </Card>
 
-      <Card title="Slot Templates" count={templates === null ? "" : templates.length}>
+      <Card title={t("plan.template.title.card")} count={templates === null ? "" : templates.length}>
         {templates === null ? (
-          <Loading label="Loading templates…" />
+          <Loading label={t("plan.template.hint.loading")} />
         ) : templates.length === 0 ? (
-          <Empty>No templates yet. Add one to open booking windows.</Empty>
+          <Empty>{t("plan.template.hint.empty")}</Empty>
         ) : (
           <div className="plan-templates">
-            {templates.map((t) => (
-              <article key={t.id} className="board-card">
+            {templates.map((slot) => (
+              <article key={slot.id} className="board-card">
                 <div className="board-card-top">
                   <div>
-                    <h3>{t.name}</h3>
+                    <h3>{slot.name}</h3>
                     <p className="muted">
-                      {names[t.instructor_id] || "Instructor"} · {t.duration_minutes} min · {meetLabel(t.meet)} · {lessonKindLabel(t.kind)}
+                      {names[slot.instructor_id] || t("plan.template.label.instructor")}
+                      {" · "}
+                      {t("plan.template.hint.minutes", { count: slot.duration_minutes })}
                     </p>
                     <p className="muted">
-                      {t.window_start.slice(0, 5)}–{t.window_end.slice(0, 5)} ·{" "}
-                      {(t.days || []).map((d) => DAY_LABELS[(d + 6) % 7] || d).join(" ")}
+                      {slot.window_start.slice(0, 5)}–{slot.window_end.slice(0, 5)} · {(slot.days || []).map((d) => dayName(d)).join(" ")}
                     </p>
                   </div>
-                  <Badge tone="info">active</Badge>
+                  <Badge tone="info">{t("plan.template.label.active")}</Badge>
                 </div>
               </article>
             ))}
@@ -201,7 +218,7 @@ export default function PlanPage() {
             try {
               await addSlotTemplate(supabase, { schoolId, ...form });
               setShowTemplate(false);
-              setTick((t) => t + 1);
+              setTick((n) => n + 1);
             } catch (e) {
               setErr(friendly(e));
             }
@@ -221,7 +238,7 @@ export default function PlanPage() {
             try {
               await bookLesson(supabase, { schoolId, ...form });
               setShowBook(false);
-              setTick((t) => t + 1);
+              setTick((n) => n + 1);
             } catch (e) {
               setErr(friendly(e));
             }
@@ -239,7 +256,7 @@ export default function PlanPage() {
             try {
               await addBlock(supabase, schoolId, instructorId, start, end, name);
               setShowBlock(false);
-              setTick((t) => t + 1);
+              setTick((n) => n + 1);
             } catch (e) {
               setErr(friendly(e));
             }
@@ -274,7 +291,7 @@ function TemplateModal({
     carId: string | null;
   }) => Promise<void>;
 }) {
-  const [name, setName] = useState("Weekday BTW");
+  const [name, setName] = useState(t("plan.template.hint.defaultName"));
   const [instructorId, setInstructorId] = useState(defaultInstructor);
   const [duration, setDuration] = useState(60);
   const [days, setDays] = useState([1, 2, 3, 4, 5]);
@@ -285,13 +302,13 @@ function TemplateModal({
   const [busy, setBusy] = useState(false);
   const toggleDay = (d: number) => setDays((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d].sort()));
   return (
-    <Modal title="New Slot Template" onClose={onClose}>
+    <Modal title={t("plan.template.title.modal")} onClose={onClose}>
       <label className="stack">
-        Name
+        {t("plan.template.label.name")}
         <input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className="stack">
-        Instructor
+        {t("plan.template.label.instructor")}
         <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
           {instructors.map((m) => (
             <option key={m.user_id} value={m.user_id}>
@@ -301,38 +318,38 @@ function TemplateModal({
         </select>
       </label>
       <label className="stack">
-        Duration (minutes)
+        {t("plan.template.label.duration")}
         <input type="number" value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
       </label>
       <fieldset className="stack">
-        <legend>Days</legend>
+        <legend>{t("plan.template.label.days")}</legend>
         <div className="board-actions">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => (
             <button key={d} type="button" className={`btn sm${days.includes(d) ? " primary" : ""}`} onClick={() => toggleDay(d)}>
-              {DAY_LABELS[(d + 6) % 7]}
+              {dayName(d)}
             </button>
           ))}
         </div>
       </fieldset>
       <label className="stack">
-        Window start
+        {t("plan.template.label.windowStart")}
         <input value={windowStart} onChange={(e) => setWindowStart(e.target.value)} placeholder="09:00" />
       </label>
       <label className="stack">
-        Window end
+        {t("plan.template.label.windowEnd")}
         <input value={windowEnd} onChange={(e) => setWindowEnd(e.target.value)} placeholder="17:00" />
       </label>
       <label className="stack">
-        Meet
+        {t("plan.template.label.meet")}
         <select value={meet} onChange={(e) => setMeet(e.target.value)}>
-          <option value="lot">Lot</option>
-          <option value="pickup">Pickup</option>
+          <option value="lot">{t("plan.template.label.lot")}</option>
+          <option value="pickup">{t("plan.template.label.pickup")}</option>
         </select>
       </label>
       <label className="stack">
-        Car
+        {t("plan.template.label.car")}
         <select value={carId} onChange={(e) => setCarId(e.target.value)}>
-          <option value="">Any</option>
+          <option value="">{t("plan.template.label.anyCar")}</option>
           {cars.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -342,7 +359,7 @@ function TemplateModal({
       </label>
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <button className="btn" onClick={onClose}>
-          Back
+          {t("plan.template.button.back")}
         </button>
         <button
           className="btn primary"
@@ -361,7 +378,7 @@ function TemplateModal({
             }).finally(() => setBusy(false));
           }}
         >
-          Save template
+          {t("plan.template.button.save")}
         </button>
       </div>
     </Modal>
@@ -393,9 +410,9 @@ function BookModal({
   const [carId, setCarId] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Modal title="Book Lesson" onClose={onClose}>
+    <Modal title={t("plan.book.title.modal")} onClose={onClose}>
       <label className="stack">
-        Student
+        {t("plan.book.label.student")}
         <select value={studentId} onChange={(e) => setStudentId(e.target.value)}>
           {students.map((s) => (
             <option key={s.student_id} value={s.student_id}>
@@ -405,7 +422,7 @@ function BookModal({
         </select>
       </label>
       <label className="stack">
-        Instructor
+        {t("plan.book.label.instructor")}
         <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
           {instructors.map((m) => (
             <option key={m.user_id} value={m.user_id}>
@@ -415,24 +432,24 @@ function BookModal({
         </select>
       </label>
       <label className="stack">
-        Start
+        {t("plan.book.label.start")}
         <input type="datetime-local" value={startLocal} onChange={(e) => setStartLocal(e.target.value)} />
       </label>
       <label className="stack">
-        End
+        {t("plan.book.label.end")}
         <input type="datetime-local" value={endLocal} onChange={(e) => setEndLocal(e.target.value)} />
       </label>
       <label className="stack">
-        Meet
+        {t("plan.book.label.meet")}
         <select value={meet} onChange={(e) => setMeet(e.target.value)}>
-          <option value="lot">Lot</option>
-          <option value="pickup">Pickup</option>
+          <option value="lot">{t("plan.template.label.lot")}</option>
+          <option value="pickup">{t("plan.template.label.pickup")}</option>
         </select>
       </label>
       <label className="stack">
-        Car
+        {t("plan.book.label.car")}
         <select value={carId} onChange={(e) => setCarId(e.target.value)}>
-          <option value="">None</option>
+          <option value="">{t("plan.book.label.noCar")}</option>
           {cars.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -442,7 +459,7 @@ function BookModal({
       </label>
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <button className="btn" onClick={onClose}>
-          Back
+          {t("plan.book.button.back")}
         </button>
         <button
           className="btn primary"
@@ -459,7 +476,7 @@ function BookModal({
             }).finally(() => setBusy(false));
           }}
         >
-          Book
+          {t("plan.book.button.save")}
         </button>
       </div>
     </Modal>
@@ -482,12 +499,12 @@ function BlockModal({
   const [instructorId, setInstructorId] = useState(defaultInstructor);
   const [startLocal, setStartLocal] = useState("");
   const [endLocal, setEndLocal] = useState("");
-  const [name, setName] = useState("Blocked");
+  const [name, setName] = useState(t("plan.block.hint.defaultName"));
   const [busy, setBusy] = useState(false);
   return (
-    <Modal title="Block Time" onClose={onClose}>
+    <Modal title={t("plan.block.title.modal")} onClose={onClose}>
       <label className="stack">
-        Instructor
+        {t("plan.block.label.instructor")}
         <select value={instructorId} onChange={(e) => setInstructorId(e.target.value)}>
           {instructors.map((m) => (
             <option key={m.user_id} value={m.user_id}>
@@ -497,20 +514,20 @@ function BlockModal({
         </select>
       </label>
       <label className="stack">
-        Label
+        {t("plan.block.label.name")}
         <input value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <label className="stack">
-        Start
+        {t("plan.block.label.start")}
         <input type="datetime-local" value={startLocal} onChange={(e) => setStartLocal(e.target.value)} />
       </label>
       <label className="stack">
-        End
+        {t("plan.block.label.end")}
         <input type="datetime-local" value={endLocal} onChange={(e) => setEndLocal(e.target.value)} />
       </label>
       <div className="row" style={{ gap: 8, marginTop: 12 }}>
         <button className="btn" onClick={onClose}>
-          Back
+          {t("plan.block.button.back")}
         </button>
         <button
           className="btn primary"
@@ -522,7 +539,7 @@ function BlockModal({
             );
           }}
         >
-          Block
+          {t("plan.block.button.save")}
         </button>
       </div>
     </Modal>

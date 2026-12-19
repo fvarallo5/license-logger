@@ -6,6 +6,7 @@ import { statusTone } from "../lib/format";
 import { invoiceStatusLabel } from "../lib/labels";
 import { useSchool } from "../session";
 import type { Invoice } from "../lib/types";
+import { t } from "../l10n";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader } from "../components/ui";
 
 export default function PayPage() {
@@ -71,54 +72,59 @@ export default function PayPage() {
 
   return (
     <>
-      <PageHeader title="Pay" desc="Invoices And Payments. Package Hours Draw When Lessons Are Marked Taught.">
+      <PageHeader title={t("pay.title.page")} desc={t("pay.subtitle.text")}>
         <div className="ph-btn-row">
           <Link className="btn" to="/packages">
-            Packages
+            {t("pay.button.packages")}
           </Link>
           <Link className="btn" to="/quickbooks">
-            QuickBooks
+            {t("pay.button.quickBooks")}
           </Link>
         </div>
       </PageHeader>
       {err && <ErrorBox error={err} onRetry={load} />}
-      <Card title="Open Invoices" count={open.length}>
+      <Card title={t("pay.title.open")} count={open.length}>
         {invoices === null ? (
           <Loading />
         ) : !invoices.length ? (
-          <Empty>No invoices yet. Assign a package to a student to start billing, or record a payment when you are ready.</Empty>
+          <Empty>
+            {t("pay.hint.empty")} {t("pay.hint.emptyNext")}
+          </Empty>
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table className="t">
               <thead>
                 <tr>
-                  <th>Doc</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th className="num">Total</th>
-                  <th className="num">Balance</th>
+                  <th>{t("pay.column.doc")}</th>
+                  <th>{t("pay.column.date")}</th>
+                  <th>{t("pay.column.status")}</th>
+                  <th className="num">{t("pay.column.total")}</th>
+                  <th className="num">{t("pay.column.balance")}</th>
                   <th />
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((i) => (
-                  <tr key={i.id}>
-                    <td>{i.doc_number || i.id.slice(0, 8)}</td>
-                    <td>{i.txn_date}</td>
-                    <td>
-                      <Badge tone={statusTone(i.status)}>{invoiceStatusLabel(i.status)}</Badge>
-                    </td>
-                    <td className="num">${Number(i.total).toFixed(2)}</td>
-                    <td className="num">${Number(i.balance).toFixed(2)}</td>
-                    <td>
-                      {i.balance > 0 && i.status !== "void" && (
-                        <button className="btn sm primary" onClick={() => openPay(i)}>
-                          Record Payment
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {invoices.map((i) => {
+                  const canRecord = i.balance > 0 && i.status !== "void";
+                  return (
+                    <tr key={i.id}>
+                      <td>{i.doc_number || i.id.slice(0, 8)}</td>
+                      <td>{i.txn_date}</td>
+                      <td>
+                        <Badge tone={statusTone(i.status)}>{invoiceStatusLabel(i.status)}</Badge>
+                      </td>
+                      <td className="num">${Number(i.total).toFixed(2)}</td>
+                      <td className="num">${Number(i.balance).toFixed(2)}</td>
+                      <td>
+                        {canRecord && (
+                          <button className="btn sm primary" onClick={() => openPay(i)}>
+                            {t("pay.button.record")}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -126,11 +132,11 @@ export default function PayPage() {
       </Card>
 
       {payFor && (
-        <Modal title="Record Payment" onClose={() => setPayFor(null)}>
+        <Modal title={t("pay.title.record")} onClose={() => setPayFor(null)}>
           <label>
-            Customer
+            {t("pay.label.customer")}
             <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} required>
-              <option value="">Select…</option>
+              <option value="">{t("pay.label.selectCustomer")}</option>
               {customers.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.display_name}
@@ -139,29 +145,29 @@ export default function PayPage() {
             </select>
           </label>
           <label>
-            Amount
+            {t("pay.label.amount")}
             <input type="number" min={0.01} step={0.01} value={amount} onChange={(e) => setAmount(e.target.value)} />
           </label>
           <label>
-            Method
+            {t("pay.label.method")}
             <select value={method} onChange={(e) => setMethod(e.target.value)}>
-              <option value="cash">Cash</option>
-              <option value="card">Card</option>
-              <option value="check">Check</option>
-              <option value="ach">ACH</option>
-              <option value="other">Other</option>
+              <option value="cash">{t("pay.label.cash")}</option>
+              <option value="card">{t("pay.label.card")}</option>
+              <option value="check">{t("pay.label.check")}</option>
+              <option value="ach">{t("pay.label.ach")}</option>
+              <option value="other">{t("pay.label.other")}</option>
             </select>
           </label>
           <label>
-            Reference
-            <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Check # / last4" />
+            {t("pay.label.reference")}
+            <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder={t("pay.label.referencePlaceholder")} />
           </label>
           <div className="row end">
             <button className="btn" onClick={() => setPayFor(null)}>
-              Cancel
+              {t("pay.button.cancel")}
             </button>
             <button className="btn primary" disabled={busy || !customerId || !(Number(amount) > 0)} onClick={() => void savePay()}>
-              Save payment
+              {t("pay.button.save")}
             </button>
           </div>
         </Modal>

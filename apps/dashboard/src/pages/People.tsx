@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
 import { inviteToSchool, invitesPage, membersPage, profileNames, revokeInvite } from "../lib/api";
 import { usePaged } from "../lib/usePaged";
@@ -8,6 +9,8 @@ import { fmtDate, roleLabel } from "../lib/format";
 import { label } from "../lib/labels";
 import { schoolTimeZone } from "../lib/time";
 import type { Role } from "../lib/types";
+import { t } from "../l10n";
+import { InfoTip } from "../components/kit/InfoTip";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager } from "../components/ui";
 
 export default function People() {
@@ -30,36 +33,37 @@ export default function People() {
 
   return (
     <>
-      <PageHeader title="People" desc="Instructors And Staff At Your School.">
+      <PageHeader title={t("people.title.page")} desc={t("people.hint.subtitle")}>
         <div className="seg">
           {(["", "instructor", "front_desk", "admin"] as const).map((r) => (
             <button key={r} className={filter === r ? "on" : ""} onClick={() => setFilter(r)}>
-              {r ? roleLabel[r] : "All"}
+              {r ? roleLabel[r] : t("people.button.all")}
             </button>
           ))}
         </div>
         {p.manageSchool && (
-          <button className="btn primary" onClick={() => setInviting(true)}>
-            + Invite
+          <button className="btn primary with-icon" onClick={() => setInviting(true)}>
+            <Plus size={16} strokeWidth={2} aria-hidden />
+            {t("people.button.invite")}
           </button>
         )}
       </PageHeader>
       <div className="grid2">
-        <Card title="Staff">
+        <Card title={t("people.title.staff")}>
           {pg.error ? (
             <ErrorBox error={pg.error} onRetry={pg.reload} />
           ) : pg.loading ? (
             <Loading />
           ) : !pg.rows.length ? (
-            <Empty>No one here yet.</Empty>
+            <Empty>{t("people.hint.empty")}</Empty>
           ) : (
             <table className="t">
               <thead>
                 <tr>
-                  <th>Name</th>
-                  <th>Role</th>
-                  <th>Instructor license</th>
-                  <th>Rate</th>
+                  <th>{t("people.column.name")}</th>
+                  <th>{t("people.column.role")}</th>
+                  <th>{t("people.column.license")}</th>
+                  <th>{t("people.column.rate")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -85,7 +89,7 @@ export default function People() {
                           {fmtDate(m.license_expires, zone)}{" "}
                           {soon(m.license_expires) && (
                             <Badge tone={new Date(m.license_expires) < new Date() ? "bad" : "warn"}>
-                              {new Date(m.license_expires) < new Date() ? "expired" : "expiring"}
+                              {new Date(m.license_expires) < new Date() ? t("people.label.expired") : t("people.label.expiring")}
                             </Badge>
                           )}
                         </>
@@ -93,7 +97,9 @@ export default function People() {
                         "—"
                       )}
                     </td>
-                    <td className="num">{m.hourly_rate != null ? `$${Number(m.hourly_rate).toFixed(2)}/h` : "—"}</td>
+                    <td className="num">
+                      {m.hourly_rate != null ? t("people.rate.hourly", { amount: Number(m.hourly_rate).toFixed(2) }) : "—"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -122,14 +128,14 @@ function Invites({ schoolId }: { schoolId: string }) {
   const pg = usePaged((c: number | null) => invitesPage(supabase, schoolId, c ?? 0), schoolId);
   const [err, setErr] = useState<string | null>(null);
   return (
-    <Card title="Pending Invites">
+    <Card title={t("people.title.invites")}>
       {err && <ErrorBox error={err} />}
       {pg.error ? (
         <ErrorBox error={pg.error} onRetry={pg.reload} />
       ) : pg.loading ? (
         <Loading />
       ) : !pg.rows.length ? (
-        <Empty>No pending invites.</Empty>
+        <Empty>{t("people.hint.noInvites")}</Empty>
       ) : (
         <table className="t">
           <tbody>
@@ -138,7 +144,9 @@ function Invites({ schoolId }: { schoolId: string }) {
                 <td>
                   {i.email}
                   <div className="muted">
-                    {label("role", i.role)} · expires {fmtDate(i.expires_at, zone)}
+                    {label("role", i.role)}
+                    {" · "}
+                    {t("people.hint.expires", { date: fmtDate(i.expires_at, zone) })}
                   </div>
                 </td>
                 <td>
@@ -150,7 +158,7 @@ function Invites({ schoolId }: { schoolId: string }) {
                         .catch((e: Error) => setErr(e.message));
                     }}
                   >
-                    Revoke
+                    {t("people.button.revoke")}
                   </button>
                 </td>
               </tr>
@@ -159,9 +167,7 @@ function Invites({ schoolId }: { schoolId: string }) {
         </table>
       )}
       <Pager {...pg} />
-      <p className="muted" style={{ fontSize: 12 }}>
-        Invitees sign up with the same email; they join automatically on first sign-in.
-      </p>
+      <InfoTip>{t("people.hint.invitees")}</InfoTip>
     </Card>
   );
 }
@@ -185,30 +191,30 @@ function InviteModal({ schoolId, onClose, onDone }: { schoolId: string; onClose:
     }
   }
   return (
-    <Modal title="Invite Staff" onClose={onClose}>
+    <Modal title={t("people.title.invite")} onClose={onClose}>
       <form onSubmit={submit}>
         {err && <ErrorBox error={err} />}
         <div className="field">
-          <label htmlFor="ie">Email</label>
+          <label htmlFor="ie">{t("people.label.email")}</label>
           <input id="ie" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor="ir">Role</label>
+          <label htmlFor="ir">{t("people.label.role")}</label>
           <select id="ir" value={role} onChange={(e) => setRole(e.target.value as Exclude<Role, "owner">)}>
-            <option value="instructor">Instructor</option>
-            <option value="front_desk">Front desk</option>
-            <option value="admin">Admin</option>
+            <option value="instructor">{roleLabel.instructor}</option>
+            <option value="front_desk">{roleLabel.front_desk}</option>
+            <option value="admin">{roleLabel.admin}</option>
           </select>
         </div>
-        <p className="muted" style={{ fontSize: 12 }}>
-          Invite emails aren’t sent automatically yet. Ask them to sign up on this site with this email.
-        </p>
+        <InfoTip>
+          {t("people.hint.inviteNotSent")} {t("people.hint.inviteAsk")}
+        </InfoTip>
         <div className="row">
           <button className="btn primary" disabled={busy}>
-            Create invite
+            {t("people.button.createInvite")}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t("people.button.cancel")}
           </button>
         </div>
       </form>

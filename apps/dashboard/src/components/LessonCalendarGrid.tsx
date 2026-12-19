@@ -4,9 +4,10 @@ import dayGridPlugin from "@fullcalendar/daygrid";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { EventClickArg, EventContentArg } from "@fullcalendar/core";
+import { t } from "../l10n/t";
 import type { Lesson } from "../lib/types";
 import { statusColor } from "../lib/lessonPins";
-import { lessonKindLabel } from "../lib/labels";
+import { label, lessonKindLabel } from "../lib/labels";
 import { formatTime, schoolTimeZone } from "../lib/time";
 import { useSchool } from "../session";
 import type { CalView } from "./LessonCalendar";
@@ -24,9 +25,9 @@ function viewToFc(view: CalView): string {
 }
 
 function studentLabel(l: Lesson, names: Record<string, string>): string {
-  if (l.kind === "blocked") return l.name || "Blocked";
+  if (l.kind === "blocked") return l.name || t("cal.label.blocked");
   if (l.student_id && names[l.student_id]) return names[l.student_id];
-  return l.topic || l.name || (l.kind ? lessonKindLabel(l.kind) : "Lesson");
+  return l.topic || l.name || (l.kind ? lessonKindLabel(l.kind) : t("cal.label.lesson"));
 }
 
 export default function LessonCalendarGrid({
@@ -55,7 +56,7 @@ export default function LessonCalendarGrid({
         const color = statusColor(l.status);
         const hue = instructorHue(l.instructor_id || "x");
         const student = studentLabel(l, names);
-        const instructor = names[l.instructor_id] || "Instructor";
+        const instructor = names[l.instructor_id] || t("label.role.instructor");
         const title = view === "month" ? `${formatTime(l.start_at, zone)} ${student}` : student;
         return {
           id: l.id,
@@ -107,6 +108,7 @@ export default function LessonCalendarGrid({
     };
     const isWeek = arg.view.type === "timeGridWeek";
     const isMonth = arg.view.type === "dayGridMonth";
+    const kindText = label("lessonKind", kind || "btw");
     if (isMonth) {
       return (
         <div className="ll-fc-chip">
@@ -121,11 +123,11 @@ export default function LessonCalendarGrid({
         <div className="ll-fc-block-title">{student || arg.event.title}</div>
         {isWeek ? (
           <div className="ll-fc-block-sub">
-            {kind || "btw"} · {instructor || ""}
+            {kindText} · {instructor || ""}
           </div>
         ) : (
           <div className="ll-fc-block-sub">
-            {kind || "btw"} · {instructor || ""}
+            {kindText} · {instructor || ""}
           </div>
         )}
       </div>

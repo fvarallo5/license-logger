@@ -7,6 +7,7 @@ import { statusTone } from "../lib/format";
 import { lessonKindLabel, lessonStatusLabel, meetLabel } from "../lib/labels";
 import { formatDate, formatTime, schoolTimeZone } from "../lib/time";
 import { Badge, Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
+import { t } from "../l10n";
 
 function weekStart(d: Date) {
   const x = new Date(d);
@@ -57,43 +58,43 @@ export default function SchedulePage() {
   async function mark(l: Lesson, s: "taught" | "no_show" | "cancelled") {
     try {
       await markLesson(supabase, l.id, s);
-      setTick((t) => t + 1);
+      setTick((n) => n + 1);
     } catch (e) {
       setErr((e as Error).message);
     }
   }
   return (
     <>
-      <PageHeader title="Schedule" desc={mine ? "Your Lessons This Week." : "Lessons Across Your School, One Week At A Time."}>
+      <PageHeader title={t("schedule.page.title.main")} desc={mine ? t("schedule.page.hint.mine") : t("schedule.page.hint.school")}>
         <div className="board-date-nav">
-          <button className="btn" aria-label="Previous week" onClick={() => move(-1)}>
+          <button className="btn" aria-label={t("schedule.range.label.previous")} onClick={() => move(-1)}>
             ←
           </button>
           <span className="pill light board-date" aria-live="polite">
             {formatDate(start, zone, { month: "short", day: "numeric" })} –{" "}
             {formatDate(new Date(end.getTime() - 1), zone, { month: "short", day: "numeric" })}
           </span>
-          <button className="btn" aria-label="Next week" onClick={() => move(1)}>
+          <button className="btn" aria-label={t("schedule.range.label.next")} onClick={() => move(1)}>
             →
           </button>
           <button className="btn" onClick={() => setStart(weekStart(new Date()))}>
-            This week
+            {t("schedule.range.button.week")}
           </button>
         </div>
       </PageHeader>
-      {err && <ErrorBox error={err} onRetry={() => setTick((x) => x + 1)} />}
+      {err && <ErrorBox error={err} onRetry={() => setTick((n) => n + 1)} />}
       {!rows && !err ? (
         <Loading />
       ) : rows && !rows.length ? (
         <Card>
-          <Empty>No lessons this week. Booking from the dashboard is coming in v2; the app’s booking flow still works.</Empty>
+          <Empty>{t("schedule.empty.hint.none")}</Empty>
         </Card>
       ) : (
         byDay.map(([day, ls]) => (
           <Card
             key={day}
             title={formatDate(new Date(day), zone, { weekday: "long", month: "short", day: "numeric" })}
-            count={`${ls.length} lesson${ls.length > 1 ? "s" : ""}`}
+            count={ls.length === 1 ? t("schedule.day.hint.one") : t("schedule.day.hint.many", { count: ls.length })}
           >
             <table className="t fixed">
               <colgroup>
@@ -112,21 +113,21 @@ export default function SchedulePage() {
                     </td>
                     <td>{l.topic || l.name || lessonKindLabel(l.kind)}</td>
                     <td className="muted">{meetLabel(l.meet)}</td>
-                    <td>{names[l.instructor_id] ?? "Instructor"}</td>
+                    <td>{names[l.instructor_id] ?? t("schedule.row.label.instructor")}</td>
                     <td>
                       <Badge tone={statusTone(l.status)}>{lessonStatusLabel(l.status)}</Badge>
                     </td>
                     <td>
-                      {l.status === "booked" && (
+                      {l.status === "booked" ? (
                         <span className="row nowrap">
                           <button className="btn sm" onClick={() => void mark(l, "taught")}>
-                            Done
+                            {t("schedule.row.button.done")}
                           </button>
                           <button className="btn sm" onClick={() => void mark(l, "no_show")}>
-                            No-show
+                            {t("schedule.row.button.noShow")}
                           </button>
                         </span>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 ))}

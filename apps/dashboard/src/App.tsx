@@ -1,4 +1,5 @@
 import { Suspense, lazy } from "react";
+import { t } from "./l10n/t";
 import { configError } from "./lib/supabase";
 import { useSession } from "./session";
 import { ErrorBox, Loading } from "./components/ui";
@@ -22,15 +23,15 @@ export default function App() {
         <ErrorBox error={configError} />
       </main>
     );
-  if (!s.ready) return <Loading label="Starting…" />;
+  if (!s.ready) return <Loading label={t("app.message.starting")} />;
   return (
-    <Suspense fallback={<Loading label="Loading…" />}>
+    <Suspense fallback={<Loading label={t("shell.loading")} />}>
       {s.recovery ? (
         <NewPasswordPage />
       ) : !s.session ? (
         <AuthPage />
       ) : s.loadingSchools && !s.memberships.length ? (
-        <Loading label="Loading your school…" />
+        <Loading label={t("app.message.loadingSchool")} />
       ) : s.schoolError ? (
         <main id="main">
           <ErrorBox error={s.schoolError} onRetry={() => void s.refreshSchools()} />
