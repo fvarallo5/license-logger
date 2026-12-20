@@ -31,6 +31,7 @@ export const demo = {
         cancel_window_hours: 24,
         who_starts: "instructor",
         package_draw: "on_complete",
+        notify_settings: { signoff_reminders: true, daily_digest: false },
         created_at: day(-60),
       },
     ],

@@ -41,6 +41,7 @@ describe("RPC wiring uses exact live names and argument keys", () => {
       cancel_window_hours: 24,
       who_starts: "instructor",
       package_draw: "",
+      notify_settings: { signoff_reminders: true, daily_digest: false },
     });
     expect(rpc).toHaveBeenCalledWith("update_school", {
       p_school_id: "x",

@@ -99,6 +99,17 @@ export const signMethodLabels = {
   instructor: t("label.signMethod.instructor"),
 } as const;
 
+/** US zones first, in the order the Settings select shows them. */
+export const timeZoneLabels = {
+  "America/New_York": t("settings.zone.eastern"),
+  "America/Chicago": t("settings.zone.central"),
+  "America/Denver": t("settings.zone.mountain"),
+  "America/Phoenix": t("settings.zone.arizona"),
+  "America/Los_Angeles": t("settings.zone.pacific"),
+  "America/Anchorage": t("settings.zone.alaska"),
+  "Pacific/Honolulu": t("settings.zone.hawaii"),
+} as const;
+
 export const whoStartsLabels = {
   instructor: t("label.whoStarts.instructor"),
   student: t("label.whoStarts.student"),
@@ -192,6 +203,7 @@ export const LABEL_GROUPS = {
   role: roleLabels,
   signMethod: signMethodLabels,
   whoStarts: whoStartsLabels,
+  timeZone: timeZoneLabels,
   packageStatus: packageStatusLabels,
   familyLinkStatus: familyLinkStatusLabels,
   exportStatus: exportStatusLabels,

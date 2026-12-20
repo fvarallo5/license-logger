@@ -14,6 +14,7 @@ import type {
   SlotTemplate,
   Member,
   Membership,
+  NotifySettings,
   QboStatus,
   Role,
   RuleProgress,
@@ -53,7 +54,7 @@ export async function myMemberships(sb: AppSupabase, userId: string): Promise<Me
   const r = await sb
     .from("school_members")
     .select(
-      "school_id, user_id, role, access, schools(id, name, city, phone, timezone, default_lesson_minutes, cancel_window_hours, who_starts, package_draw)",
+      "school_id, user_id, role, access, schools(id, name, city, phone, timezone, default_lesson_minutes, cancel_window_hours, who_starts, package_draw, notify_settings)",
     )
     .eq("user_id", userId)
     .order("created_at");
@@ -515,6 +516,16 @@ export async function qboConnect(sb: AppSupabase, schoolId: string): Promise<{ u
     return { notDeployed: true, message: t("api.error.qboOff") };
   }
   throw error;
+}
+
+/** Revokes the QuickBooks link through the qbo-connect edge function. */
+export async function qboDisconnect(sb: AppSupabase, schoolId: string): Promise<void> {
+  const { error } = await sb.functions.invoke("qbo-connect", { body: { school_id: schoolId, action: "disconnect" } });
+  if (error) throw error;
+}
+
+export async function updateNotifySettings(sb: AppSupabase, schoolId: string, settings: Partial<NotifySettings>): Promise<void> {
+  check(await sb.rpc("update_notify_settings", { p_school_id: schoolId, p_settings: settings }));
 }
 
 export async function qboSyncNow(sb: AppSupabase, schoolId: string): Promise<void> {

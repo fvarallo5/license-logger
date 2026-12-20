@@ -401,3 +401,73 @@
   list-style: none;
   padding-left: 0;
 }
+
+.settings-layout {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 6px;
+}
+
+.settings-menu a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.settings-menu a:hover,
+.settings-menu a[aria-current="page"] {
+  background: var(--brand-soft);
+}
+
+.settings-menu a[aria-current="page"] {
+  color: var(--brand-ink);
+  font-weight: 600;
+}
+
+.settings-menu a.is-danger {
+  color: var(--bad);
+}
+
+.settings-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-toggle-row:last-child {
+  border-bottom: 0;
+}
+
+.settings-toggle-row .grow {
+  flex: 1;
+}
+
+@media (max-width: 720px) {
+  .settings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-menu {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .settings-menu a {
+    white-space: nowrap;
+  }
+}
