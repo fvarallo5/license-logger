@@ -502,3 +502,70 @@ Deno.test("PDF and CSV include Miles and Skills columns and a miles total", asyn
   assertStringIncludes(state, "Lane changes");
   assertStringIncludes(state, "Miles total 12.5");
 });
+
+Deno.test("state log mileage sheet pages every signed practice drive and totals only those", async () => {
+  const ymd = (day: number) => new Date(Date.UTC(2025, 0, day)).toISOString().slice(0, 10);
+  const counted = Array.from({ length: 117 }, (_, i) => {
+    const local_date = ymd(i + 1);
+    return drive({
+      id: `counted-${i}`,
+      kind: "practice",
+      status: "signed",
+      local_date,
+      started_at: `${local_date}T15:00:00Z`,
+      distance_miles: i + 1,
+      skills: ["Lane changes"],
+    });
+  });
+  const excluded = [
+    drive({
+      id: "voided",
+      status: "voided",
+      local_date: "1999-12-31",
+      started_at: "1999-12-31T12:00:00Z",
+      distance_miles: 500,
+      skills: ["Hidden void"],
+    }),
+    drive({
+      id: "pending",
+      status: "pending",
+      local_date: "1998-11-30",
+      started_at: "1998-11-30T12:00:00Z",
+      distance_miles: 600,
+      skills: ["Hidden pending"],
+    }),
+    drive({
+      id: "lesson",
+      kind: "lesson",
+      status: "signed",
+      local_date: "1997-10-29",
+      started_at: "1997-10-29T12:00:00Z",
+      distance_miles: 700,
+      skills: ["Hidden lesson"],
+    }),
+  ];
+  const state = await pdfText(
+    renderStateLog({
+      student: {
+        first_name: "Maya",
+        last_name: "Lopez",
+        state_code: "TX",
+        permit_on: null,
+        school_name: "Green Light",
+        school_phone: "",
+      },
+      summary: { ...baseSummary, state_code: "TX" },
+      drives: [...excluded, ...counted],
+      signoffs: [],
+      generatedAt: "now",
+      exportId: "state-miles-pages",
+    }).then((r) => r.bytes),
+  );
+  for (const d of counted) assertStringIncludes(state, d.local_date);
+  assertEquals(state.includes("1999-12-31"), false);
+  assertEquals(state.includes("1998-11-30"), false);
+  assertEquals(state.includes("1997-10-29"), false);
+  const miles = counted.reduce((sum, d) => sum + d.distance_miles, 0);
+  assertStringIncludes(state, `Miles total ${miles.toFixed(1)}`);
+  assertEquals(state.includes("Miles total 8703.0"), false);
+});

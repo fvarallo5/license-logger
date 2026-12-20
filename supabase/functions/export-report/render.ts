@@ -810,31 +810,46 @@ export async function renderStateLog(
 }
 
 /**
- * Extra page on the state log. Official form columns stay as the state printed
- * them. Miles and skills are attached here, with a miles total.
+ * Extra pages on the state log. Official form columns stay as the state printed
+ * them. Miles and skills for the same signed practice drives are attached here,
+ * with a miles total of those rows. A full page starts another with the header.
  */
 async function appendMileageSheet(bytes: Uint8Array, drives: Drive[]): Promise<Uint8Array> {
   const doc = await PDFDocument.load(bytes);
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const page = doc.addPage([612, 792]);
-  const rows = [...drives].sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const rows = drives
+    .filter((d) => d.kind === "practice" && d.status === "signed")
+    .sort((a, b) => a.started_at.localeCompare(b.started_at));
+  let page = doc.addPage([612, 792]);
   let y = 750;
   const draw = (s: string, x: number, size: number, f = font) => {
     page.drawText(safe(s).slice(0, 80), { x, y, size, font: f, color: NAVY });
   };
+  const drawHead = () => {
+    draw("Date", 40, 8, bold);
+    draw("Miles", 130, 8, bold);
+    draw("Skills", 190, 8, bold);
+    y -= 14;
+  };
   draw("Miles and skills", 40, 14, bold);
   y -= 22;
-  draw("Date", 40, 8, bold);
-  draw("Miles", 130, 8, bold);
-  draw("Skills", 190, 8, bold);
-  y -= 14;
+  drawHead();
   for (const d of rows) {
-    if (y < 60) break;
+    if (y < 60) {
+      page = doc.addPage([612, 792]);
+      y = 750;
+      drawHead();
+    }
     draw(d.local_date, 40, 8);
     draw(miles1(d.distance_miles), 130, 8);
     draw(d.skills.join(", "), 190, 8);
     y -= 12;
+  }
+  if (y < 60) {
+    page = doc.addPage([612, 792]);
+    y = 750;
+    drawHead();
   }
   y -= 8;
   const total = rows.reduce((sum, d) => sum + Number(d.distance_miles || 0), 0);
