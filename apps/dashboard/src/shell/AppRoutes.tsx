@@ -13,7 +13,7 @@ const Attention = lazy(() => import("../pages/Attention"));
 const Schedule = lazy(() => import("../pages/Schedule"));
 const Students = lazy(() => import("../pages/Students"));
 const StudentDetail = lazy(() => import("../pages/StudentDetail"));
-const Drives = lazy(() => import("../pages/Drives"));
+const SignOffs = lazy(() => import("../pages/SignOffs"));
 const People = lazy(() => import("../pages/People"));
 const Settings = lazy(() => import("../pages/Settings"));
 const QuickBooks = lazy(() => import("../pages/QuickBooks"));
@@ -52,7 +52,7 @@ function pageElement(id: string): ReactNode {
     case "student-detail":
       return <StudentDetail />;
     case "sign-offs":
-      return <Drives />;
+      return <SignOffs />;
     case "money-invoices":
       return <Pay />;
     case "money-packages":

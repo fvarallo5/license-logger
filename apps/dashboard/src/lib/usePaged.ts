@@ -42,7 +42,7 @@ export function usePaged<T, C>(fetchPage: (cursor: C | null) => Promise<Page<T, 
     return () => {
       live = false;
     };
-  }, [cursor, tick]);
+  }, [cursor, tick, resetKey]);
 
   return {
     rows,
