@@ -2,13 +2,15 @@
 // The desk must already be running against `supabase start` (not demo mode).
 // Usage: BASE_URL=http://127.0.0.1:5196 DB_CONTAINER=supabase_db_license-logger-f08 node e2e/signoffs.local.mjs
 import { execFileSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 const origin = process.env.BASE_URL || "http://127.0.0.1:5196";
 const password = process.env.LL_PASSWORD || "LocalOnly-Password1";
 const chrome = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const db = process.env.DB_CONTAINER || "supabase_db_license-logger";
+// Default: the container for this worktree's project_id in supabase/config.toml.
+const projectId = readFileSync(new URL("../../../supabase/config.toml", import.meta.url), "utf8").match(/^project_id = "(.+)"/m)?.[1];
+const db = process.env.DB_CONTAINER || `supabase_db_${projectId}`;
 const shots = process.env.SHOTS || "screenshots/f08";
 
 function log(step) {
@@ -88,6 +90,14 @@ async function main() {
   await page.getByRole("button", { name: "Sign", exact: true }).first().waitFor();
   await page.screenshot({ path: `${shots}/signoffs-desktop.png`, fullPage: true });
 
+  const statusCounts = () =>
+    Object.fromEntries(
+      sql("select status, count(*) from public.drives group by 1")
+        .split("\n")
+        .filter(Boolean)
+        .map((l) => l.split("|")),
+    );
+  const start = statusCounts();
   const before = await page.getByRole("button", { name: "Sign", exact: true }).count();
   await page.getByRole("button", { name: "Sign", exact: true }).first().click();
   await page.getByText("Lesson signed.").waitFor();
@@ -114,9 +124,12 @@ async function main() {
   await page.getByText(/Drive voided/).waitFor();
   log("void removes the drive");
 
-  const counts = sql(`select status, count(*) from public.drives where id::text like '7f000000-%' group by 1 order by 1`);
-  if (!/rejected\|1/.test(counts) || !/voided\|1/.test(counts) || !/signed\|1/.test(counts))
-    throw new Error(`unexpected statuses:\n${counts}`);
+  // The queue also holds seed drives, so compare totals across all drives.
+  const after = statusCounts();
+  for (const s of ["signed", "rejected", "voided"]) {
+    if (Number(after[s] || 0) - Number(start[s] || 0) !== 1)
+      throw new Error(`expected one new ${s} drive: ${JSON.stringify({ start, after })}`);
+  }
   log("database shows one signed, one rejected, one voided");
 
   // Bulk sign what is left of the seeded lessons.
@@ -125,7 +138,7 @@ async function main() {
   await page.screenshot({ path: `${shots}/signoffs-bulk.png`, fullPage: true });
   await page.getByRole("button", { name: /^Sign selected/ }).click();
   await page.getByText(/^Signed \d+ of \d+ lessons\.$/).waitFor();
-  const left = sql(`select count(*) from public.drives where kind = 'lesson' and status = 'pending'`);
+  const left = sql(`select count(*) from public.drives where id::text like '7f000000-%' and status = 'pending'`);
   if (left !== "0") throw new Error(`${left} lesson drives still pending after bulk sign (${selected})`);
   log(`bulk sign cleared the queue (${selected})`);
   await page.screenshot({ path: `${shots}/signoffs-done.png`, fullPage: true });
