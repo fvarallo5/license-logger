@@ -104,6 +104,29 @@ describe("export-report", () => {
   });
 });
 
+describe("geocode", () => {
+  const sbWith = (res: unknown) => ({ functions: { invoke: vi.fn().mockResolvedValue(res) } }) as unknown as SupabaseClient;
+  it("calls the geocode function and returns lat, lng, and label", async () => {
+    const invoke = vi.fn().mockResolvedValue({
+      data: {
+        results: [
+          { lat: 38.84, lng: -76.93, label: "4600 SILVER HILL RD" },
+          { lat: "nope", lng: 1, label: "x" },
+        ],
+      },
+      error: null,
+    });
+    const hits = await api.geocodeAddress({ functions: { invoke } } as unknown as SupabaseClient, "4600 Silver Hill Rd");
+    expect(invoke).toHaveBeenCalledWith("geocode", { body: { address: "4600 Silver Hill Rd" } });
+    expect(hits).toEqual([{ lat: 38.84, lng: -76.93, label: "4600 SILVER HILL RD" }]);
+  });
+  it("turns a rate limit into plain language", async () => {
+    await expect(api.geocodeAddress(sbWith({ data: null, error: { context: { status: 429 } } }), "1 Main St")).rejects.toThrow(
+      "Address search is busy. Wait a moment and try again.",
+    );
+  });
+});
+
 describe("role-aware permissions", () => {
   const m = (role: string, access = {}) => ({ role, access }) as unknown as Membership;
   it("instructors cannot manage the school or students", () => {

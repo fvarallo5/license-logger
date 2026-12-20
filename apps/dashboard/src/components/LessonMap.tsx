@@ -54,7 +54,7 @@ export function LessonMap({
     if (!host.current || mapRef.current) return;
     const map = L.map(host.current, { scrollWheelZoom: false }).setView([39.8283, -98.5795], 4);
     const tiles = mapTileLayer();
-    L.tileLayer(tiles.url, { attribution: tiles.attribution, maxZoom: 19 }).addTo(map);
+    L.tileLayer(tiles.url, { attribution: tiles.attribution, subdomains: "abcd", maxZoom: 20 }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
