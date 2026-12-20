@@ -48,9 +48,13 @@ Deno.test("CSV has header, local times and day credit", () => {
     snapshot_sha256: "ab",
   }], [{ local_date: "2026-10-17", raw_minutes: 60, credited_minutes: 60, night_credited_minutes: 60, capped: false }]);
   const lines = csv.trim().split("\r\n");
-  assertEquals(lines.length, 2);
+  assertEquals(lines.length, 3);
   assertStringIncludes(lines[0], "drive_id,date,start,end");
+  assertStringIncludes(lines[0], "Miles");
+  assertStringIncludes(lines[0], "Skills");
   assertStringIncludes(lines[1], "7:10 PM"); // 00:10 UTC = 7:10 PM in Chicago (CDT)
+  assertStringIncludes(lines[2], "Total");
+  assertStringIncludes(lines[2], "25.2");
   assertStringIncludes(lines[1], ",60,AL".slice(0, 3));
   assertStringIncludes(lines[1], '"Short run, ""290"""');
 });
@@ -166,7 +170,7 @@ Deno.test("independent student (no school) hours PDF renders", async () => {
 });
 
 // ---- State-matched layout (state rules v2) ----
-import { amt, paperworkLines, type Progress, type Resources } from "./render.ts";
+import { amt, paperworkLines, type Progress, renderStateLog, type Resources } from "./render.ts";
 
 /** Pull the visible text out of a pdf-lib PDF: inflate each content stream, then decode <hex> Tj strings. */
 async function pdfText(pdfP: Uint8Array | Promise<Uint8Array>): Promise<string> {
@@ -438,4 +442,63 @@ Deno.test("PA weather column, NV minutes, stages and unconfirmed banner", async 
   );
   assertStringIncludes(ia, "Stage: Before the full license (from 2026-03-11, estimated)");
   assertStringIncludes(ia, "UNCONFIRMED");
+});
+
+Deno.test("PDF and CSV include Miles and Skills columns and a miles total", async () => {
+  const csv = renderCsv(
+    [
+      drive({ distance_miles: 1.2, skills: ["Parallel parking"] }),
+      drive({ id: "d2", distance_miles: 0.2, skills: ["Backing up"], started_at: "2026-10-18T02:00:00Z" }),
+    ],
+    [],
+    [],
+  );
+  const header = csv.trim().split("\r\n")[0];
+  assertStringIncludes(header, "Miles");
+  assertStringIncludes(header, "Skills");
+  assertStringIncludes(csv, "Parallel parking");
+  assertStringIncludes(csv, "Backing up");
+  assertStringIncludes(csv, "Total");
+  assertStringIncludes(csv, "1.4");
+
+  const hours = await pdfText(renderHoursPdf({
+    student: {
+      first_name: "Maya",
+      last_name: "Lopez",
+      state_code: "TX",
+      permit_on: null,
+      school_name: "Green Light",
+      school_phone: "",
+    },
+    summary: baseSummary,
+    days: [],
+    drives: [drive({ skills: ["Parallel parking"], distance_miles: 1 })],
+    signoffs: [],
+    generatedAt: "now",
+    exportId: "miles",
+  }));
+  assertStringIncludes(hours, "Miles");
+  assertStringIncludes(hours, "Skills");
+  assertStringIncludes(hours, "Parallel parking");
+  assertStringIncludes(hours, "Miles total 1.0");
+
+  const state = await pdfText(renderStateLog({
+    student: {
+      first_name: "Maya",
+      last_name: "Lopez",
+      state_code: "TX",
+      permit_on: null,
+      school_name: "Green Light",
+      school_phone: "",
+    },
+    summary: { ...baseSummary, state_code: "TX" },
+    drives: [drive({ skills: ["Lane changes"], distance_miles: 12.5 })],
+    signoffs: [],
+    generatedAt: "now",
+    exportId: "state-miles",
+  }).then((r) => r.bytes));
+  assertStringIncludes(state, "Miles");
+  assertStringIncludes(state, "Skills");
+  assertStringIncludes(state, "Lane changes");
+  assertStringIncludes(state, "Miles total 12.5");
 });

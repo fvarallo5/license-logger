@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../models/lesson.dart';
-import '../services/hour_credit.dart';
 import '../state/app_state.dart';
 
 Future<void> showLogLessonSheet(BuildContext context) {
@@ -54,16 +53,8 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
     var end = _combine(_end);
     if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
     final elapsed = end.difference(start);
-    final need = HourCredit.minMilesFor(elapsed);
-    final miles = double.tryParse(_miles.text.trim()) ?? 0;
-    final counted = HourCredit.hours(
-      durationSeconds: elapsed.inSeconds,
-      miles: miles,
-    );
-    if (!HourCredit.canLog(durationSeconds: elapsed.inSeconds, miles: miles)) {
-      return '${HourCredit.tooShortMessage} · need ${formatMiles(need)} for this clock (15 mi per hour).';
-    }
-    return '${formatMiles(need)} covers this clock. Counts as ${formatHours(counted)}.';
+    final counted = elapsed.inSeconds / 3600;
+    return 'Counts as ${formatHours(counted)}. Miles are recorded and do not change the hours.';
   }
 
   @override
@@ -142,13 +133,6 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
                 var end = _combine(_end);
                 if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
                 final miles = double.tryParse(_miles.text.trim()) ?? 0;
-                if (!HourCredit.canLog(
-                  durationSeconds: end.difference(start).inSeconds,
-                  miles: miles,
-                )) {
-                  setState(() {});
-                  return;
-                }
                 final ok = await context.read<AppState>().logManual(
                       start: start,
                       end: end,

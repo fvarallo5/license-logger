@@ -2,15 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:license_logger/models/lesson.dart';
 
 void main() {
-  test('hours from seconds need miles at 15 mph', () {
+  test('hours are the clock even when the car did not move', () {
     final sitting = Lesson(
       id: '1',
       start: DateTime(2026, 1, 1),
       durationSeconds: 5400,
       nightSeconds: 1800,
     );
-    expect(sitting.hours, 0);
-    expect(sitting.nightHours, 0);
+    expect(sitting.hours, 1.5);
+    expect(sitting.nightHours, 0.5);
+    expect(sitting.dayHours, 1.0);
 
     final driven = Lesson(
       id: '2',

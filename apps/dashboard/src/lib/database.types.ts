@@ -468,6 +468,45 @@ export type Database = {
           },
         ];
       };
+      drive_skills: {
+        Row: {
+          added_by: string | null;
+          created_at: string;
+          drive_id: string;
+          skill_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          added_by?: string | null;
+          created_at?: string;
+          drive_id: string;
+          skill_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          added_by?: string | null;
+          created_at?: string;
+          drive_id?: string;
+          skill_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drive_skills_drive_id_fkey";
+            columns: ["drive_id"];
+            isOneToOne: false;
+            referencedRelation: "drives";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "drive_skills_skill_id_fkey";
+            columns: ["skill_id"];
+            isOneToOne: false;
+            referencedRelation: "skill_catalog";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       drives: {
         Row: {
           app_version: string;
@@ -1698,6 +1737,8 @@ export type Database = {
           default_lesson_minutes: number;
           id: string;
           name: string;
+          night_end: string;
+          night_start: string;
           notify_settings: Json;
           package_draw: string;
           phone: string;
@@ -1712,6 +1753,8 @@ export type Database = {
           default_lesson_minutes?: number;
           id?: string;
           name: string;
+          night_end?: string;
+          night_start?: string;
           notify_settings?: Json;
           package_draw?: string;
           phone?: string;
@@ -1726,6 +1769,8 @@ export type Database = {
           default_lesson_minutes?: number;
           id?: string;
           name?: string;
+          night_end?: string;
+          night_start?: string;
           notify_settings?: Json;
           package_draw?: string;
           phone?: string;
@@ -1733,6 +1778,80 @@ export type Database = {
           who_starts?: string;
         };
         Relationships: [];
+      };
+      skill_catalog: {
+        Row: {
+          active: boolean;
+          created_at: string;
+          id: string;
+          label: string;
+          school_id: string | null;
+          sort: number;
+          updated_at: string;
+        };
+        Insert: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          label: string;
+          school_id?: string | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Update: {
+          active?: boolean;
+          created_at?: string;
+          id?: string;
+          label?: string;
+          school_id?: string | null;
+          sort?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "skill_catalog_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      skill_hides: {
+        Row: {
+          created_at: string;
+          school_id: string;
+          skill_id: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          school_id: string;
+          skill_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          school_id?: string;
+          skill_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "skill_hides_school_id_fkey";
+            columns: ["school_id"];
+            isOneToOne: false;
+            referencedRelation: "schools";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "skill_hides_skill_id_fkey";
+            columns: ["skill_id"];
+            isOneToOne: false;
+            referencedRelation: "skill_catalog";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       slot_templates: {
         Row: {
@@ -2585,6 +2704,7 @@ export type Database = {
           duration_minutes: number;
           first_name: string;
           night_minutes: number;
+          skill_labels: string[];
           started_at: string;
           student_id: string;
           supervisor_name: string;
@@ -2624,6 +2744,7 @@ export type Database = {
           locked_at: string;
           night_minutes: number;
           notes: string;
+          skill_labels: string[];
           skills: string[];
           source: string;
           start_label: string;
@@ -2685,6 +2806,7 @@ export type Database = {
           duration_minutes: number;
           first_name: string;
           night_minutes: number;
+          skill_labels: string[];
           started_at: string;
           student_id: string;
           supervisor_name: string;
@@ -2848,6 +2970,11 @@ export type Database = {
           student_id: string;
         }[];
       };
+
+      set_drive_skills: {
+        Args: { p_drive_id: string; p_skill_ids: string[] };
+        Returns: undefined;
+      };
       set_account_type: { Args: { p_type: string }; Returns: undefined };
       set_rule_alternative: {
         Args: { p_key: string; p_student_id: string };
@@ -2874,6 +3001,17 @@ export type Database = {
       state_resources: {
         Args: { p_permit_on?: string | null; p_state_code: string };
         Returns: Json;
+      };
+
+      student_skill_progress: {
+        Args: { p_student_id: string };
+        Returns: {
+          label: string;
+          last_practiced: string | null;
+          skill_id: string;
+          sort: number;
+          times_practiced: number;
+        }[];
       };
       student_hours_by_day: {
         Args: {

@@ -171,7 +171,7 @@ export function renderCsv(drives: Drive[], signoffs: Signoff[], days: Day[]): st
     "status",
     "minutes",
     "night_minutes",
-    "miles",
+    "Miles",
     "day_credited_minutes",
     "supervisor",
     "signed_by",
@@ -179,7 +179,7 @@ export function renderCsv(drives: Drive[], signoffs: Signoff[], days: Day[]): st
     "initials",
     "signed_at",
     "conditions",
-    "skills",
+    "Skills",
     "notes",
     "snapshot_sha256",
     "weather_minutes",
@@ -196,7 +196,7 @@ export function renderCsv(drives: Drive[], signoffs: Signoff[], days: Day[]): st
       d.status,
       d.duration_minutes,
       d.night_minutes,
-      d.distance_miles,
+      miles1(d.distance_miles),
       d.status === "signed" && d.kind === "practice" ? dayCredit.get(d.local_date) ?? "" : "",
       d.supervisor_name ?? "",
       s?.supervisor_name ?? "",
@@ -210,7 +210,14 @@ export function renderCsv(drives: Drive[], signoffs: Signoff[], days: Day[]): st
       d.weather_minutes ?? 0,
     ].map(cell).join(",");
   });
-  return "\uFEFF" + [header.join(","), ...rows].join("\r\n") + "\r\n";
+  const milesTotal = drives.reduce((sum, d) => sum + Number(d.distance_miles || 0), 0);
+  const total = header.map((name, i) => (i === 0 ? "Total" : name === "Miles" ? miles1(milesTotal) : ""));
+  return "\uFEFF" + [header.join(","), ...rows, total.map(cell).join(",")].join("\r\n") + "\r\n";
+}
+
+/** Miles to 1 decimal. Distance, not money. */
+export function miles1(n: number): string {
+  return (Math.round(Number(n) * 10) / 10).toFixed(1);
 }
 
 // Standard PDF fonts only cover Latin-1; replace anything else so rendering never throws.
@@ -454,7 +461,9 @@ export async function renderHoursPdf(opts: {
 
   // ---- Drives table (weather column only where the state counts weather)
   const sig = new Map(opts.signoffs.map((x) => [x.drive_id, x]));
-  const cols = hasWeather ? [40, 100, 162, 207, 247, 292, 332, 432, 505] : [40, 105, 175, 225, 265, 305, 420, 500];
+  const cols = hasWeather
+    ? [40, 88, 142, 176, 208, 250, 292, 390, 470]
+    : [40, 92, 150, 188, 222, 262, 370, 470];
   const head = hasWeather
     ? [
       "Date",
@@ -463,11 +472,11 @@ export async function renderHoursPdf(opts: {
       "Night",
       "Weather",
       "Miles",
+      "Skills",
       "Supervisor",
       "Signed",
-      "Status",
     ]
-    : ["Date", "Time", "Minutes", "Night", "Miles", "Supervisor", "Signed", "Status"];
+    : ["Date", "Time", "Minutes", "Night", "Miles", "Skills", "Supervisor", "Signed"];
   const drawHead = () => {
     head.forEach((h, i) => text(c, h, cols[i], 8, c.bold, GREY));
     c.y -= 4;
@@ -490,20 +499,29 @@ export async function renderHoursPdf(opts: {
       String(d.duration_minutes),
       String(d.night_minutes),
       ...(hasWeather ? [String(d.weather_minutes ?? 0)] : []),
-      Number(d.distance_miles).toFixed(1),
-      (d.supervisor_name ?? "").slice(0, 20) + (d.kind === "lesson" ? " (lesson)" : ""),
+      miles1(d.distance_miles),
+      d.skills.join(", ").slice(0, 18),
+      ((d.supervisor_name ?? "").slice(0, 16) + (d.kind === "lesson" ? " (lesson)" : "")),
       sg
         ? `${sg.initials ?? ""} ${
           sg.method === "family_account" ? "app" : sg.method === "on_device" ? "phone" : "school"
         }`
-        : "",
-      d.status,
+        : d.status,
     ];
     row.forEach((v, i) =>
       text(c, v, cols[i], 8, c.font, d.status === "voided" || d.status === "rejected" ? GREY : NAVY)
     );
     c.y -= 12;
   }
+  ensure(c, 16);
+  text(
+    c,
+    `Miles total ${miles1(opts.drives.reduce((sum, d) => sum + Number(d.distance_miles || 0), 0))}`,
+    40,
+    9,
+    c.bold,
+  );
+  c.y -= 14;
 
   // ---- Credited by day (what a state form needs)
   c.y -= 10;
@@ -787,5 +805,39 @@ export async function renderStateLog(
   o: Parameters<typeof stateLogInput>[0] & { generatedAt: string; exportId: string; layouts?: Layouts },
 ): Promise<{ bytes: Uint8Array; doc: LogDocument }> {
   const doc = buildLogDocument(o.layouts ?? LOG_LAYOUTS, stateLogInput(o));
-  return { bytes: await renderStateLogPdf(doc, { generatedAt: o.generatedAt, exportId: o.exportId }), doc };
+  const official = await renderStateLogPdf(doc, { generatedAt: o.generatedAt, exportId: o.exportId });
+  return { bytes: await appendMileageSheet(official, o.drives), doc };
+}
+
+/**
+ * Extra page on the state log. Official form columns stay as the state printed
+ * them. Miles and skills are attached here, with a miles total.
+ */
+async function appendMileageSheet(bytes: Uint8Array, drives: Drive[]): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(bytes);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const page = doc.addPage([612, 792]);
+  const rows = [...drives].sort((a, b) => a.started_at.localeCompare(b.started_at));
+  let y = 750;
+  const draw = (s: string, x: number, size: number, f = font) => {
+    page.drawText(safe(s).slice(0, 80), { x, y, size, font: f, color: NAVY });
+  };
+  draw("Miles and skills", 40, 14, bold);
+  y -= 22;
+  draw("Date", 40, 8, bold);
+  draw("Miles", 130, 8, bold);
+  draw("Skills", 190, 8, bold);
+  y -= 14;
+  for (const d of rows) {
+    if (y < 60) break;
+    draw(d.local_date, 40, 8);
+    draw(miles1(d.distance_miles), 130, 8);
+    draw(d.skills.join(", "), 190, 8);
+    y -= 12;
+  }
+  y -= 8;
+  const total = rows.reduce((sum, d) => sum + Number(d.distance_miles || 0), 0);
+  draw(`Miles total ${miles1(total)}`, 40, 10, bold);
+  return await doc.save();
 }

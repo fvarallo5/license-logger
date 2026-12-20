@@ -41,18 +41,15 @@ class Lesson {
 
   bool get hasMapGeometry => route.length >= 2;
 
-  int get creditedSeconds => HourCredit.creditedSeconds(
-        durationSeconds: durationSeconds,
-        miles: miles,
-      );
+  int get creditedSeconds =>
+      HourCredit.creditedSeconds(durationSeconds: durationSeconds);
 
   int get creditedNightSeconds => HourCredit.creditedNightSeconds(
         durationSeconds: durationSeconds,
         nightSeconds: nightSeconds,
-        miles: miles,
       );
 
-  /// Permit hours: wall clock capped at miles / 15 mph.
+  /// Permit hours are the clock from start to end. Miles do not change them.
   double get hours => creditedSeconds / 3600;
   double get nightHours => creditedNightSeconds / 3600;
   double get dayHours =>

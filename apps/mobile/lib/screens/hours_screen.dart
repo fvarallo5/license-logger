@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../models/lesson.dart';
-import '../services/hour_credit.dart';
 import '../state/app_state.dart';
 import '../widgets/hours_arc.dart';
 
@@ -25,7 +24,7 @@ class HoursScreen extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             student
-                ? 'Permit progress. A trip needs 15 miles per hour of driving to save.'
+                ? 'Permit progress. Hours are the time on the clock. Miles are recorded with each drive.'
                 : 'Hours you have taught.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -112,7 +111,7 @@ Future<void> copyHoursReport(BuildContext context, AppState state) async {
     ..writeln(
       'Night hours: ${state.totalNightHours.toStringAsFixed(1)} / ${s.nightGoal.toStringAsFixed(0)}',
     )
-    ..writeln('Rule: ${HourCredit.minAverageMph.toStringAsFixed(0)} miles per hour of driving to save a trip.')
+    ..writeln('Rule: hours are the time between start and end. Miles are recorded and do not change the hours.')
     ..writeln('')
     ..writeln('Drives');
   final done = state.lessons.where((l) => l.status == LessonStatus.done);

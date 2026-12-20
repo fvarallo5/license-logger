@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../models/lesson.dart';
-import '../services/hour_credit.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/drives_map.dart';
@@ -72,8 +71,8 @@ class TrackScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     live == null
-                        ? 'Permit hours count at ${HourCredit.minAverageMph.toStringAsFixed(0)} mph.'
-                        : _creditHint(state),
+                        ? 'Hours are the time on the clock. Miles are recorded with the drive.'
+                        : 'Miles are recorded. Hours follow the clock.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                   ),
@@ -132,10 +131,3 @@ class TrackScreen extends StatelessWidget {
   }
 }
 
-String _creditHint(AppState state) {
-  final need = HourCredit.minMilesFor(state.liveElapsed);
-  if (state.liveMiles + 0.05 >= need && need > 0) {
-    return 'Miles cover this clock at ${HourCredit.minAverageMph.toStringAsFixed(0)} mph.';
-  }
-  return 'Need ${formatMiles(need)} for this clock · ${HourCredit.minAverageMph.toStringAsFixed(0)} mph rule.';
-}
