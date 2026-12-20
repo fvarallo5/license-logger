@@ -121,8 +121,12 @@ function demoAttentionRows(): Record<string, unknown>[] {
   const role = over.role ?? "owner";
   const pay = role === "owner" || role === "admin" || Boolean(over.pay);
   const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
-  const bag = globalThis as typeof globalThis & { __LL_ATTENTION_CALLS__?: number };
+  const bag = globalThis as typeof globalThis & {
+    __LL_ATTENTION_CALLS__?: number;
+    __LL_ATTENTION_ROWS__?: Record<string, unknown>[] | null;
+  };
   bag.__LL_ATTENTION_CALLS__ = (bag.__LL_ATTENTION_CALLS__ ?? 0) + 1;
+  if (bag.__LL_ATTENTION_ROWS__) return bag.__LL_ATTENTION_ROWS__;
   let rows: Record<string, unknown>[] = [
     {
       kind: "lesson_unmarked",
@@ -375,6 +379,7 @@ export function createMockClient(): SupabaseClient<Database> {
   const session = { access_token: "demo", user: { id: demo.me, email: "owner@example.com" } };
   const client = {
     from: (table: string) => {
+      if (table === "lessons") return new Query(demo.lessons as unknown as Row[]);
       if (table !== "school_members") return new Query(t[table] ?? []);
       const over = demoRoleOverride();
       const rows = t.school_members.map(withSchool).map((row) => {

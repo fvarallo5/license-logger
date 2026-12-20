@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Bell } from "lucide-react";
 import { t } from "../l10n/t";
 import { capAttention, presentAttention } from "../lib/attention";
@@ -13,6 +13,11 @@ export function AttentionBell() {
   const titleId = useId();
   const shown = capAttention(presentAttention(items)).shown;
   const label = total > 0 ? t("shell.bell.name", { count: total }) : t("shell.bell.label");
+  const { pathname, search, hash } = useLocation();
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname, search, hash]);
 
   useEffect(() => {
     if (!open) return;

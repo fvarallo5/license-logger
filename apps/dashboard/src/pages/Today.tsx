@@ -7,6 +7,7 @@ import { SidePanel } from "../components/kit/SidePanel";
 import { ProgressBar } from "../components/kit/ProgressBar";
 import {
   friendly,
+  lessonById,
   listCars,
   listLots,
   listPackageCatalog,
@@ -65,6 +66,7 @@ export default function TodayPage() {
   const [err, setErr] = useState<string | null>(null);
   const [check, setCheck] = useState<CheckState>({});
   const [progress, setProgress] = useState<RuleProgress | null>(null);
+  const [extra, setExtra] = useState<{ id: string; lesson: Lesson | null } | null>(null);
 
   const { start: from, end: to } = useMemo(() => dayBounds(new Date(), zone), [zone]);
 
@@ -154,7 +156,29 @@ export default function TodayPage() {
   const dateLabel = formatDate(new Date(), zone, { weekday: "long", month: "short", day: "numeric" });
   const colors = new Map(members.map((member) => [member.user_id, member.color]));
   const lessonId = params.get("lesson");
-  const openLesson = lessons?.find((lesson) => lesson.id === lessonId) ?? null;
+  const listed = lessons?.find((lesson) => lesson.id === lessonId) ?? null;
+
+  useEffect(() => {
+    if (!lessonId || lessons == null) return;
+    if (lessons.some((lesson) => lesson.id === lessonId)) {
+      setExtra(null);
+      return;
+    }
+    let live = true;
+    lessonById(supabase, schoolId, lessonId)
+      .then((lesson) => {
+        if (live) setExtra({ id: lessonId, lesson });
+      })
+      .catch(() => {
+        if (live) setExtra({ id: lessonId, lesson: null });
+      });
+    return () => {
+      live = false;
+    };
+  }, [lessonId, lessons, schoolId]);
+
+  const openLesson = listed ?? (extra?.id === lessonId ? extra.lesson : null);
+  const resolvingLesson = Boolean(lessonId) && listed == null && extra?.id !== lessonId;
   const nowMinutes = lessonMinutes(new Date().toISOString(), zone);
   const showNow = nowMinutes >= 7 * 60 && nowMinutes <= 21 * 60;
 
@@ -338,10 +362,12 @@ export default function TodayPage() {
       ) : null}
 
       <SidePanel id="lesson" title={t("today.panel.title")}>
-        {!openLesson ? (
+        {resolvingLesson ? (
+          <Loading label={t("today.list.hint.loading")} />
+        ) : !openLesson ? (
           <p>{t("today.panel.hint.missing")}</p>
         ) : (
-          <div className="today-panel">
+          <div className="today-panel" data-testid="open-lesson" data-lesson-id={openLesson.id}>
             <p>
               <strong>
                 {openLesson.student_id ? students[openLesson.student_id] || t("attention.label.someone") : t("label.lessonKind.blocked")}

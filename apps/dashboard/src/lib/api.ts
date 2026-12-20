@@ -321,6 +321,18 @@ export async function schedule(sb: AppSupabase, schoolId: string, from: Date, to
   return check(await sb.rpc("school_schedule", { p_school_id: schoolId, p_from: from.toISOString(), p_to: to.toISOString() })) as Lesson[];
 }
 
+/** One lesson by id. Today uses this when the row is not on today's schedule. */
+export async function lessonById(sb: AppSupabase, schoolId: string, id: string): Promise<Lesson | null> {
+  return check(
+    await sb
+      .from("lessons")
+      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic")
+      .eq("school_id", schoolId)
+      .eq("id", id)
+      .maybeSingle(),
+  ) as Lesson | null;
+}
+
 export async function attentionCounts(sb: AppSupabase, schoolId: string): Promise<AttentionCount[]> {
   const rows = check(await sb.rpc("attention_counts", { p_school_id: schoolId })) as AttentionCount[] | null;
   return rows ?? [];

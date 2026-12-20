@@ -1,23 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { demo } from "../demo/data";
 import { createMockClient } from "../demo/mockClient";
 import { expectClean } from "../components/kit/axe";
 import { ATTENTION_KINDS, attentionRoute, attentionTotal, signOffCount, type AttentionKind } from "../lib/attention";
+import { dayBounds, formatTime } from "../lib/time";
 
 vi.mock("../lib/supabase", () => ({ supabase: createMockClient(), isDemo: true, configError: null }));
 
 const { SessionProvider } = await import("../session");
 const { default: App } = await import("../App");
 
-type Bag = typeof globalThis & { __LL_DEMO_ROLE__?: string; __LL_DEMO_PAY__?: boolean; __LL_ATTENTION_CALLS__?: number };
+type Bag = typeof globalThis & {
+  __LL_DEMO_ROLE__?: string;
+  __LL_DEMO_PAY__?: boolean;
+  __LL_ATTENTION_CALLS__?: number;
+  __LL_ATTENTION_ROWS__?: Record<string, unknown>[] | null;
+};
+
+const OFF_DAY_IDS = ["l-yday", "l-tmrw"];
+
+function dropOffDayLessons() {
+  for (const id of OFF_DAY_IDS) {
+    const index = demo.lessons.findIndex((lesson) => lesson.id === id);
+    if (index >= 0) demo.lessons.splice(index, 1);
+  }
+}
 
 beforeEach(() => {
   globalThis.__LL_OFFLINE_MEM__ = new Map();
   const bag = globalThis as Bag;
   delete bag.__LL_DEMO_ROLE__;
   delete bag.__LL_DEMO_PAY__;
+  delete bag.__LL_ATTENTION_ROWS__;
   bag.__LL_ATTENTION_CALLS__ = 0;
+  dropOffDayLessons();
 });
 
 afterEach(async () => {
@@ -107,6 +125,90 @@ describe("Today", () => {
     fireEvent.click(mark);
     expect(await screen.findByRole("dialog", { name: "Lesson" })).toBeTruthy();
     expect(screen.getByTestId("loc").textContent).toMatch(/panel=lesson/);
+  });
+
+  it("opens an unmarked lesson from yesterday and a car-less lesson from tomorrow", async () => {
+    const zone = "America/Chicago";
+    const { start, end } = dayBounds(new Date(), zone);
+    const yesterday = new Date(start.getTime() - 3 * 60 * 60 * 1000);
+    const tomorrow = new Date(end.getTime() + 3 * 60 * 60 * 1000);
+    const schoolId = demo.school;
+    demo.lessons.push(
+      {
+        id: "l-yday",
+        school_id: schoolId,
+        student_id: "s-1",
+        instructor_id: "u-2",
+        car_id: "car-1",
+        start_at: yesterday.toISOString(),
+        end_at: new Date(yesterday.getTime() + 60 * 60 * 1000).toISOString(),
+        kind: "btw",
+        status: "booked",
+        name: "",
+        meet: "lot",
+        topic: "Unmarked",
+      },
+      {
+        id: "l-tmrw",
+        school_id: schoolId,
+        student_id: "s-2",
+        instructor_id: "u-3",
+        car_id: "car-2",
+        start_at: tomorrow.toISOString(),
+        end_at: new Date(tomorrow.getTime() + 60 * 60 * 1000).toISOString(),
+        kind: "btw",
+        status: "booked",
+        name: "",
+        meet: "pickup",
+        topic: "No car",
+      },
+    );
+    (globalThis as Bag).__LL_ATTENTION_ROWS__ = [
+      {
+        kind: "lesson_unmarked",
+        entity: "lessons",
+        entity_id: "l-yday",
+        happened_at: new Date().toISOString(),
+        severity: "high",
+        args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo", instructor_id: "u-2" },
+      },
+      {
+        kind: "lesson_no_car",
+        entity: "lessons",
+        entity_id: "l-tmrw",
+        happened_at: new Date(Date.now() - 60_000).toISOString(),
+        severity: "high",
+        args: { student_id: "s-2", first_name: "Maya", last_name: "Chen", instructor_id: "u-3" },
+      },
+    ];
+    renderAt("/");
+    await screen.findByRole("heading", { name: "Needs Attention" });
+    const openKind = async (kind: string, id: string, student: string, when: Date) => {
+      const link = screen.getAllByTestId("attention-action").find((row) => row.getAttribute("data-kind") === kind);
+      if (!link) throw new Error(`missing ${kind} action`);
+      fireEvent.click(link);
+      const dialog = await screen.findByRole("dialog", { name: "Lesson" });
+      await waitFor(() => {
+        expect(screen.getByTestId("open-lesson").getAttribute("data-lesson-id")).toBe(id);
+      });
+      expect(within(dialog).getByText(student)).toBeTruthy();
+      expect(dialog.textContent).toContain(formatTime(when, zone));
+      expect(within(dialog).getByRole("button", { name: "Mark taught" })).toBeTruthy();
+      expect(within(dialog).queryByText("This lesson is not on today's list.")).toBeNull();
+    };
+    await openKind("lesson_unmarked", "l-yday", "Jordan Castillo", yesterday);
+    await openKind("lesson_no_car", "l-tmrw", "Maya Chen", tomorrow);
+  });
+
+  it("closes the bell after a row action", async () => {
+    renderAt("/");
+    const bell = await screen.findByRole("button", { name: /Needs attention, \d+/ });
+    fireEvent.click(bell);
+    const pop = await screen.findByRole("dialog", { name: "Needs Attention" });
+    const action = within(pop).getAllByTestId("attention-action")[0];
+    if (!action) throw new Error("missing bell action");
+    fireEvent.click(action);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Needs Attention" })).toBeNull());
   });
 
   it("refreshes the shared read when the window gains focus", async () => {
