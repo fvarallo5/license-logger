@@ -181,7 +181,7 @@ export interface Member {
   user_id: string;
   role: Role;
   license_expires: string | null;
-  hourly_rate?: number | null;
+  hourly_rate_cents?: number | null;
   color: string | null;
 }
 export interface Invite {
@@ -249,7 +249,7 @@ export interface PackageCatalog {
   school_id: string;
   name: string;
   hours: number;
-  price: number;
+  price_cents: number | null;
   kind: string;
   active: boolean;
 }
@@ -270,19 +270,20 @@ export interface Invoice {
   doc_number: string | null;
   txn_date: string;
   due_date: string | null;
-  total: number;
-  balance: number;
+  total_cents: number;
+  balance_cents: number;
   status: string;
   memo: string;
   sync_status: string;
   created_at: string;
+  students?: { first_name: string; last_name: string } | null;
 }
 export interface Payment {
   id: string;
   school_id: string;
   invoice_id: string | null;
   student_id: string | null;
-  amount: number;
+  amount_cents: number;
   received_on: string;
   method: string;
   reference: string;

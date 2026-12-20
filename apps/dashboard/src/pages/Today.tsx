@@ -94,7 +94,7 @@ export default function TodayPage() {
       const ids = [...new Set(ls.map((lesson) => lesson.instructor_id).filter(Boolean))];
       setNames(await profileNames(supabase, ids));
       const pinned = lots.some((lot) => lot.lat != null && lot.lng != null);
-      const priced = packs.some((pack) => Number(pack.price) > 0);
+      const priced = packs.some((pack) => (pack.price_cents ?? 0) > 0);
       setCheck((prev) => {
         const next = {
           ...prev,

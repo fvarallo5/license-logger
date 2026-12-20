@@ -7,6 +7,7 @@ import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, roleLabel } from "../lib/format";
 import { label } from "../lib/labels";
+import { formatCents } from "../lib/money";
 import { schoolTimeZone } from "../lib/time";
 import type { Role } from "../lib/types";
 import { t } from "../l10n";
@@ -98,7 +99,7 @@ export default function People() {
                       )}
                     </td>
                     <td className="num">
-                      {m.hourly_rate != null ? t("people.rate.hourly", { amount: Number(m.hourly_rate).toFixed(2) }) : "—"}
+                      {m.hourly_rate_cents != null ? t("people.rate.hourly", { amount: formatCents(m.hourly_rate_cents) }) : "—"}
                     </td>
                   </tr>
                 ))}

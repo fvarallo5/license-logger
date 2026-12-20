@@ -16,7 +16,7 @@ function member(n: number): Member {
     user_id: `u-${n}`,
     role: "instructor",
     license_expires: null,
-    hourly_rate: null,
+    hourly_rate_cents: null,
     color: null,
   };
 }

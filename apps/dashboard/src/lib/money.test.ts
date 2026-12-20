@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCents, parseDollarsToCents, sumCents } from "./money";
+import { centsToDollarInput, formatCents, parseDollarsToCents, sumCents } from "./money";
 
 describe("money", () => {
   it("formats whole cents", () => {
@@ -25,5 +25,12 @@ describe("money", () => {
     expect(() => parseDollarsToCents("-1")).toThrow(/negative/);
     expect(() => parseDollarsToCents("12.5.1")).toThrow(/dollar amount/);
     expect(() => parseDollarsToCents("")).toThrow(/dollar amount/);
+  });
+
+  it("shows cents as plain dollars for an input box", () => {
+    expect(centsToDollarInput(42655)).toBe("426.55");
+    expect(centsToDollarInput(5)).toBe("0.05");
+    expect(centsToDollarInput(120000)).toBe("1200.00");
+    expect(parseDollarsToCents(centsToDollarInput(12345))).toBe(12345);
   });
 });

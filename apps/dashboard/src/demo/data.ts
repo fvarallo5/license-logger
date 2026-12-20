@@ -247,8 +247,8 @@ export const demo = {
       },
     ],
     package_catalog: [
-      { id: "pkg-1", school_id: SCHOOL, name: "6-hour BTW", hours: 6, price: 360, kind: "btw", active: true },
-      { id: "pkg-2", school_id: SCHOOL, name: "10-hour BTW", hours: 10, price: 550, kind: "btw", active: true },
+      { id: "pkg-1", school_id: SCHOOL, name: "6-hour BTW", hours: 6, price_cents: 36000, kind: "btw", active: true },
+      { id: "pkg-2", school_id: SCHOOL, name: "10-hour BTW", hours: 10, price_cents: 55000, kind: "btw", active: true },
     ],
     student_packages: [
       {
@@ -281,9 +281,8 @@ export const demo = {
         doc_number: "INV-1001",
         txn_date: day(-5).slice(0, 10),
         due_date: day(10).slice(0, 10),
-        total: 550,
-        balance: 200,
         total_cents: 55000,
+        students: { first_name: "Jordan", last_name: "Castillo" },
         balance_cents: 20000,
         status: "partially_paid",
         memo: "",
