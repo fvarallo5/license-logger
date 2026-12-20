@@ -1,16 +1,16 @@
 import { createContext, Suspense, lazy, useContext, type ReactNode } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Loading } from "../components/ui";
 import { t } from "../l10n/t";
 import type { Membership } from "../lib/types";
 import { DeskShell } from "./Shell";
 import { NoAccess } from "./NoAccess";
-import { HelpPage, MyPayPage, ScheduleRequestsPage } from "./placeholders";
+import { HelpPage, MyPayPage } from "./placeholders";
 import { canOpen, matchPage, REDIRECTS, routePaths } from "./pages";
 
-const Home = lazy(() => import("../pages/Home"));
-const Board = lazy(() => import("../pages/Board"));
-const Plan = lazy(() => import("../pages/Plan"));
+const Today = lazy(() => import("../pages/Today"));
+const Attention = lazy(() => import("../pages/Attention"));
+const Schedule = lazy(() => import("../pages/Schedule"));
 const Students = lazy(() => import("../pages/Students"));
 const StudentDetail = lazy(() => import("../pages/StudentDetail"));
 const Drives = lazy(() => import("../pages/Drives"));
@@ -39,20 +39,14 @@ function useDesk(): AppRouteProps {
   return value;
 }
 
-function ScheduleEntry() {
-  const [params] = useSearchParams();
-  const tab = params.get("tab");
-  if (tab === "availability") return <Plan />;
-  if (tab === "requests") return <ScheduleRequestsPage />;
-  return <Board />;
-}
-
 function pageElement(id: string): ReactNode {
   switch (id) {
     case "today":
-      return <Home />;
+      return <Today />;
+    case "attention":
+      return <Attention />;
     case "schedule-calendar":
-      return <ScheduleEntry />;
+      return <Schedule />;
     case "students-enrolled":
       return <Students />;
     case "student-detail":

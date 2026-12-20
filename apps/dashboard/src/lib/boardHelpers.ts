@@ -55,20 +55,9 @@ export function filterLessons(lessons: Lesson[], f: BoardFilters): Lesson[] {
   });
 }
 
-/** Active board rows: booked / in_lesson first; hide cancelled unless keepCancelled. */
+/** Start time only. Status used to jump ahead of earlier lessons (U05). */
 export function sortBoardLessons(lessons: Lesson[]): Lesson[] {
-  const rank = (s: string) => {
-    if (s === "in_lesson") return 0;
-    if (s === "booked") return 1;
-    if (s === "taught" || s === "completed") return 2;
-    return 3;
-  };
-  return [...lessons].sort((a, b) => {
-    const ra = rank(a.status);
-    const rb = rank(b.status);
-    if (ra !== rb) return ra - rb;
-    return a.start_at.localeCompare(b.start_at);
-  });
+  return [...lessons].sort((a, b) => a.start_at.localeCompare(b.start_at));
 }
 
 export function isLive(lesson: Lesson, now = new Date()): boolean {

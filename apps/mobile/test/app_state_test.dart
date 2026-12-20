@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:license_logger/models/lesson.dart';
-import 'package:license_logger/services/hour_credit.dart';
 import 'package:license_logger/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -32,8 +31,9 @@ void main() {
 
     await state.endLesson();
     expect(state.live, isNull);
-    expect(state.lessons, isEmpty);
-    expect(state.error, HourCredit.tooShortMessage);
+    expect(state.lessons, hasLength(1));
+    expect(state.lessons.first.status, LessonStatus.done);
+    expect(state.error, isNull);
   });
 
   test('a trip with enough miles saves', () async {
@@ -48,26 +48,20 @@ void main() {
     expect(state.error, isNull);
   });
 
-  test('idle clock does not credit permit hours without miles', () async {
+  test('a drive with no miles still saves and credits the clock', () async {
     final state = fresh();
     addTearDown(state.dispose);
     await state.load();
-    final skipped = await state.logManual(
+    final saved = await state.logManual(
       start: DateTime(2026, 3, 1, 16),
       end: DateTime(2026, 3, 1, 17),
       miles: 0,
     );
-    expect(skipped, isFalse);
-    expect(state.lessons, isEmpty);
-    expect(state.error, HourCredit.tooShortMessage);
-
-    final saved = await state.logManual(
-      start: DateTime(2026, 3, 1, 18),
-      end: DateTime(2026, 3, 1, 19),
-      miles: 15,
-    );
     expect(saved, isTrue);
+    expect(state.lessons, hasLength(1));
     expect(state.lessons.first.hours, closeTo(1, 0.001));
+    expect(state.lessons.first.miles, 0);
+    expect(state.error, isNull);
   });
 
   test('manual log splits night hours after 6pm', () async {

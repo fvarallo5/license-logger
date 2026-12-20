@@ -100,14 +100,13 @@ void main() {
     expect(find.text('Save drive'), findsNothing);
   });
 
-  testWidgets('Short manual log stays open with too-short copy', (tester) async {
+  testWidgets('A drive with no miles still saves', (tester) async {
     await tester.pumpWidget(LicenseLoggerApp(state: await loaded()));
     await tester.tap(find.text('Log a past drive').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Save drive'));
-    await tester.pump();
-    expect(find.text('Save drive'), findsOneWidget);
-    expect(find.textContaining('Trip Too Short To Save'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('Save drive'), findsNothing);
   });
 
   testWidgets('New user sees profile creation', (tester) async {

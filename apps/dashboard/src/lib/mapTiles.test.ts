@@ -11,6 +11,7 @@ describe("map tiles", () => {
     const layer = mapTileLayer();
     expect(DEFAULT_MAP_TILE_URL).toBe("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png");
     expect(layer.url).toBe(DEFAULT_MAP_TILE_URL);
+    expect(layer.url).not.toContain("tile.openstreetmap.org");
     expect(layer.attribution).toContain("OpenStreetMap");
     expect(layer.attribution).toContain("CARTO");
   });

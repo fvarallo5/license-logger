@@ -30,6 +30,25 @@ from (values
 ) as v(id, email, name)
 on conflict (id) do nothing;
 
+-- GoTrue scans these as strings and looks up auth.identities on password sign-in.
+update auth.users
+   set confirmation_token = coalesce(confirmation_token, ''),
+       recovery_token = coalesce(recovery_token, ''),
+       email_change_token_new = coalesce(email_change_token_new, ''),
+       email_change = coalesce(email_change, '')
+ where id in (select id from auth.users);
+
+insert into auth.identities (user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+select id,
+       id::text,
+       'email',
+       jsonb_build_object('sub', id::text, 'email', email, 'email_verified', true),
+       now(),
+       now(),
+       now()
+from auth.users
+on conflict (provider_id, provider) do nothing;
+
 update public.profiles set account_type = 'staff'   where id in ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','00000000-0000-4000-8000-000000000004','00000000-0000-4000-8000-000000000031');
 update public.profiles set account_type = 'student' where id in ('00000000-0000-4000-8000-000000000011','00000000-0000-4000-8000-000000000012','00000000-0000-4000-8000-000000000032','00000000-0000-4000-8000-000000000051');
 update public.profiles set account_type = 'family'  where id in ('00000000-0000-4000-8000-000000000021','00000000-0000-4000-8000-000000000022','00000000-0000-4000-8000-000000000052','00000000-0000-4000-8000-000000000023');
