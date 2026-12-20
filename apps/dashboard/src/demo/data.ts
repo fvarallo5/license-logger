@@ -283,6 +283,8 @@ export const demo = {
         due_date: day(10).slice(0, 10),
         total: 550,
         balance: 200,
+        total_cents: 55000,
+        balance_cents: 20000,
         status: "partially_paid",
         memo: "",
         sync_status: "local",
@@ -291,6 +293,9 @@ export const demo = {
     ],
     payments: [],
     family_links: [],
+    supervisors: [
+      { id: "sv-1", school_id: SCHOOL, student_id: "s-1", name: "Alex Parent", relationship: "parent", can_sign: true, active: true },
+    ],
     student_checklist: [
       { student_id: "s-1", item_key: "parallel", label: "Parallel park", done: false, source: "school" },
       { student_id: "s-1", item_key: "highway", label: "Highway merge", done: true, source: "school" },

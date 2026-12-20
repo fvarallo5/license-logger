@@ -10,6 +10,11 @@
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.kit-tabs [role="tab"] {
+  white-space: nowrap;
 }
 
 .kit-tabs [role="tab"] {
@@ -328,4 +333,67 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Students list and student page */
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.kit-field input,
+.kit-field select {
+  min-width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.roster-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.roster-progress {
+  display: grid;
+  gap: 4px;
+  min-width: 180px;
+}
+
+.bar.thin {
+  height: 4px;
+}
+
+.roster-card {
+  display: grid;
+  gap: 6px;
+}
+
+.req-row {
+  margin-bottom: 10px;
+}
+
+.req-stage {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.plain-list,
+.plain-ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.plain-list {
+  list-style: none;
+  padding-left: 0;
 }

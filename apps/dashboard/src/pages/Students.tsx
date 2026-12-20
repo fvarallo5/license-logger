@@ -1,26 +1,18 @@
 import { useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import {
-  type StudentCursor,
-  addStudent,
-  cancelLinkRequest,
-  formerStudentsPage,
-  linkRequestsPage,
-  requestStudentLink,
-  studentsPage,
-  type NewStudent,
-} from "../lib/api";
+import { addStudent, cancelLinkRequest, formerStudentsPage, linkRequestsPage, requestStudentLink, type NewStudent } from "../lib/api";
 import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, fmtDateTime, statusTone } from "../lib/format";
-import { label, requestStatusLabel } from "../lib/labels";
+import { requestStatusLabel } from "../lib/labels";
 import { schoolTimeZone } from "../lib/time";
-import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager, Progress } from "../components/ui";
+import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager } from "../components/ui";
 import { t } from "../l10n";
 import { InfoTip } from "../components/kit/InfoTip";
+import { SplitButton } from "../components/kit/SplitButton";
+import { Roster } from "./students/Roster";
 
 type Tab = "active" | "requests" | "former";
 
@@ -63,15 +55,11 @@ export default function Students() {
     <>
       <PageHeader title={t("students.page.title.main")} desc={t("students.page.hint.desc")}>
         {p.manageStudents && (
-          <div className="ph-btn-row">
-            <button className="btn" onClick={() => setLinking(true)}>
-              {t("students.link.button.open")}
-            </button>
-            <button className="btn primary with-icon" onClick={() => setAdding(true)}>
-              <Plus size={16} strokeWidth={2} aria-hidden />
-              {t("students.add.button.open")}
-            </button>
-          </div>
+          <SplitButton
+            label={t("students.add.button.open")}
+            onClick={() => setAdding(true)}
+            items={[{ id: "link", label: t("students.link.button.open"), onSelect: () => setLinking(true) }]}
+          />
         )}
       </PageHeader>
       {flash && (
@@ -82,7 +70,7 @@ export default function Students() {
           </button>
         </div>
       )}
-      {tab === "active" ? <Roster key={reloadKey} schoolId={schoolId} /> : null}
+      {tab === "active" ? <Roster key={reloadKey} schoolId={schoolId} canAdd={p.manageStudents} onAdd={() => setAdding(true)} /> : null}
       {tab === "requests" ? <Requests key={reloadKey} schoolId={schoolId} canManage={p.manageStudents} onDone={done} /> : null}
       {tab === "former" ? <Former schoolId={schoolId} /> : null}
       {adding && (
@@ -108,78 +96,6 @@ export default function Students() {
         />
       )}
     </>
-  );
-}
-
-function Roster({ schoolId }: { schoolId: string }) {
-  const zone = schoolTimeZone(useSchool().schools);
-  const pg = usePaged((c: StudentCursor | null) => studentsPage(supabase, schoolId, c), schoolId);
-  return (
-    <Card title={t("students.roster.title.card")} count={pg.loading ? "" : t("students.roster.hint.pageCount", { count: pg.rows.length })}>
-      {pg.error ? (
-        <ErrorBox error={pg.error} onRetry={pg.reload} />
-      ) : pg.loading ? (
-        <Loading />
-      ) : !pg.rows.length ? (
-        <Empty>{t("students.roster.hint.empty")}</Empty>
-      ) : (
-        <div style={{ overflowX: "auto" }}>
-          <table className="t">
-            <thead>
-              <tr>
-                <th>{t("students.roster.column.student")}</th>
-                <th>{t("students.roster.column.status")}</th>
-                <th>{t("students.roster.column.practice")}</th>
-                <th style={{ width: 160 }}>{t("students.roster.column.progress")}</th>
-                <th>{t("students.roster.column.night")}</th>
-                <th>{t("students.roster.column.school")}</th>
-                <th>{t("students.roster.column.pending")}</th>
-                <th>{t("students.roster.column.lastDrive")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pg.rows.map((r) => (
-                <tr key={r.student_id}>
-                  <td>
-                    <Link to={`/students/${r.student_id}`}>
-                      {r.first_name} {r.last_name}
-                    </Link>
-                  </td>
-                  <td>
-                    <Badge tone={r.seat === "active" ? "ok" : "info"}>{label("seat", r.seat)}</Badge>
-                  </td>
-                  <td className="num">
-                    {t("students.roster.hint.practice", {
-                      have: Number(r.practice_hours).toFixed(1),
-                      need: Number(r.hour_goal),
-                    })}
-                  </td>
-                  <td>
-                    <Progress have={Number(r.practice_hours)} need={Number(r.hour_goal)} label={t("students.roster.label.practiceHours")} />
-                  </td>
-                  <td className="num">
-                    {t("students.roster.hint.night", {
-                      have: Number(r.night_hours).toFixed(1),
-                      need: Number(r.night_goal),
-                    })}
-                  </td>
-                  <td className="num">{t("students.roster.hint.school", { hours: Number(r.school_hours).toFixed(1) })}</td>
-                  <td>
-                    {Number(r.pending_drives) > 0 ? (
-                      <Badge tone="warn">{t("students.roster.label.pending", { count: r.pending_drives })}</Badge>
-                    ) : (
-                      <span className="muted">—</span>
-                    )}
-                  </td>
-                  <td>{fmtDate(r.last_drive_at, zone)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <Pager {...pg} />
-    </Card>
   );
 }
 

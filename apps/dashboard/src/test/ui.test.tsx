@@ -37,7 +37,7 @@ describe("dashboard with mocked Supabase", () => {
   });
   it("export shows a friendly message when the function isn't deployed", async () => {
     renderAt("/students/s-1");
-    fireEvent.click(await screen.findByRole("button", { name: "State log (PDF)" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Export state log" }));
     expect(await screen.findByText(/isn't switched on yet/)).toBeTruthy();
   });
   it("shows state-rule progress", async () => {
