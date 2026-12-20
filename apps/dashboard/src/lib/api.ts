@@ -420,9 +420,13 @@ export async function listSlotTemplates(sb: AppSupabase, schoolId: string): Prom
         "id, school_id, instructor_id, car_id, lot_id, name, kind, duration_minutes, travel_before_minutes, travel_after_minutes, days, window_start, window_end, meet, min_notice_hours, max_advance_days, note, active, created_at",
       )
       .eq("school_id", schoolId)
-      .eq("active", true)
       .order("name"),
   ) as SlotTemplate[];
+}
+
+/** Pause or resume a template. Live RLS may refuse this until an update RPC exists. */
+export async function setSlotTemplateActive(sb: AppSupabase, id: string, active: boolean): Promise<void> {
+  check(await sb.from("slot_templates").update({ active }).eq("id", id));
 }
 
 export async function listReservations(sb: AppSupabase, schoolId: string, from: Date, to: Date): Promise<Reservation[]> {

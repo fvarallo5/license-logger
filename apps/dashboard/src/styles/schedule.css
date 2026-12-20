@@ -1,0 +1,192 @@
+.nest-badge {
+  margin-left: 6px;
+  background: var(--brand);
+  color: var(--on-brand);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.sched-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+}
+.sched-toolbar label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.sched-toolbar select {
+  min-height: 36px;
+}
+.sched-range {
+  min-width: 8rem;
+  text-align: center;
+  font-weight: 600;
+}
+.sched-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.sched-split .ll-lesson-map {
+  height: 640px;
+  min-height: 420px;
+}
+.sched-split.is-map-off {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sched-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.sched-hours {
+  position: relative;
+}
+.sched-hour-label {
+  height: 52px;
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+  box-sizing: border-box;
+}
+.sched-lane,
+.sched-day-col {
+  position: relative;
+  min-width: 140px;
+  border-left: 1px solid var(--line);
+}
+.sched-lane-head,
+.sched-day-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface);
+  border-bottom: 3px solid var(--line);
+  padding: 8px;
+  font-weight: 600;
+}
+.sched-day-grid,
+.sched-week-grid {
+  display: grid;
+  min-width: 720px;
+}
+.sched-day-grid {
+  grid-template-columns: 64px repeat(var(--lanes, 1), minmax(140px, 1fr));
+}
+.sched-week-grid {
+  grid-template-columns: 64px repeat(7, minmax(120px, 1fr));
+}
+.sched-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.sched-slot:hover,
+.sched-slot:focus-visible {
+  background: var(--brand-soft);
+}
+.sched-event {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border: 0;
+  border-left: 4px solid var(--brand);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
+}
+.sched-event strong,
+.sched-event span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sched-event.is-block {
+  background: repeating-linear-gradient(-45deg, var(--surface), var(--surface) 4px, var(--line) 4px, var(--line) 6px);
+  border-left-color: var(--muted);
+}
+.sched-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+.sched-month-dow {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.sched-month-day {
+  min-height: 72px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  padding: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+.sched-month-day.is-out {
+  opacity: 0.45;
+}
+.sched-month-day.is-today {
+  border-color: var(--brand);
+}
+.sched-dots {
+  display: flex;
+  gap: 3px;
+  margin-top: 6px;
+}
+.sched-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: block;
+}
+.sched-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+.sched-card h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+.sched-card p {
+  margin: 0;
+}
+.sched-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 900px) {
+  .sched-split {
+    grid-template-columns: 1fr;
+  }
+  .sched-month-day {
+    min-height: 56px;
+  }
+}

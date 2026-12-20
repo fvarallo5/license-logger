@@ -349,9 +349,43 @@ export function createMockClient(): SupabaseClient<Database> {
       });
       return id;
     },
-    book_lesson: () => `l-${Date.now()}`,
+    book_lesson: (a) => {
+      const id = `l-${Date.now()}`;
+      demo.lessons.push({
+        id,
+        school_id: String(a.p_school_id),
+        student_id: String(a.p_student_id),
+        instructor_id: String(a.p_instructor_id),
+        car_id: (a.p_car_id as string | null) ?? null,
+        start_at: String(a.p_start),
+        end_at: String(a.p_end),
+        kind: String(a.p_kind ?? "btw"),
+        status: "booked",
+        name: "",
+        meet: String(a.p_meet ?? "lot"),
+        topic: "",
+      } as (typeof demo.lessons)[number]);
+      return id;
+    },
     record_invoice_payment: () => `pay-${Date.now()}`,
-    add_block: () => `l-block-${Date.now()}`,
+    add_block: (a) => {
+      const id = `l-block-${Date.now()}`;
+      demo.lessons.push({
+        id,
+        school_id: String(a.p_school_id),
+        student_id: null,
+        instructor_id: String(a.p_instructor_id),
+        car_id: null,
+        start_at: String(a.p_start),
+        end_at: String(a.p_end),
+        kind: "blocked",
+        status: "booked",
+        name: String(a.p_name ?? ""),
+        meet: "lot",
+        topic: "",
+      } as (typeof demo.lessons)[number]);
+      return id;
+    },
     accept_reservation: (a) => {
       const r = (t.reservations as Row[]).find((x) => x.id === a.p_reservation_id);
       if (r) r.status = "accepted";

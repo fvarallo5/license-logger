@@ -10,16 +10,6 @@ export function HelpPage() {
   );
 }
 
-/** Booking requests move here in F06. Availability keeps today's Plan page. */
-export function ScheduleRequestsPage() {
-  return (
-    <>
-      <PageHeader title={t("shell.title.requests")} />
-      <Empty>{t("shell.requests.body")}</Empty>
-    </>
-  );
-}
-
 /** School-wide instructor pay stays on Money. This page is one instructor's own earnings. */
 export function MyPayPage() {
   return (

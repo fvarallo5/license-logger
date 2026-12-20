@@ -42,13 +42,13 @@ describe("boardHelpers", () => {
     expect(filterLessons(rows, { instructorId: "all", carId: "all", forceInstructorId: "u-3" }).map((r) => r.id)).toEqual(["b"]);
   });
 
-  it("sortBoardLessons puts booked before taught", () => {
+  it("sortBoardLessons orders by start time", () => {
     const rows = [
       { ...base, id: "t", status: "taught" },
       { ...base, id: "b", status: "booked", start_at: "2026-10-29T18:00:00.000Z" },
       { ...base, id: "i", status: "in_lesson", start_at: "2026-10-29T12:00:00.000Z" },
     ];
-    expect(sortBoardLessons(rows).map((r) => r.id)).toEqual(["i", "b", "t"]);
+    expect(sortBoardLessons(rows).map((r) => r.id)).toEqual(["i", "t", "b"]);
   });
 
   it("canMark / isLive", () => {

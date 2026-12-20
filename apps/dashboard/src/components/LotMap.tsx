@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { t } from "../l10n/t";
+import { mapTileLayer } from "../lib/mapTiles";
 import type { Lot } from "../lib/types";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite/Workers Builds. */
@@ -14,7 +15,6 @@ function pinIcon() {
   });
 }
 
-const OSM_ATTR = t("map.credit.osm");
 const DEFAULT_CENTER: L.LatLngExpression = [39.8283, -98.5795]; // continental US
 const DEFAULT_ZOOM = 4;
 
@@ -55,10 +55,8 @@ export function LotMap({
   useEffect(() => {
     if (!host.current || mapRef.current) return;
     const map = L.map(host.current, { scrollWheelZoom: false }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: OSM_ATTR,
-      maxZoom: 19,
-    }).addTo(map);
+    const tiles = mapTileLayer();
+    L.tileLayer(tiles.url, { attribution: tiles.attribution, maxZoom: 19 }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 

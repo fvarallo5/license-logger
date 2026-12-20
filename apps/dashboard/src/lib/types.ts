@@ -147,6 +147,9 @@ export interface Lesson {
   name: string;
   meet: string;
   topic: string;
+  notes?: string;
+  pickup?: string;
+  lot_id?: string | null;
 }
 export interface Car {
   id: string;
