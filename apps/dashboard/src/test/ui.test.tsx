@@ -31,7 +31,7 @@ describe("dashboard with mocked Supabase", () => {
     expect(screen.getAllByText("Lone Star Driving Academy").length).toBeGreaterThan(0);
   });
   it("lists pending drives and explains practice sign-off", async () => {
-    renderAt("/drives");
+    renderAt("/sign-offs?filter=all");
     await waitFor(() => expect(screen.getAllByText("Family signs").length).toBeGreaterThan(0));
     expect(screen.getAllByRole("button", { name: "Sign" }).length).toBeGreaterThan(0);
   });

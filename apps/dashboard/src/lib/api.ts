@@ -295,10 +295,13 @@ export async function pendingDrivesCount(sb: AppSupabase, schoolId: string): Pro
 }
 
 /** Pending sign-off queue for one school, newest first, keyset-paginated on the drives table (RLS-scoped). */
+export type PendingDriveScope = { kind?: "lesson" | "practice"; studentId?: string; driveId?: string };
+
 export async function pendingDrivesPage(
   sb: AppSupabase,
   schoolId: string,
   before: DriveCursor | null,
+  scope: PendingDriveScope = {},
   limit = PAGE_SIZE,
 ): Promise<Page<Drive, DriveCursor>> {
   let q = sb
@@ -308,6 +311,9 @@ export async function pendingDrivesPage(
     )
     .eq("school_id", schoolId)
     .eq("status", "pending");
+  if (scope.kind) q = q.eq("kind", scope.kind);
+  if (scope.studentId) q = q.eq("student_id", scope.studentId);
+  if (scope.driveId) q = q.eq("id", scope.driveId);
   if (before) q = q.or(`started_at.lt.${before.started_at},and(started_at.eq.${before.started_at},id.lt.${before.id})`);
   const rows = check(
     await q.order("started_at", { ascending: false }).order("id", { ascending: false }).limit(limit),
@@ -345,11 +351,17 @@ export async function signLesson(sb: AppSupabase, driveId: string): Promise<unkn
   );
 }
 export async function rejectDrive(sb: AppSupabase, driveId: string, reason: string): Promise<void> {
+  if (reason.trim().length < 3) throw new Error(t("api.error.voidReason"));
   check(await sb.rpc("reject_drive", { p_drive_id: driveId, p_reason: reason }));
 }
 export async function voidDrive(sb: AppSupabase, driveId: string, reason: string): Promise<void> {
   if (reason.trim().length < 3) throw new Error(t("api.error.voidReason"));
   check(await sb.rpc("void_drive", { p_drive_id: driveId, p_reason: reason }));
+}
+
+/** Desk staff nudge the family about one pending practice drive. Returns how many people were queued. */
+export async function remindFamily(sb: AppSupabase, driveId: string): Promise<number> {
+  return Number(check(await sb.rpc("remind_family", { p_drive_id: driveId })) ?? 0);
 }
 
 // ---------- maps ----------

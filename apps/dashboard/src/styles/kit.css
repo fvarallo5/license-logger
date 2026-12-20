@@ -310,8 +310,12 @@
   padding: 10px;
 }
 
+.kit-dt-card {
+  flex-wrap: wrap;
+}
+
 .kit-dt-card-body {
-  flex: 1;
+  flex: 1 1 12rem;
   min-width: 0;
 }
 

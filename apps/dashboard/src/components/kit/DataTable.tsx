@@ -25,6 +25,9 @@ export function DataTable<T>({
   caption,
   hideCaption = false,
   selectable = false,
+  selectedIds,
+  onSelectedChange,
+  canSelect,
   rowMenu,
 }: {
   rows: readonly T[];
@@ -36,11 +39,21 @@ export function DataTable<T>({
   /** Keep the caption for screen readers when a card title already says the same thing. */
   hideCaption?: boolean;
   selectable?: boolean;
+  /** Controlled selection. Leave out and the table keeps its own. */
+  selectedIds?: ReadonlySet<string>;
+  onSelectedChange?: (ids: ReadonlySet<string>) => void;
+  /** Rows that fail this get no checkbox. */
+  canSelect?: (row: T) => boolean;
   rowMenu?: (row: T) => readonly RowAction[];
 }) {
   const cards = useCardLayout();
   const [sort, setSort] = useState<{ id: string; dir: "asc" | "desc" } | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const [ownSelected, setOwnSelected] = useState<ReadonlySet<string>>(() => new Set());
+  const selected = selectedIds ?? ownSelected;
+  const setSelected = (next: ReadonlySet<string>) => {
+    if (onSelectedChange) onSelectedChange(next);
+    if (!selectedIds) setOwnSelected(next);
+  };
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuId = useId();
 
@@ -63,15 +76,14 @@ export function DataTable<T>({
   }
 
   function toggleRow(id: string) {
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setSelected(next);
   }
 
-  const ids = sorted.map(rowId);
+  const pickable = (row: T) => selectable && (canSelect ? canSelect(row) : true);
+  const ids = sorted.filter(pickable).map(rowId);
   const allOn = ids.length > 0 && ids.every((id) => selected.has(id));
 
   function toggleAll() {
@@ -87,7 +99,7 @@ export function DataTable<T>({
           const name = rowName(row);
           return (
             <li key={id} className="kit-dt-card">
-              {selectable ? (
+              {pickable(row) ? (
                 <label className="kit-check">
                   <input
                     type="checkbox"
@@ -154,12 +166,14 @@ export function DataTable<T>({
               <tr key={id}>
                 {selectable ? (
                   <td>
-                    <input
-                      type="checkbox"
-                      checked={selected.has(id)}
-                      onChange={() => toggleRow(id)}
-                      aria-label={t("kit.table.selectRow", { name })}
-                    />
+                    {pickable(row) ? (
+                      <input
+                        type="checkbox"
+                        checked={selected.has(id)}
+                        onChange={() => toggleRow(id)}
+                        aria-label={t("kit.table.selectRow", { name })}
+                      />
+                    ) : null}
                   </td>
                 ) : null}
                 {columns.map((column) => (

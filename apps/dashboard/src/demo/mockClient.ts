@@ -235,6 +235,12 @@ function demoRoleOverride(): { role?: string; pay?: boolean } {
 export function createMockClient(): SupabaseClient<Database> {
   const t = demo.tables;
   const withSchool = (m: Row): Row => ({ ...m, schools: t.schools.find((s) => s.id === m.school_id) ?? null });
+  function setDriveStatus(id: unknown, status: string, onlyKind?: string): null {
+    const drive = (t.drives as Row[]).find((d) => d.id === id && d.status === "pending");
+    if (!drive || (onlyKind && drive.kind !== onlyKind)) throw new Error("Drive not found");
+    drive.status = status;
+    return null;
+  }
   const rpcs: Record<string, (a: Row) => unknown> = {
     school_students_progress: (a) =>
       t.students
@@ -398,6 +404,14 @@ export function createMockClient(): SupabaseClient<Database> {
         r.decline_reason = a.p_reason;
       }
       return null;
+    },
+    sign_drive: (a) => setDriveStatus(a.p_drive_id, "signed", "lesson"),
+    reject_drive: (a) => setDriveStatus(a.p_drive_id, "rejected"),
+    void_drive: (a) => setDriveStatus(a.p_drive_id, "voided"),
+    remind_family: (a) => {
+      const drive = (t.drives as Row[]).find((d) => d.id === a.p_drive_id && d.status === "pending" && d.kind === "practice");
+      if (!drive) throw new Error("Only a drive waiting for a signature can be reminded.");
+      return 1;
     },
     attention_items: (a) => {
       const rows = demoAttentionRows();
