@@ -345,6 +345,35 @@ export function createMockClient(): SupabaseClient<Database> {
       });
       return id;
     },
+    invite_to_school: (a) => {
+      (t.school_invites as Row[]).push({
+        id: Date.now(),
+        school_id: a.p_school_id,
+        email: a.p_email,
+        role: a.p_role,
+        created_at: new Date().toISOString(),
+        expires_at: new Date(Date.now() + 7 * 864e5).toISOString(),
+        accepted_at: null,
+      });
+      return null;
+    },
+    revoke_invite: (a) => {
+      const rows = t.school_invites as Row[];
+      const at = rows.findIndex((r) => r.id === a.p_invite_id);
+      if (at >= 0) rows.splice(at, 1);
+      return null;
+    },
+    member_hourly_rate_cents: () => 3500,
+    update_car_compliance: (a) => {
+      const car = (t.cars as Row[]).find((c) => c.id === a.p_car_id);
+      if (car) Object.assign(car, a.p_patch as Row);
+      return null;
+    },
+    update_lot_coords: (a) => {
+      const lot = (t.lots as Row[]).find((l) => l.id === a.p_lot_id);
+      if (lot) Object.assign(lot, { lat: a.p_lat, lng: a.p_lng });
+      return null;
+    },
     add_lot: (a) => {
       const id = `lot-${Date.now()}`;
       (t.lots as Row[]).push({ id, school_id: a.p_school_id, name: a.p_name, lat: null, lng: null, is_default: !!a.p_is_default });

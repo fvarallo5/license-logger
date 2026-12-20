@@ -1,18 +1,29 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { supabase } from "../lib/supabase";
-import { inviteToSchool, invitesPage, membersPage, profileNames, revokeInvite } from "../lib/api";
+import { inviteToSchool, invitesPage, memberRateCents, membersPage, profileNames, revokeInvite } from "../lib/api";
 import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { perms } from "../lib/perms";
 import { fmtDate, roleLabel } from "../lib/format";
 import { label } from "../lib/labels";
+import { daysUntil, dueTone } from "../lib/due";
 import { formatCents } from "../lib/money";
 import { schoolTimeZone } from "../lib/time";
-import type { Role } from "../lib/types";
+import type { Member, Role } from "../lib/types";
 import { t } from "../l10n";
 import { InfoTip } from "../components/kit/InfoTip";
+import { DataTable, type DataColumn } from "../components/kit/DataTable";
 import { Badge, Card, Empty, ErrorBox, Loading, Modal, PageHeader, Pager } from "../components/ui";
+
+/** "Expires in 12 days", "Expired 3 days ago". Tone is amber within 30 days, red once past. */
+function licenseNote(days: number): { text: string; tone: "warn" | "bad" | "" } {
+  const tone = dueTone(days);
+  if (tone === "ok") return { text: "", tone: "" };
+  if (days < 0) return { text: days === -1 ? t("people.label.expiredAgoOne") : t("people.label.expiredAgo", { days: -days }), tone };
+  if (days === 0) return { text: t("people.label.expiresToday"), tone };
+  return { text: days === 1 ? t("people.label.expiresInOne") : t("people.label.expiresIn", { days }), tone };
+}
 
 export default function People() {
   const current = useSchool();
@@ -24,20 +35,77 @@ export default function People() {
   const [k, setK] = useState(0);
   const pg = usePaged((c: number | null) => membersPage(supabase, schoolId, c ?? 0, filter || undefined), `${schoolId}:${filter}`);
   const [names, setNames] = useState<Record<string, string>>({});
+  const [rates, setRates] = useState<Record<string, number | null>>({});
   useEffect(() => {
     void profileNames(
       supabase,
       pg.rows.map((r) => r.user_id),
     ).then(setNames);
   }, [pg.rows]);
-  const soon = (d: string | null) => d && new Date(d).getTime() - Date.now() < 30 * 864e5;
+  useEffect(() => {
+    if (!p.viewBilling) return;
+    let live = true;
+    void Promise.all(
+      pg.rows.map((r) =>
+        memberRateCents(supabase, schoolId, r.user_id)
+          .catch(() => null)
+          .then((cents) => [r.user_id, cents] as const),
+      ),
+    ).then((pairs) => {
+      if (live) setRates(Object.fromEntries(pairs));
+    });
+    return () => {
+      live = false;
+    };
+  }, [pg.rows, p.viewBilling, schoolId]);
+
+  const columns = useMemo<DataColumn<Member>[]>(() => {
+    const nameOf = (m: Member) => names[m.user_id] || m.user_id.slice(0, 8);
+    const cols: DataColumn<Member>[] = [
+      {
+        id: "name",
+        header: t("people.column.name"),
+        sortValue: nameOf,
+        cell: (m) => (
+          <span className="staff-name">
+            <span className="staff-dot" style={m.color ? { background: m.color } : undefined} aria-hidden />
+            {nameOf(m)}
+          </span>
+        ),
+      },
+      { id: "role", header: t("people.column.role"), sortValue: (m) => roleLabel[m.role], cell: (m) => roleLabel[m.role] },
+      {
+        id: "license",
+        header: t("people.column.license"),
+        sortValue: (m) => m.license_expires ?? "9999",
+        cell: (m) => {
+          if (!m.license_expires) return "—";
+          const note = licenseNote(daysUntil(m.license_expires, zone));
+          return (
+            <>
+              {fmtDate(m.license_expires, zone)} {note.text && <Badge tone={note.tone}>{note.text}</Badge>}
+            </>
+          );
+        },
+      },
+    ];
+    if (p.viewBilling) {
+      cols.push({
+        id: "rate",
+        header: t("people.column.rate"),
+        sortValue: (m) => rates[m.user_id] ?? -1,
+        cell: (m) => (rates[m.user_id] != null ? t("people.rate.hourly", { amount: formatCents(rates[m.user_id] as number) }) : "—"),
+      });
+    }
+    return cols;
+  }, [names, rates, zone, p.viewBilling]);
 
   return (
     <>
       <PageHeader title={t("people.title.page")} desc={t("people.hint.subtitle")}>
-        <div className="seg">
+        <div className="seg" role="group" aria-label={t("people.column.role")}>
           {(["", "instructor", "front_desk", "admin"] as const).map((r) => (
-            <button key={r} className={filter === r ? "on" : ""} onClick={() => setFilter(r)}>
+            <button key={r} className={filter === r ? "on" : ""} aria-pressed={filter === r} onClick={() => setFilter(r)}>
               {r ? roleLabel[r] : t("people.button.all")}
             </button>
           ))}
@@ -49,67 +117,46 @@ export default function People() {
           </button>
         )}
       </PageHeader>
-      <div className="grid2">
-        <Card title={t("people.title.staff")}>
-          {pg.error ? (
-            <ErrorBox error={pg.error} onRetry={pg.reload} />
-          ) : pg.loading ? (
-            <Loading />
-          ) : !pg.rows.length ? (
-            <Empty>{t("people.hint.empty")}</Empty>
-          ) : (
-            <table className="t">
-              <thead>
-                <tr>
-                  <th>{t("people.column.name")}</th>
-                  <th>{t("people.column.role")}</th>
-                  <th>{t("people.column.license")}</th>
-                  <th>{t("people.column.rate")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pg.rows.map((m) => (
-                  <tr key={m.user_id}>
-                    <td>
-                      <span
-                        style={{
-                          display: "inline-block",
-                          width: 10,
-                          height: 10,
-                          borderRadius: 3,
-                          background: m.color ?? "#CBD5E1",
-                          marginRight: 6,
-                        }}
-                      />
-                      {names[m.user_id] || <span className="mono">{m.user_id.slice(0, 8)}</span>}
-                    </td>
-                    <td>{roleLabel[m.role]}</td>
-                    <td>
-                      {m.license_expires ? (
-                        <>
-                          {fmtDate(m.license_expires, zone)}{" "}
-                          {soon(m.license_expires) && (
-                            <Badge tone={new Date(m.license_expires) < new Date() ? "bad" : "warn"}>
-                              {new Date(m.license_expires) < new Date() ? t("people.label.expired") : t("people.label.expiring")}
-                            </Badge>
-                          )}
-                        </>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td className="num">
-                      {m.hourly_rate_cents != null ? t("people.rate.hourly", { amount: formatCents(m.hourly_rate_cents) }) : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          <Pager {...pg} />
-        </Card>
-        {p.manageSchool && <Invites key={k} schoolId={schoolId} />}
-      </div>
+      <Card title={t("people.title.staff")}>
+        {pg.error ? (
+          <ErrorBox error={pg.error} onRetry={pg.reload} />
+        ) : pg.loading ? (
+          <Loading />
+        ) : !pg.rows.length ? (
+          <Empty>{t("people.hint.empty")}</Empty>
+        ) : (
+          <DataTable
+            rows={pg.rows}
+            columns={columns}
+            rowId={(m) => m.user_id}
+            rowName={(m) => names[m.user_id] || m.user_id.slice(0, 8)}
+            caption={t("people.table.caption")}
+            hideCaption
+            cardRender={(m) => {
+              const note = m.license_expires ? licenseNote(daysUntil(m.license_expires, zone)) : null;
+              return (
+                <div className="stack">
+                  <span className="staff-name">
+                    <span className="staff-dot" style={m.color ? { background: m.color } : undefined} aria-hidden />
+                    <strong>{names[m.user_id] || m.user_id.slice(0, 8)}</strong>
+                  </span>
+                  <div className="muted">{roleLabel[m.role]}</div>
+                  {m.license_expires && (
+                    <div>
+                      {fmtDate(m.license_expires, zone)} {note?.text && <Badge tone={note.tone}>{note.text}</Badge>}
+                    </div>
+                  )}
+                  {p.viewBilling && rates[m.user_id] != null && (
+                    <div className="muted">{t("people.rate.hourly", { amount: formatCents(rates[m.user_id] as number) })}</div>
+                  )}
+                </div>
+              );
+            }}
+          />
+        )}
+        <Pager {...pg} />
+      </Card>
+      {p.manageSchool && <Invites key={k} schoolId={schoolId} />}
       {inviting && (
         <InviteModal
           schoolId={schoolId}
@@ -138,7 +185,7 @@ function Invites({ schoolId }: { schoolId: string }) {
       ) : !pg.rows.length ? (
         <Empty>{t("people.hint.noInvites")}</Empty>
       ) : (
-        <table className="t">
+        <table className="t" aria-label={t("people.table.invitesCaption")}>
           <tbody>
             {pg.rows.map((i) => (
               <tr key={i.id}>
@@ -153,7 +200,9 @@ function Invites({ schoolId }: { schoolId: string }) {
                 <td>
                   <button
                     className="btn sm danger"
+                    aria-label={`${t("people.button.revoke")} ${i.email}`}
                     onClick={() => {
+                      setErr(null);
                       revokeInvite(supabase, i.id)
                         .then(pg.reload)
                         .catch((e: Error) => setErr(e.message));

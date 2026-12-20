@@ -426,6 +426,11 @@ export async function membersPage(sb: AppSupabase, schoolId: string, page: numbe
   const rows = check(await q.order("created_at").range(...pageRange(page))) as Member[];
   return offsetPage(rows, page);
 }
+/** Hourly rate in whole cents. Only owners, admins and pay-access front desk get a number. */
+export async function memberRateCents(sb: AppSupabase, schoolId: string, userId: string): Promise<number | null> {
+  const v = check(await sb.rpc("member_hourly_rate_cents", { p_school_id: schoolId, p_user_id: userId }));
+  return v == null ? null : Number(v);
+}
 export async function profileNames(sb: AppSupabase, ids: string[]): Promise<Record<string, string>> {
   if (!ids.length) return {};
   const { data } = await sb.from("profiles").select("id, full_name").in("id", ids);
