@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Bell, Menu, Search } from "lucide-react";
+import { Menu, Search } from "lucide-react";
+import { AttentionBell } from "../components/AttentionBell";
 import { PwaChrome } from "../components/PwaChrome";
 import { t } from "../l10n/t";
 import { roleLabel } from "../lib/format";
 import { supabase, isDemo } from "../lib/supabase";
-import { perms } from "../lib/perms";
 import { applyTheme, readTheme, type ThemeMode } from "../lib/theme";
 import type { Membership } from "../lib/types";
-import { usePendingSignoffs } from "../lib/usePendingSignoffs";
+import { AttentionProvider, useAttention } from "../lib/useAttention";
 import { RailIcon } from "./icons";
 import { matchPage, railEntries } from "./pages";
 
@@ -47,10 +47,17 @@ function useNarrowScreen(): boolean {
   return narrow;
 }
 
-export function DeskShell({ current, memberships, email, name, selectSchool, children }: DeskProps) {
+export function DeskShell(props: DeskProps) {
+  return (
+    <AttentionProvider schoolId={props.current.school_id}>
+      <DeskFrame {...props} />
+    </AttentionProvider>
+  );
+}
+
+function DeskFrame({ current, memberships, email, name, selectSchool, children }: DeskProps) {
   const location = useLocation();
-  const p = perms(current);
-  const pending = usePendingSignoffs(supabase, current.school_id, p.reviewDrives);
+  const attention = useAttention();
   const [theme, setTheme] = useState<ThemeMode>(() => readTheme());
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -109,7 +116,7 @@ export function DeskShell({ current, memberships, email, name, selectSchool, chi
   }
 
   function itemName(label: string, badge: "signoffs" | null) {
-    const count = badge === "signoffs" ? pending.count : 0;
+    const count = badge === "signoffs" ? attention.signOffs : 0;
     return count > 0 ? t("shell.badge.name", { label, count }) : label;
   }
 
@@ -131,7 +138,7 @@ export function DeskShell({ current, memberships, email, name, selectSchool, chi
       >
         <span className="rail-ico">
           <RailIcon name={entry.icon} />
-          {entry.badge === "signoffs" && pending.count > 0 ? <i className="rail-dot" aria-hidden /> : null}
+          {entry.badge === "signoffs" && attention.signOffs > 0 ? <i className="rail-dot" aria-hidden /> : null}
         </span>
         <span className="rail-label">{label}</span>
       </Link>
@@ -220,9 +227,7 @@ export function DeskShell({ current, memberships, email, name, selectSchool, chi
                 readOnly
               />
             </div>
-            <button type="button" className="btn icon ghost bell-btn" aria-label={t("shell.bell.label")}>
-              <Bell size={20} strokeWidth={1.8} aria-hidden />
-            </button>
+            <AttentionBell />
           </header>
           <main id="main" className="page">
             {isDemo ? <div className="demo-banner">{t("shell.demo")}</div> : null}

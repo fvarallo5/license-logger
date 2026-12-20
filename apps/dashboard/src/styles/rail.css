@@ -295,10 +295,66 @@ select.topbar-school {
   display: none;
 }
 
-.bell-btn {
+.bell-wrap {
+  position: relative;
   margin-left: auto;
+}
+
+.bell-btn {
+  position: relative;
   min-width: 44px;
   min-height: 44px;
+}
+
+.bell-count {
+  position: absolute;
+  top: 4px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--bad);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bell-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(480px, 70vh);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  z-index: 30;
+  padding: 8px 12px 12px;
+}
+
+.bell-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bell-pop-head h2 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.bell-pop-head a {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
 }
 
 .nest-tabs {

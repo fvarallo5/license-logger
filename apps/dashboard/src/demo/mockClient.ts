@@ -104,6 +104,122 @@ class Query implements PromiseLike<Res> {
   }
 }
 
+const ATTENTION_KIND_ORDER = [
+  "drive_waiting_school",
+  "drive_waiting_family",
+  "request_new",
+  "lesson_unmarked",
+  "lesson_no_car",
+  "staff_license_expiring",
+  "car_due",
+  "invoice_overdue",
+  "student_milestone",
+];
+
+function demoAttentionRows(): Record<string, unknown>[] {
+  const over = demoRoleOverride();
+  const role = over.role ?? "owner";
+  const pay = role === "owner" || role === "admin" || Boolean(over.pay);
+  const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const bag = globalThis as typeof globalThis & {
+    __LL_ATTENTION_CALLS__?: number;
+    __LL_ATTENTION_ROWS__?: Record<string, unknown>[] | null;
+  };
+  bag.__LL_ATTENTION_CALLS__ = (bag.__LL_ATTENTION_CALLS__ ?? 0) + 1;
+  if (bag.__LL_ATTENTION_ROWS__) return bag.__LL_ATTENTION_ROWS__;
+  let rows: Record<string, unknown>[] = [
+    {
+      kind: "lesson_unmarked",
+      entity: "lessons",
+      entity_id: "l-1",
+      happened_at: ago(1),
+      severity: "high",
+      args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo", instructor_id: "u-2" },
+    },
+    {
+      kind: "request_new",
+      entity: "reservations",
+      entity_id: "res-1",
+      happened_at: ago(2),
+      severity: "medium",
+      args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo", instructor_id: "u-2" },
+    },
+    {
+      kind: "drive_waiting_school",
+      entity: "drives",
+      entity_id: "d-3",
+      happened_at: ago(3),
+      severity: "high",
+      args: { student_id: "s-3", first_name: "Liam", last_name: "Dawson", instructor_id: "u-2" },
+    },
+    {
+      kind: "lesson_no_car",
+      entity: "lessons",
+      entity_id: "l-2",
+      happened_at: ago(4),
+      severity: "high",
+      args: { student_id: "s-2", first_name: "Maya", last_name: "Chen", instructor_id: "u-3" },
+    },
+    {
+      kind: "staff_license_expiring",
+      entity: "school_members",
+      entity_id: "u-3",
+      happened_at: ago(5),
+      severity: "medium",
+      args: { full_name: "Priya Shah", role: "instructor", days_left: 12 },
+    },
+    {
+      kind: "car_due",
+      entity: "cars",
+      entity_id: "car-2",
+      happened_at: ago(6),
+      severity: "medium",
+      args: { name: "White Corolla", assigned_user_id: "u-3" },
+    },
+    {
+      kind: "student_milestone",
+      entity: "students",
+      entity_id: "s-1",
+      happened_at: ago(8),
+      severity: "medium",
+      args: {
+        student_id: "s-1",
+        first_name: "Jordan",
+        last_name: "Castillo",
+        instructor_id: "u-2",
+        requirements: [{ requirement: "total", remaining_minutes: 120, target_minutes: 1800 }],
+      },
+    },
+    {
+      kind: "drive_waiting_family",
+      entity: "drives",
+      entity_id: "d-1",
+      happened_at: ago(9),
+      severity: "medium",
+      args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo" },
+    },
+    {
+      kind: "invoice_overdue",
+      entity: "invoices",
+      entity_id: "inv-1",
+      happened_at: ago(10),
+      severity: "high",
+      args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo", doc_number: "INV-1001", balance_cents: 20000 },
+    },
+  ];
+  if (!pay) rows = rows.filter((row) => row.kind !== "invoice_overdue");
+  if (role === "instructor") {
+    rows = rows.filter((row) => {
+      const args = (row.args ?? {}) as Record<string, unknown>;
+      if (row.kind === "staff_license_expiring") return row.entity_id === "u-2";
+      if (row.kind === "car_due") return args.assigned_user_id === "u-2";
+      if (row.kind === "invoice_overdue" || row.kind === "drive_waiting_family") return false;
+      return args.instructor_id === "u-2";
+    });
+  }
+  return rows;
+}
+
 function demoRoleOverride(): { role?: string; pay?: boolean } {
   const bag = globalThis as typeof globalThis & { __LL_DEMO_ROLE__?: string; __LL_DEMO_PAY__?: boolean };
   const allowed = ["owner", "admin", "front_desk", "instructor"];
@@ -249,11 +365,21 @@ export function createMockClient(): SupabaseClient<Database> {
       }
       return null;
     },
+    attention_items: (a) => {
+      const rows = demoAttentionRows();
+      const limit = Math.min(200, Math.max(1, Number(a.p_limit ?? 50)));
+      return rows.slice(0, limit);
+    },
+    attention_counts: () => {
+      const rows = demoAttentionRows();
+      return ATTENTION_KIND_ORDER.map((kind) => ({ kind, total: rows.filter((row) => row.kind === kind).length }));
+    },
   };
   const ok = (data: unknown) => Promise.resolve({ data, error: null });
   const session = { access_token: "demo", user: { id: demo.me, email: "owner@example.com" } };
   const client = {
     from: (table: string) => {
+      if (table === "lessons") return new Query(demo.lessons as unknown as Row[]);
       if (table !== "school_members") return new Query(t[table] ?? []);
       const over = demoRoleOverride();
       const rows = t.school_members.map(withSchool).map((row) => {
@@ -270,7 +396,11 @@ export function createMockClient(): SupabaseClient<Database> {
     },
     auth: {
       // ?signedout in the URL shows the sign-in screen in demo mode
-      getSession: () => ok({ session: typeof location !== "undefined" && location.search.includes("signedout") ? null : session }),
+      getSession: () => {
+        if (typeof location !== "undefined" && location.search.includes("signedout")) return ok({ session: null });
+        const id = demoRoleOverride().role === "instructor" ? "u-2" : demo.me;
+        return ok({ session: { ...session, user: { ...session.user, id } } });
+      },
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signInWithPassword: () => ok({ session }),
       signUp: () => ok({ session: null, user: null }),
