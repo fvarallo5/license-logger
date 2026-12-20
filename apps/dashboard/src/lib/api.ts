@@ -106,6 +106,18 @@ export async function studentsPage(
   const last = rows[rows.length - 1];
   return { rows, next: rows.length === limit && last ? { last: last.last_name, first: last.first_name, id: last.student_id } : null };
 }
+/** Walks `school_students_progress` to the end so the desk can filter and page the whole roster in the browser. */
+export async function allStudentsProgress(sb: AppSupabase, schoolId: string): Promise<StudentProgressRow[]> {
+  const out: StudentProgressRow[] = [];
+  let cursor: StudentCursor | null = null;
+  for (let i = 0; i < 20; i++) {
+    const page: Page<StudentProgressRow, StudentCursor> = await studentsPage(sb, schoolId, cursor, 500);
+    out.push(...page.rows);
+    if (!page.next) break;
+    cursor = page.next;
+  }
+  return out;
+}
 export interface NewStudent {
   first_name: string;
   last_name: string;
@@ -172,6 +184,91 @@ export async function formerStudentsPage(sb: AppSupabase, schoolId: string, page
       .range(...pageRange(page)),
   ) as Enrollment[];
   return offsetPage(rows, page);
+}
+
+// ---------- student page tabs ----------
+export async function studentLessons(sb: AppSupabase, schoolId: string, studentId: string): Promise<Lesson[]> {
+  return check(
+    await sb
+      .from("lessons")
+      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .order("start_at", { ascending: false })
+      .limit(200),
+  ) as Lesson[];
+}
+/** Every drive for one student, newest first, walking `list_drives` to the end. */
+export async function allStudentDrives(sb: AppSupabase, studentId: string): Promise<DriveListRow[]> {
+  const out: DriveListRow[] = [];
+  let cursor: DriveCursor | null = null;
+  for (let i = 0; i < 10; i++) {
+    const page: Page<DriveListRow, DriveCursor> = await studentDrivesPage(sb, studentId, cursor, 200);
+    out.push(...page.rows);
+    if (!page.next) break;
+    cursor = page.next;
+  }
+  return out;
+}
+export type StudentInvoice = {
+  id: string;
+  doc_number: string | null;
+  txn_date: string;
+  status: string;
+  total_cents: number;
+  balance_cents: number;
+};
+export type StudentPackage = { id: string; hours_left: number; hours_total: number; status: string };
+export async function studentBilling(
+  sb: AppSupabase,
+  schoolId: string,
+  studentId: string,
+): Promise<{ invoices: StudentInvoice[]; packages: StudentPackage[] }> {
+  const [invoices, packages] = await Promise.all([
+    sb
+      .from("invoices")
+      .select("id, doc_number, txn_date, status, total_cents, balance_cents")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .order("txn_date", { ascending: false })
+      .limit(100),
+    sb
+      .from("student_packages")
+      .select("id, hours_left, hours_total, status")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .limit(50),
+  ]);
+  return { invoices: check(invoices) as StudentInvoice[], packages: check(packages) as StudentPackage[] };
+}
+export type FamilyLinkRow = { id: string; relationship: string; status: string; can_sign: boolean; user_id: string };
+export type SupervisorRow = { id: string; name: string; relationship: string; can_sign: boolean; active: boolean };
+export async function studentFamily(
+  sb: AppSupabase,
+  schoolId: string,
+  studentId: string,
+): Promise<{ links: FamilyLinkRow[]; supervisors: SupervisorRow[] }> {
+  const [links, supervisors] = await Promise.all([
+    sb
+      .from("family_links")
+      .select("id, relationship, status, can_sign, user_id")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .limit(50),
+    sb
+      .from("supervisors")
+      .select("id, name, relationship, can_sign, active")
+      .eq("school_id", schoolId)
+      .eq("student_id", studentId)
+      .limit(50),
+  ]);
+  return { links: check(links) as FamilyLinkRow[], supervisors: check(supervisors) as SupervisorRow[] };
+}
+export async function createFamilyInvite(sb: AppSupabase, studentId: string, email: string): Promise<{ code: string }> {
+  const out = check(await sb.rpc("create_family_invite", { p_student_id: studentId, p_email: email.trim() || undefined })) as {
+    code?: string;
+  } | null;
+  return { code: out?.code ?? "" };
 }
 
 // ---------- progress & resources ----------

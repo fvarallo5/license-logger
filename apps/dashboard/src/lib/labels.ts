@@ -161,7 +161,23 @@ export const seatLabels = {
   inactive: t("label.seat.inactive"),
 } as const;
 
+/** Roster filter and header pill. Derived from the seat and the goals, not stored. */
+export const rosterStatusLabels = {
+  active: t("label.rosterStatus.active"),
+  ready: t("label.rosterStatus.ready"),
+  graduated: t("label.rosterStatus.graduated"),
+} as const;
+
+export const relationshipLabels = {
+  parent: t("label.relationship.parent"),
+  guardian: t("label.relationship.guardian"),
+  instructor: t("label.relationship.instructor"),
+  other: t("label.relationship.other"),
+} as const;
+
 export const LABEL_GROUPS = {
+  rosterStatus: rosterStatusLabels,
+  relationship: relationshipLabels,
   lessonKind: lessonKindLabels,
   driveKind: driveKindLabels,
   contactKind: contactKindLabels,

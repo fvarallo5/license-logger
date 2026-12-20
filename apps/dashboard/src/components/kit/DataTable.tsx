@@ -23,6 +23,7 @@ export function DataTable<T>({
   rowName,
   cardRender,
   caption,
+  hideCaption = false,
   selectable = false,
   rowMenu,
 }: {
@@ -32,6 +33,8 @@ export function DataTable<T>({
   rowName: (row: T) => string;
   cardRender: (row: T) => ReactNode;
   caption: string;
+  /** Keep the caption for screen readers when a card title already says the same thing. */
+  hideCaption?: boolean;
   selectable?: boolean;
   rowMenu?: (row: T) => readonly RowAction[];
 }) {
@@ -114,7 +117,7 @@ export function DataTable<T>({
   return (
     <div className="kit-dt-scroll">
       <table className="t kit-dt-table">
-        <caption className="kit-caption">{caption}</caption>
+        <caption className={hideCaption ? "kit-caption kit-sr" : "kit-caption"}>{caption}</caption>
         <thead>
           <tr>
             {selectable ? (
