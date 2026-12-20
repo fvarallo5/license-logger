@@ -680,8 +680,8 @@ export async function declineReservation(sb: AppSupabase, reservationId: string,
 export async function listPackageCatalog(sb: AppSupabase, schoolId: string): Promise<import("./types").PackageCatalog[]> {
   return check(
     await sb
-      .from("package_catalog")
-      .select("id, school_id, name, hours, price, kind, active")
+      .from("package_catalog_desk")
+      .select("id, school_id, name, hours, price_cents, kind, active")
       .eq("school_id", schoolId)
       .eq("active", true)
       .order("hours"),
@@ -690,13 +690,13 @@ export async function listPackageCatalog(sb: AppSupabase, schoolId: string): Pro
 
 export async function upsertPackageCatalog(
   sb: AppSupabase,
-  row: { id?: string; schoolId: string; name: string; hours: number; price: number; kind?: string },
+  row: { id?: string; schoolId: string; name: string; hours: number; priceCents: number; kind?: string },
 ): Promise<string> {
   if (row.id) {
     check(
       await sb
         .from("package_catalog")
-        .update({ name: row.name, hours: row.hours, price: row.price, kind: row.kind ?? "btw" })
+        .update({ name: row.name, hours: row.hours, price_cents: row.priceCents, kind: row.kind ?? "btw" })
         .eq("id", row.id)
         .eq("school_id", row.schoolId)
         .select("id")
@@ -711,7 +711,7 @@ export async function upsertPackageCatalog(
         school_id: row.schoolId,
         name: row.name,
         hours: row.hours,
-        price: row.price,
+        price_cents: row.priceCents,
         kind: row.kind ?? "btw",
         active: true,
       })
@@ -762,7 +762,9 @@ export async function listInvoices(sb: AppSupabase, schoolId: string): Promise<i
   return check(
     await sb
       .from("invoices")
-      .select("id, school_id, student_id, doc_number, txn_date, due_date, total, balance, status, memo, sync_status, created_at")
+      .select(
+        "id, school_id, student_id, doc_number, txn_date, due_date, total_cents, balance_cents, status, memo, sync_status, created_at, students(first_name, last_name)",
+      )
       .eq("school_id", schoolId)
       .order("txn_date", { ascending: false })
       .limit(100),
@@ -776,45 +778,36 @@ export async function recordPayment(
     customerId: string;
     invoiceId?: string | null;
     studentId?: string | null;
-    amount: number;
+    amountCents: number;
     method?: string;
     reference?: string;
     receivedOn?: string;
   },
 ): Promise<string> {
-  try {
-    const id = check(
-      await sb.rpc("record_invoice_payment", {
-        p_school_id: args.schoolId,
-        p_customer_id: args.customerId,
-        p_invoice_id: args.invoiceId ?? null,
-        p_student_id: args.studentId ?? null,
-        p_amount: args.amount,
-        p_method: args.method ?? "cash",
-        p_reference: args.reference ?? "",
-        p_received_on: args.receivedOn ?? null,
-      }),
-    );
-    return String(id);
-  } catch {
-    const data = check(
-      await sb
-        .from("payments")
-        .insert({
-          school_id: args.schoolId,
-          customer_id: args.customerId,
-          invoice_id: args.invoiceId ?? null,
-          student_id: args.studentId ?? null,
-          amount: args.amount,
-          method: args.method ?? "cash",
-          reference: args.reference ?? "",
-          received_on: args.receivedOn ?? new Date().toISOString().slice(0, 10),
-        })
-        .select("id")
-        .single(),
-    ) as { id: string };
-    return data.id;
-  }
+  if (!Number.isInteger(args.amountCents) || args.amountCents <= 0) throw new Error(t("api.error.paymentAmount"));
+  const id = check(
+    await sb.rpc("record_invoice_payment", {
+      p_school_id: args.schoolId,
+      p_customer_id: args.customerId,
+      p_invoice_id: args.invoiceId ?? null,
+      p_student_id: args.studentId ?? null,
+      p_amount_cents: args.amountCents,
+      p_method: args.method ?? "cash",
+      p_reference: args.reference ?? "",
+      p_received_on: args.receivedOn ?? null,
+    }),
+  );
+  return String(id);
+}
+
+export type InvoiceTotals = { outstanding_cents: number; collected_cents: number };
+
+/** Outstanding balance and money received between two dates (inclusive), summed by the server. */
+export async function invoiceTotals(sb: AppSupabase, schoolId: string, from: string, to: string): Promise<InvoiceTotals> {
+  const data = check(await sb.rpc("invoice_money_totals", { p_school_id: schoolId, p_month_start: from, p_month_end: to })) as
+    InvoiceTotals[] | InvoiceTotals | null;
+  const row = Array.isArray(data) ? data[0] : data;
+  return { outstanding_cents: Number(row?.outstanding_cents ?? 0), collected_cents: Number(row?.collected_cents ?? 0) };
 }
 
 export async function listBillingCustomers(
@@ -893,49 +886,27 @@ export async function updateLotCoords(
 }
 
 // ---------- instructor pay ----------
-export type InstructorPayRow = { instructor_id: string; hours: number; rate: number; amount: number };
+export type InstructorPayRow = { instructor_id: string; hours: number; rate_cents: number; amount_cents: number };
+export type InstructorPay = { rows: InstructorPayRow[]; total_cents: number };
 
+/** Rows and the total row for a period. Both come from the server. */
 export async function computeInstructorPay(
   sb: AppSupabase,
   schoolId: string,
   periodStart: string,
   periodEnd: string,
-): Promise<InstructorPayRow[]> {
-  try {
-    return check(
-      await sb.rpc("compute_instructor_pay", {
-        p_school_id: schoolId,
-        p_period_start: periodStart,
-        p_period_end: periodEnd,
-      }),
-    ) as InstructorPayRow[];
-  } catch {
-    // Client-side fallback for demo / pre-migration: taught lessons × member_hourly_rate RPC or 0
-    const lessons = check(
-      await sb.rpc("school_schedule", {
-        p_school_id: schoolId,
-        p_from: periodStart + "T00:00:00.000Z",
-        p_to: periodEnd + "T23:59:59.999Z",
-      }),
-    ) as { instructor_id: string; start_at: string; end_at: string; status: string }[];
-    const taught = lessons.filter((l) => l.status === "taught");
-    const by: Record<string, number> = {};
-    for (const l of taught) {
-      const hrs = (new Date(l.end_at).getTime() - new Date(l.start_at).getTime()) / 3600000;
-      by[l.instructor_id] = (by[l.instructor_id] ?? 0) + hrs;
-    }
-    const out: InstructorPayRow[] = [];
-    for (const [instructor_id, hours] of Object.entries(by)) {
-      let rate = 0;
-      try {
-        rate = Number(check(await sb.rpc("member_hourly_rate", { p_school_id: schoolId, p_user_id: instructor_id }))) || 0;
-      } catch {
-        rate = 0;
-      }
-      out.push({ instructor_id, hours: Math.round(hours * 100) / 100, rate, amount: Math.round(hours * rate * 100) / 100 });
-    }
-    return out;
-  }
+): Promise<InstructorPay> {
+  const args = { p_school_id: schoolId, p_period_start: periodStart, p_period_end: periodEnd };
+  const [rows, total] = await Promise.all([sb.rpc("compute_instructor_pay_cents", args), sb.rpc("instructor_pay_total_cents", args)]);
+  return {
+    rows: (check(rows) as InstructorPayRow[]).map((r) => ({
+      instructor_id: r.instructor_id,
+      hours: Number(r.hours),
+      rate_cents: Number(r.rate_cents),
+      amount_cents: Number(r.amount_cents),
+    })),
+    total_cents: Number(check(total) ?? 0),
+  };
 }
 
 // ---------- portal / family ----------

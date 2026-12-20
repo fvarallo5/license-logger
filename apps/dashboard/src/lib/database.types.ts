@@ -2710,6 +2710,14 @@ export type Database = {
           supervisor_name: string;
         }[];
       };
+      instructor_pay_total_cents: {
+        Args: {
+          p_period_end: string;
+          p_period_start: string;
+          p_school_id: string;
+        };
+        Returns: number;
+      };
       invite_to_school: {
         Args: {
           p_access?: Json;
@@ -2718,6 +2726,17 @@ export type Database = {
           p_school_id: string;
         };
         Returns: string;
+      };
+      invoice_money_totals: {
+        Args: {
+          p_month_end: string;
+          p_month_start: string;
+          p_school_id: string;
+        };
+        Returns: {
+          collected_cents: number;
+          outstanding_cents: number;
+        }[];
       };
       join_school_with_code: {
         Args: { p_join_code: string; p_student_id: string };

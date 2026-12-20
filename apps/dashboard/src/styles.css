@@ -2194,3 +2194,34 @@ nav.tabs {
     overflow: visible;
   }
 }
+
+.pkg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.pkg-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pkg-card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+.pkg-price {
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.pkg-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}

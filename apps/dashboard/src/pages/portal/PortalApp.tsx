@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { friendly, getStudent, listInvoices, listMyFamilyLinks, requestSlot, ruleProgress } from "../../lib/api";
 import { invoiceStatusLabel } from "../../lib/labels";
+import { formatCents } from "../../lib/money";
 import { useSession } from "../../session";
 import { t } from "../../l10n";
 import { InfoTip } from "../../components/kit/InfoTip";
@@ -16,7 +17,7 @@ export default function PortalApp() {
   const [err, setErr] = useState<string | null>(null);
   const [studentId, setStudentId] = useState<string>("");
   const [hours, setHours] = useState<string>("");
-  const [invoices, setInvoices] = useState<{ doc_number: string | null; balance: number; status: string }[]>([]);
+  const [invoices, setInvoices] = useState<{ doc_number: string | null; balance_cents: number; status: string }[]>([]);
   const [note, setNote] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -52,7 +53,9 @@ export default function PortalApp() {
         setHours(String(practice));
         const inv = await listInvoices(supabase, link.school_id).catch(() => []);
         setInvoices(
-          inv.filter((i) => i.student_id === studentId).map((i) => ({ doc_number: i.doc_number, balance: i.balance, status: i.status })),
+          inv
+            .filter((i) => i.student_id === studentId)
+            .map((i) => ({ doc_number: i.doc_number, balance_cents: i.balance_cents, status: i.status })),
         );
       } catch {
         setHours("—");
@@ -165,7 +168,7 @@ export default function PortalApp() {
                       {t("portal.invoice.line", {
                         doc: i.doc_number || t("portal.label.invoice"),
                         status: invoiceStatusLabel(i.status),
-                        amount: Number(i.balance).toFixed(2),
+                        amount: formatCents(i.balance_cents),
                       })}
                     </li>
                   ))}

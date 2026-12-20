@@ -290,7 +290,26 @@ export function createMockClient(): SupabaseClient<Database> {
       return null;
     },
     qbo_sync_status: () => [],
-    compute_instructor_pay: (a) => {
+    invoice_money_totals: (a) => {
+      const invoices = (t.invoices as Row[]).filter(
+        (i) => i.school_id === a.p_school_id && ["open", "partially_paid"].includes(String(i.status)),
+      );
+      const payments = (t.payments as Row[]).filter(
+        (p) =>
+          p.school_id === a.p_school_id &&
+          String(p.received_on) >= String(a.p_month_start) &&
+          String(p.received_on) <= String(a.p_month_end),
+      );
+      return [
+        {
+          outstanding_cents: invoices.reduce((s, i) => s + Number(i.balance_cents), 0),
+          collected_cents: payments.reduce((s, p) => s + Number(p.amount_cents), 0),
+        },
+      ];
+    },
+    instructor_pay_total_cents: (a) =>
+      (rpcs.compute_instructor_pay_cents(a) as { amount_cents: number }[]).reduce((s, r) => s + r.amount_cents, 0),
+    compute_instructor_pay_cents: (a) => {
       const taught = demo.lessons.filter(
         (l) =>
           l.status === "taught" &&
@@ -305,11 +324,10 @@ export function createMockClient(): SupabaseClient<Database> {
       return Object.entries(by).map(([instructor_id, hours]) => ({
         instructor_id,
         hours: Math.round(hours * 100) / 100,
-        rate: 35,
-        amount: Math.round(hours * 35 * 100) / 100,
+        rate_cents: 3500,
+        amount_cents: Math.round(hours * 3500),
       }));
     },
-    member_hourly_rate: () => 35,
     request_slot: () => `res-${Date.now()}`,
     create_school: () => demo.school,
     add_car: (a) => {
@@ -373,7 +391,24 @@ export function createMockClient(): SupabaseClient<Database> {
       } as (typeof demo.lessons)[number]);
       return id;
     },
-    record_invoice_payment: () => `pay-${Date.now()}`,
+    record_invoice_payment: (a) => {
+      const cents = Number(a.p_amount_cents);
+      const invoice = (t.invoices as Row[]).find((i) => i.id === a.p_invoice_id);
+      if (invoice) {
+        const left = Math.max(0, Number(invoice.balance_cents) - cents);
+        invoice.balance_cents = left;
+        invoice.status = left === 0 ? "paid" : "partially_paid";
+      }
+      const id = `pay-${Date.now()}`;
+      (t.payments as Row[]).push({
+        id,
+        school_id: a.p_school_id,
+        invoice_id: a.p_invoice_id,
+        amount_cents: cents,
+        received_on: new Date().toISOString().slice(0, 10),
+      });
+      return id;
+    },
     add_block: (a) => {
       const id = `l-block-${Date.now()}`;
       demo.lessons.push({
@@ -428,6 +463,7 @@ export function createMockClient(): SupabaseClient<Database> {
   const client = {
     from: (table: string) => {
       if (table === "lessons") return new Query(demo.lessons as unknown as Row[]);
+      if (table === "package_catalog_desk") return new Query(t.package_catalog);
       if (table !== "school_members") return new Query(t[table] ?? []);
       const over = demoRoleOverride();
       const rows = t.school_members.map(withSchool).map((row) => {
