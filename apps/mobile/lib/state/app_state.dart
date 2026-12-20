@@ -77,10 +77,8 @@ class AppState extends ChangeNotifier {
 
   double get liveMiles => gps.currentMiles;
 
-  int get liveCreditedSeconds => HourCredit.creditedSeconds(
-        durationSeconds: liveElapsed.inSeconds,
-        miles: liveMiles,
-      );
+  int get liveCreditedSeconds =>
+      HourCredit.creditedSeconds(durationSeconds: liveElapsed.inSeconds);
 
   double get liveCreditedHours => liveCreditedSeconds / 3600;
 
@@ -157,7 +155,6 @@ class AppState extends ChangeNotifier {
     return HourCredit.creditedNightSeconds(
       durationSeconds: liveElapsed.inSeconds,
       nightSeconds: _liveNightSeconds,
-      miles: liveMiles,
     );
   }
 
@@ -356,17 +353,6 @@ class AppState extends ChangeNotifier {
     live = null;
     liveElapsed = Duration.zero;
     _tick?.cancel();
-    if (!HourCredit.canLog(durationSeconds: durationSeconds, miles: miles)) {
-      lessons = lessons.where((l) => l.id != open.id).toList();
-      await _store.saveLessons(lessons);
-      error = HourCredit.tooShortMessage;
-      lastAutoDetectMessage = HourCredit.tooShortMessage;
-      autoDetect.resumeAfterTrip();
-      _stopInFlight = false;
-      await _syncAutoDetectMonitoring();
-      notifyListeners();
-      return;
-    }
     final done = open.copyWith(
       end: end,
       durationSeconds: durationSeconds,
@@ -396,12 +382,6 @@ class AppState extends ChangeNotifier {
     String notes = '',
     DriveKind kind = DriveKind.practice,
   }) async {
-    final durationSeconds = end.difference(start).inSeconds;
-    if (!HourCredit.canLog(durationSeconds: durationSeconds, miles: miles)) {
-      error = HourCredit.tooShortMessage;
-      notifyListeners();
-      return false;
-    }
     final split = clock.split(start, end);
     final lesson = Lesson(
       id: DateTime.now().microsecondsSinceEpoch.toString(),

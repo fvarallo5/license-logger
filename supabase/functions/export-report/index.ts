@@ -87,8 +87,23 @@ Deno.serve(async (req) => {
       "drive_id, method, supervisor_name, initials, signed_at, snapshot_sha256",
     )
       .eq("drive_id", drive_id).maybeSingle();
+    const { data: trained } = await db.from("drive_skills")
+      .select("skill_catalog(label, sort)")
+      .eq("drive_id", drive_id);
     // deno-lint-ignore no-explicit-any -- untyped external JSON (QuickBooks API / PostgREST embed)
-    const drive = { ...(d as any), supervisor_name: (d as any).supervisors?.name ?? null } as Drive;
+    const trainedLabels = ((trained ?? []) as any[]).flatMap((row) => {
+      const cat = Array.isArray(row.skill_catalog) ? row.skill_catalog[0] : row.skill_catalog;
+      return cat && typeof cat.label === "string" ? [{ label: cat.label as string, sort: Number(cat.sort) || 0 }] : [];
+    }).sort((a: { label: string; sort: number }, b: { label: string; sort: number }) =>
+      a.sort - b.sort || a.label.localeCompare(b.label)
+    ).map((row: { label: string }) => row.label);
+    // deno-lint-ignore no-explicit-any -- untyped external JSON (QuickBooks API / PostgREST embed)
+    const raw = d as any;
+    const drive = {
+      ...raw,
+      supervisor_name: raw.supervisors?.name ?? null,
+      skills: trainedLabels.length > 0 ? trainedLabels : raw.skills,
+    } as Drive;
     bytes = await renderDrivePdf({ student, drive, signoff: (so as Signoff) ?? null, generatedAt, exportId });
     kind = "drive_pdf";
     ext = "pdf";
@@ -107,14 +122,18 @@ Deno.serve(async (req) => {
     const drives: Drive[] = [];
     let cursor: { t: string; id: string } | null = null;
     while (drives.length < MAX_DRIVES) {
-      const { data: page, error } = await db.rpc("list_drives", {
+      const listed = await db.rpc("list_drives", {
         p_student_id: student_id,
         p_before_started_at: cursor?.t ?? null,
         p_before_id: cursor?.id ?? null,
         p_limit: 200,
       });
-      if (error) return json(req, { error: error.message }, pgStatus(error.code));
-      const rows = (page ?? []) as Drive[];
+      if (listed.error) return json(req, { error: listed.error.message }, pgStatus(listed.error.code));
+      const page = (listed.data ?? []) as (Drive & { skill_labels?: string[] | null })[];
+      const rows = page.map((row) => ({
+        ...row,
+        skills: row.skill_labels && row.skill_labels.length > 0 ? row.skill_labels : row.skills,
+      }));
       drives.push(...rows);
       if (rows.length < 200) break;
       cursor = { t: rows[rows.length - 1].started_at, id: rows[rows.length - 1].id };

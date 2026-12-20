@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../format.dart';
 import '../models/lesson.dart';
-import '../services/hour_credit.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../screens/log_lesson_sheet.dart';
@@ -87,7 +86,7 @@ class StartTripCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       live == null
-                          ? '15 miles per hour of driving to save'
+                          ? 'Hours follow the clock. Miles are recorded.'
                           : _liveHint(state),
                       style: TextStyle(
                         fontSize: 12,
@@ -157,9 +156,7 @@ class StartTripCard extends StatelessWidget {
               child: Text(
                 state.error!,
                 style: TextStyle(
-                  color: state.error == HourCredit.tooShortMessage
-                      ? AppColors.accent
-                      : (driving ? scheme.error : AppColors.yellowSoft),
+                  color: driving ? scheme.error : AppColors.yellowSoft,
                   fontSize: 13,
                   fontWeight: FontWeight.w900,
                 ),
@@ -173,14 +170,6 @@ class StartTripCard extends StatelessWidget {
 }
 
 String _liveHint(AppState state) {
-  final need = HourCredit.minMilesFor(state.liveElapsed);
-  final left = HourCredit.milesNeeded(
-    durationSeconds: state.liveElapsed.inSeconds,
-    miles: state.liveMiles,
-  );
-  if (left > 0.05) {
-    return '${formatMiles(state.liveMiles)} · need ${formatMiles(need)} to save';
-  }
   return '${formatMiles(state.liveMiles)} · ${formatHours(state.liveCreditedHours)} counts';
 }
 

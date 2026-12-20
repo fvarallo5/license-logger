@@ -11,7 +11,7 @@
 // Pure Dart (no Flutter), so it can be unit-tested against student_rule_progress().
 import 'state_rules.dart';
 
-/// One credited drive for state-rule math. GPS hours already passed HourCredit.
+/// One credited drive for state-rule math. Minutes are clock time.
 class DriveLog {
   const DriveLog({
     required this.id,
