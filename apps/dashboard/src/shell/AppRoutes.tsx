@@ -16,7 +16,6 @@ const StudentDetail = lazy(() => import("../pages/StudentDetail"));
 const SignOffs = lazy(() => import("../pages/SignOffs"));
 const People = lazy(() => import("../pages/People"));
 const Settings = lazy(() => import("../pages/Settings"));
-const QuickBooks = lazy(() => import("../pages/QuickBooks"));
 const Packages = lazy(() => import("../pages/Packages"));
 const Pay = lazy(() => import("../pages/Pay"));
 const Fleet = lazy(() => import("../pages/Fleet"));
@@ -68,7 +67,7 @@ function pageElement(id: string): ReactNode {
     case "settings":
       return <Settings />;
     case "settings-integrations":
-      return <QuickBooks />;
+      return <Settings />;
     case "help":
       return <HelpPage />;
     default:

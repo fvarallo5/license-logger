@@ -11,6 +11,11 @@ export interface School {
   cancel_window_hours: number;
   who_starts: string;
   package_draw: string;
+  notify_settings: NotifySettings;
+}
+export interface NotifySettings {
+  signoff_reminders: boolean;
+  daily_digest: boolean;
 }
 export interface Membership {
   school_id: string;

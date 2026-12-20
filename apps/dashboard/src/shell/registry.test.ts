@@ -23,6 +23,7 @@ const school = {
   cancel_window_hours: 24,
   who_starts: "instructor",
   package_draw: "on_complete",
+  notify_settings: { signoff_reminders: true, daily_digest: false },
 };
 
 function member(role: Role, access: Record<string, boolean> = {}): Membership {

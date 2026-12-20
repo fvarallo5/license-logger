@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { createMockClient } from "../demo/mockClient";
+import { expectClean } from "../components/kit/axe";
 
 vi.mock("../lib/supabase", () => ({ supabase: createMockClient(), isDemo: true, configError: null }));
 
@@ -16,9 +17,9 @@ afterEach(async () => {
   await new Promise((r) => setTimeout(r, 20));
 });
 
-describe("QuickBooks page", () => {
-  it("shows connect disabled by default flag", async () => {
-    render(
+describe("Integrations", () => {
+  it("says QuickBooks isn’t available yet when the deployment has it off", async () => {
+    const { container } = render(
       <MemoryRouter initialEntries={["/quickbooks"]}>
         <SessionProvider>
           <App />
@@ -26,7 +27,9 @@ describe("QuickBooks page", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("heading", { name: "Integrations" })).toBeTruthy();
-    const btn = await screen.findByRole("button", { name: /Connect to QuickBooks/i });
-    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    expect(await screen.findByText("QuickBooks isn’t available yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Connect to QuickBooks/i })).toBeNull();
+    expect(container.textContent).not.toMatch(/\.env|VITE_|\.ts\b/);
+    await expectClean(container);
   });
 });
