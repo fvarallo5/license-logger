@@ -2225,3 +2225,19 @@ nav.tabs {
   gap: 8px;
   margin-top: auto;
 }
+
+.staff-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.staff-dot {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 3px;
+  background: var(--line);
+}
+.due.ok {
+  color: var(--ok);
+}

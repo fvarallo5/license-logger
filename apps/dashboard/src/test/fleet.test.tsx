@@ -17,13 +17,13 @@ afterEach(async () => {
 describe("Fleet", () => {
   it("lists cars and lots map section", async () => {
     render(
-      <MemoryRouter initialEntries={["/fleet"]}>
+      <MemoryRouter initialEntries={["/school/fleet?tab=lots"]}>
         <SessionProvider>
           <App />
         </SessionProvider>
       </MemoryRouter>,
     );
     expect(await screen.findByRole("heading", { name: "Cars & Lots" })).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(/Main lot|Search address|OpenStreetMap|not pinned/i)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByText(/Main lot|Search address|OpenStreetMap|not pinned/i).length).toBeGreaterThan(0));
   });
 });

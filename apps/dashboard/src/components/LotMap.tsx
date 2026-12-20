@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { t } from "../l10n/t";
@@ -27,9 +27,12 @@ async function geocode(q: string): Promise<GeocodeHit[]> {
 export function LotMap({
   lots,
   schoolCity,
+  targetId,
   onPin,
 }: {
   lots: Lot[];
+  /** The lot the next click or address pick pins. Falls back to the default lot. */
+  targetId?: string | null;
   schoolCity?: string | null;
   /** Persist a pin on the first lot without coords, or the default lot. */
   onPin: (lotId: string, lat: number, lng: number) => Promise<void>;
@@ -43,8 +46,13 @@ export function LotMap({
   const [hint, setHint] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const pinned = lots.filter((l) => l.lat != null && l.lng != null);
-  const targetLot = lots.find((l) => l.is_default) ?? lots.find((l) => l.lat == null || l.lng == null) ?? lots[0] ?? null;
+  const pinned = useMemo(() => lots.filter((l) => l.lat != null && l.lng != null), [lots]);
+  const targetLot =
+    lots.find((l) => l.id === targetId) ??
+    lots.find((l) => l.is_default) ??
+    lots.find((l) => l.lat == null || l.lng == null) ??
+    lots[0] ??
+    null;
 
   // Init map once
   useEffect(() => {
