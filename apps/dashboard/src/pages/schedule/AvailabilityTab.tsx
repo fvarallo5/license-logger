@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Badge, Empty, ErrorBox, Loading } from "../../components/ui";
 import { t } from "../../l10n";
-import { addSlotTemplate, friendly, listCars, listLots, listSlotTemplates, profileNames, setSlotTemplateActive } from "../../lib/api";
+import { addSlotTemplate, friendly, listCars, listLots, listSlotTemplates, profileNames } from "../../lib/api";
 import { lessonKindLabel, meetLabel } from "../../lib/labels";
 import { perms } from "../../lib/perms";
 import { formatTime, schoolTimeZone, wallTimeToUtc, zonedParts } from "../../lib/time";
@@ -85,25 +85,8 @@ export function AvailabilityTab() {
       meet: fields.meet,
       carId: fields.carId,
     });
-    if (editing?.id) {
-      try {
-        await setSlotTemplateActive(supabase, editing.id, false);
-      } catch (error) {
-        setErr(friendly(error));
-      }
-    }
     setEditing(undefined);
     setTick((value) => value + 1);
-  }
-
-  async function setActive(row: SlotTemplate, active: boolean) {
-    setErr(null);
-    try {
-      await setSlotTemplateActive(supabase, row.id, active);
-      setTick((value) => value + 1);
-    } catch (error) {
-      setErr(friendly(error));
-    }
   }
 
   const ordered = [...(templates ?? [])].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
@@ -138,20 +121,6 @@ export function AvailabilityTab() {
                 <Badge tone={row.active ? "ok" : "warn"}>
                   {row.active ? t("plan.template.label.active") : t("schedule.availability.hint.paused")}
                 </Badge>
-                <div className="sched-panel-actions">
-                  <button type="button" className="btn sm" onClick={() => setEditing(row)}>
-                    {t("schedule.availability.button.edit")}
-                  </button>
-                  {row.active ? (
-                    <button type="button" className="btn sm" onClick={() => void setActive(row, false)}>
-                      {t("schedule.availability.button.pause")}
-                    </button>
-                  ) : (
-                    <button type="button" className="btn sm" onClick={() => void setActive(row, true)}>
-                      {t("schedule.availability.button.resume")}
-                    </button>
-                  )}
-                </div>
               </article>
             );
           })}

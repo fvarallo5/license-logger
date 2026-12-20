@@ -31,7 +31,9 @@ describe("Availability replaces Plan", () => {
     renderAt("/plan");
     expect(await screen.findByRole("heading", { name: "Availability" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Marcus weekdays")).toBeTruthy());
-    expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 
   it("opens new template modal", async () => {
@@ -41,11 +43,12 @@ describe("Availability replaces Plan", () => {
     expect(await screen.findByRole("dialog", { name: "New Slot Template" })).toBeTruthy();
   });
 
-  it("pauses a template", async () => {
+  it("does not offer edit or pause until an update RPC exists", async () => {
     renderAt("/schedule?tab=availability");
     await screen.findByText("Marcus weekdays");
-    fireEvent.click(screen.getByRole("button", { name: "Pause" }));
-    expect(await screen.findByText("Paused")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Resume" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Add template" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 });

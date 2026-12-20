@@ -424,11 +424,6 @@ export async function listSlotTemplates(sb: AppSupabase, schoolId: string): Prom
   ) as SlotTemplate[];
 }
 
-/** Pause or resume a template. Live RLS may refuse this until an update RPC exists. */
-export async function setSlotTemplateActive(sb: AppSupabase, id: string, active: boolean): Promise<void> {
-  check(await sb.from("slot_templates").update({ active }).eq("id", id));
-}
-
 export async function listReservations(sb: AppSupabase, schoolId: string, from: Date, to: Date): Promise<Reservation[]> {
   return check(
     await sb
