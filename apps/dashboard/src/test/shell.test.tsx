@@ -126,9 +126,13 @@ describe("shell rail", () => {
     fireEvent.keyDown(calendar, { key: "ArrowRight" });
     await waitFor(() => {
       const list = screen.getByRole("tablist", { name: "Schedule" });
-      expect(within(list).getByRole("tab", { name: "Requests" }).getAttribute("aria-selected")).toBe("true");
+      expect(
+        within(list)
+          .getByRole("tab", { name: /Requests/ })
+          .getAttribute("aria-selected"),
+      ).toBe("true");
     });
-    const requests = screen.getByRole("tab", { name: "Requests" });
+    const requests = screen.getByRole("tab", { name: /Requests/ });
     fireEvent.keyDown(requests, { key: "End" });
     await waitFor(() => {
       expect(screen.getByRole("tab", { name: "Availability" }).getAttribute("aria-selected")).toBe("true");

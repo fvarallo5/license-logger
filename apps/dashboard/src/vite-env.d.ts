@@ -24,6 +24,8 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_QBO?: string;
   readonly VITE_ENABLE_WEB_PUSH?: string;
   readonly VITE_VAPID_PUBLIC_KEY?: string;
+  readonly VITE_MAP_TILE_URL?: string;
+  readonly VITE_MAP_ATTRIBUTION?: string;
 }
 
 interface ImportMeta {

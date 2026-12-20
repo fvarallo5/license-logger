@@ -26,23 +26,29 @@ function renderAt(path: string) {
   );
 }
 
-describe("Plan page", () => {
-  it("lists slot templates and booking requests", async () => {
+describe("Availability replaces Plan", () => {
+  it("lists slot templates from /plan", async () => {
     renderAt("/plan");
     expect(await screen.findByRole("heading", { name: "Availability" })).toBeTruthy();
     await waitFor(() => expect(screen.getByText("Marcus weekdays")).toBeTruthy());
-    // Accept appears when a demo request falls in the visible week (Sunday week-boundary can exclude it).
-    await waitFor(() => {
-      const accept = screen.queryByRole("button", { name: "Accept" });
-      const empty = screen.queryByText(/No open requests this week/i);
-      expect(accept || empty).toBeTruthy();
-    });
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 
   it("opens new template modal", async () => {
-    renderAt("/plan");
+    renderAt("/schedule?tab=availability");
     await screen.findByRole("heading", { name: "Availability" });
     fireEvent.click(screen.getByRole("button", { name: "Add template" }));
     expect(await screen.findByRole("dialog", { name: "New Slot Template" })).toBeTruthy();
+  });
+
+  it("does not offer edit or pause until an update RPC exists", async () => {
+    renderAt("/schedule?tab=availability");
+    await screen.findByText("Marcus weekdays");
+    expect(screen.getByRole("button", { name: "Add template" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pause" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
   });
 });

@@ -5,6 +5,7 @@ export type NestTabModel = {
   pageId: string;
   labelKey: StringKey;
   href: string;
+  badge?: number;
 };
 
 export function NestTabs({ label, tabs, selectedId }: { label: string; tabs: NestTabModel[]; selectedId: string }) {
@@ -32,6 +33,7 @@ export function NestTabs({ label, tabs, selectedId }: { label: string; tabs: Nes
       {tabs.map((tab) => {
         const selected = tab.pageId === selectedId;
         const name = t(tab.labelKey);
+        const count = tab.badge ?? 0;
         return (
           <button
             key={tab.pageId}
@@ -39,6 +41,7 @@ export function NestTabs({ label, tabs, selectedId }: { label: string; tabs: Nes
             type="button"
             role="tab"
             aria-selected={selected}
+            aria-label={count > 0 ? t("shell.badge.count", { label: name, count }) : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => navigate(tab.href)}
             onKeyDown={(event) => {
@@ -48,6 +51,7 @@ export function NestTabs({ label, tabs, selectedId }: { label: string; tabs: Nes
             }}
           >
             {name}
+            {count > 0 ? <span className="nest-badge">{count}</span> : null}
           </button>
         );
       })}

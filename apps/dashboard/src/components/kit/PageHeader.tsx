@@ -11,6 +11,7 @@ export function PageHeader({
   info,
   children,
   lockTitle = false,
+  badges,
 }: {
   title: string;
   desc?: string;
@@ -19,6 +20,8 @@ export function PageHeader({
   children?: ReactNode;
   /** Keep `title` even when the registry has another heading (No Access, a student's name). */
   lockTitle?: boolean;
+  /** Counts shown on nest tabs, keyed by page id. */
+  badges?: Record<string, number>;
 }) {
   const translate = useT();
   const session = useOptionalSession();
@@ -27,7 +30,7 @@ export function PageHeader({
   const shown = page && !page.keepTitle ? pageTitle(page, session?.current?.role) : title;
   const tabs =
     page && page.nest !== false && session?.current
-      ? nestTabs(session.current, page.rail).map((tab) => ({ ...tab, label: translate(tab.labelKey) }))
+      ? nestTabs(session.current, page.rail).map((tab) => ({ ...tab, label: translate(tab.labelKey), badge: badges?.[tab.pageId] }))
       : [];
   useEffect(() => {
     document.title = translate("shell.document.title", { page: shown });
