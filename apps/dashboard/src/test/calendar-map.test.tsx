@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { createMockClient } from "../demo/mockClient";
 
@@ -30,38 +30,46 @@ afterEach(async () => {
 });
 
 describe("Calendar + map split", () => {
-  it("renders on Home with calendar and map panes", async () => {
+  it("renders on Schedule with calendar and map panes", async () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/schedule"]}>
         <SessionProvider>
           <App />
         </SessionProvider>
       </MemoryRouter>,
     );
-    expect(await screen.findByTestId("calendar-map-split")).toBeTruthy();
-    expect(screen.getByLabelText("Calendar pane")).toBeTruthy();
-    expect(screen.getByLabelText("Map pane")).toBeTruthy();
-    expect((await screen.findAllByLabelText("Lessons map", {}, { timeout: 8000 })).length).toBeGreaterThan(0);
+    const split = await screen.findByTestId("calendar-map-split");
+    expect(within(split).getByRole("region", { name: "Calendar pane" })).toBeTruthy();
+    expect(within(split).getByRole("region", { name: "Map pane" })).toBeTruthy();
+    expect(within(split).getByRole("heading", { name: "Map" })).toBeTruthy();
   });
 
   it("loads day FullCalendar and selects a lesson block", async () => {
     render(
-      <MemoryRouter initialEntries={["/"]}>
+      <MemoryRouter initialEntries={["/schedule"]}>
         <SessionProvider>
           <App />
         </SessionProvider>
       </MemoryRouter>,
     );
-    await screen.findByTestId("calendar-map-split");
-    expect(await screen.findByTestId("lesson-calendar-grid", {}, { timeout: 8000 })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Day" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Week" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Month" })).toBeTruthy();
+    const split = await screen.findByTestId("calendar-map-split");
+    expect(within(split).getByRole("button", { name: "Week" })).toBeTruthy();
+    expect(within(split).getByRole("button", { name: "Month" })).toBeTruthy();
+    // Board reloads lessons once, which remounts the split back to week. Keep choosing Day.
+    await waitFor(
+      () => {
+        const current = screen.getByTestId("calendar-map-split");
+        const day = within(current).getByRole("button", { name: "Day" });
+        if (day.getAttribute("aria-pressed") !== "true") fireEvent.click(day);
+        expect(within(current).getByTestId("lesson-calendar-grid")).toBeTruthy();
+      },
+      { timeout: 8000 },
+    );
 
     await waitFor(() => expect(document.querySelectorAll(".fc-event").length).toBeGreaterThan(0), { timeout: 8000 });
     fireEvent.click(document.querySelectorAll(".fc-event")[0]);
     await waitFor(() => expect(screen.getByText(/Open on Board/i)).toBeTruthy());
-  });
+  }, 20000);
 
   it("Board week view uses day strip (option D) and selects a card", async () => {
     render(

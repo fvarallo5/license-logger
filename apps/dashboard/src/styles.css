@@ -1070,6 +1070,133 @@ nav.dock {
   align-items: center;
 }
 
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+}
+
+.today-side {
+  min-width: 0;
+}
+
+.attn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.attn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.attn-row:last-child {
+  border-bottom: 0;
+}
+
+.attn-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.attn-ico.bad {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.attn-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.attn-copy strong,
+.attn-copy small {
+  display: block;
+}
+
+.attn-copy small {
+  color: var(--muted);
+}
+
+.today-tl {
+  width: 100%;
+}
+
+.today-slot {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.today-hour {
+  width: 76px;
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  padding-top: 6px;
+}
+
+.today-chip {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border: 0;
+  border-left: 4px solid var(--chip, var(--brand));
+  background: color-mix(in srgb, var(--chip, var(--brand)) 12%, var(--surface));
+  border-radius: 8px;
+  padding: 6px 10px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.today-chip b,
+.today-chip small {
+  display: block;
+}
+
+.today-chip small {
+  color: var(--muted);
+}
+
+.today-now {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bad);
+  font-size: 12px;
+  font-weight: 700;
+  margin: 4px 0;
+}
+
+.today-now::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: var(--bad);
+}
+
+.today-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 2px 12px;
+}
+
 .today-list {
   list-style: none;
   margin: 0;
@@ -1261,6 +1388,16 @@ nav.dock a.active {
 
   .hide-sm {
     display: none !important;
+  }
+  .today-grid {
+    grid-template-columns: 1fr;
+  }
+  .attn-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .attn-row .btn {
+    margin-left: 46px;
   }
   .today-list li {
     grid-template-columns: 64px minmax(0, 1fr);

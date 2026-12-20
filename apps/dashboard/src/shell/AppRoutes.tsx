@@ -8,7 +8,8 @@ import { NoAccess } from "./NoAccess";
 import { HelpPage, MyPayPage, ScheduleRequestsPage } from "./placeholders";
 import { canOpen, matchPage, REDIRECTS, routePaths } from "./pages";
 
-const Home = lazy(() => import("../pages/Home"));
+const Today = lazy(() => import("../pages/Today"));
+const Attention = lazy(() => import("../pages/Attention"));
 const Board = lazy(() => import("../pages/Board"));
 const Plan = lazy(() => import("../pages/Plan"));
 const Students = lazy(() => import("../pages/Students"));
@@ -50,7 +51,9 @@ function ScheduleEntry() {
 function pageElement(id: string): ReactNode {
   switch (id) {
     case "today":
-      return <Home />;
+      return <Today />;
+    case "attention":
+      return <Attention />;
     case "schedule-calendar":
       return <ScheduleEntry />;
     case "students-enrolled":

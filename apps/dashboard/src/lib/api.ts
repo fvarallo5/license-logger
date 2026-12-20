@@ -1,5 +1,6 @@
 // Every database call the dashboard makes lives here, with exact live table / RPC names.
 import { t } from "../l10n/t";
+import { attentionItemsFromRows, type AttentionCount, type AttentionItem } from "./attention";
 import type { AppSupabase } from "./supabase";
 import type {
   Drive,
@@ -318,6 +319,27 @@ export async function revokeInvite(sb: AppSupabase, id: number): Promise<void> {
 }
 export async function schedule(sb: AppSupabase, schoolId: string, from: Date, to: Date): Promise<Lesson[]> {
   return check(await sb.rpc("school_schedule", { p_school_id: schoolId, p_from: from.toISOString(), p_to: to.toISOString() })) as Lesson[];
+}
+
+export async function attentionCounts(sb: AppSupabase, schoolId: string): Promise<AttentionCount[]> {
+  const rows = check(await sb.rpc("attention_counts", { p_school_id: schoolId })) as AttentionCount[] | null;
+  return rows ?? [];
+}
+
+export async function attentionItems(sb: AppSupabase, schoolId: string, limit = 50): Promise<AttentionItem[]> {
+  const rows = check(await sb.rpc("attention_items", { p_school_id: schoolId, p_limit: limit }));
+  return attentionItemsFromRows(rows as unknown[] | null);
+}
+
+export async function studentNames(sb: AppSupabase, schoolId: string): Promise<Record<string, string>> {
+  const rows = check(await sb.from("students").select("id, first_name, last_name").eq("school_id", schoolId)) as {
+    id: string;
+    first_name: string;
+    last_name: string;
+  }[];
+  const out: Record<string, string> = {};
+  for (const row of rows) out[row.id] = [row.first_name, row.last_name].filter(Boolean).join(" ");
+  return out;
 }
 export async function markLesson(sb: AppSupabase, lessonId: string, status: "taught" | "cancelled" | "no_show"): Promise<void> {
   check(await sb.rpc("mark_lesson", { p_lesson_id: lessonId, p_status: status }));
