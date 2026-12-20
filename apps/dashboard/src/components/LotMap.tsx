@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { t } from "../l10n/t";
+import { geocodeAddress, type GeocodeHit } from "../lib/api";
+import { mapTileLayer } from "../lib/mapTiles";
+import { supabase } from "../lib/supabase";
 import type { Lot } from "../lib/types";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite/Workers Builds. */
@@ -14,19 +17,11 @@ function pinIcon() {
   });
 }
 
-const OSM_ATTR = t("map.credit.osm");
 const DEFAULT_CENTER: L.LatLngExpression = [39.8283, -98.5795]; // continental US
 const DEFAULT_ZOOM = 4;
 
-type NominatimHit = { lat: string; lon: string; display_name: string };
-
-async function geocode(q: string): Promise<NominatimHit[]> {
-  const url = "https://nominatim.openstreetmap.org/search?" + new URLSearchParams({ q, format: "json", limit: "5" }).toString();
-  const res = await fetch(url, {
-    headers: { Accept: "application/json" },
-  });
-  if (!res.ok) throw new Error(t("lot.error.searchFailed"));
-  return (await res.json()) as NominatimHit[];
+async function geocode(q: string): Promise<GeocodeHit[]> {
+  return geocodeAddress(supabase, q);
 }
 
 export function LotMap({
@@ -43,7 +38,7 @@ export function LotMap({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const [query, setQuery] = useState(schoolCity?.trim() || "");
-  const [hits, setHits] = useState<NominatimHit[]>([]);
+  const [hits, setHits] = useState<GeocodeHit[]>([]);
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -55,9 +50,11 @@ export function LotMap({
   useEffect(() => {
     if (!host.current || mapRef.current) return;
     const map = L.map(host.current, { scrollWheelZoom: false }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: OSM_ATTR,
-      maxZoom: 19,
+    const tiles = mapTileLayer();
+    L.tileLayer(tiles.url, {
+      attribution: tiles.attribution,
+      subdomains: "abcd",
+      maxZoom: 20,
     }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -128,7 +125,7 @@ export function LotMap({
             map.setView(DEFAULT_CENTER, DEFAULT_ZOOM);
             return;
           }
-          map.setView([Number(rows[0].lat), Number(rows[0].lon)], 12);
+          map.setView([rows[0].lat, rows[0].lng], 12);
           setHint(t("lot.message.centered", { city, name: targetLot?.name ?? t("lot.word.aLot") }));
         })
         .catch(() => map.setView(DEFAULT_CENTER, DEFAULT_ZOOM));
@@ -158,11 +155,11 @@ export function LotMap({
     }
   }
 
-  function pickHit(h: NominatimHit) {
+  function pickHit(h: GeocodeHit) {
     const map = mapRef.current;
     if (!map) return;
-    const lat = Number(h.lat);
-    const lng = Number(h.lon);
+    const lat = h.lat;
+    const lng = h.lng;
     map.setView([lat, lng], 15);
     setHits([]);
     if (!targetLot) {
@@ -197,9 +194,9 @@ export function LotMap({
       {hits.length > 0 && (
         <ul className="lot-map-hits" role="listbox" aria-label={t("lot.label.addressMatches")}>
           {hits.map((h) => (
-            <li key={`${h.lat},${h.lon},${h.display_name}`}>
+            <li key={`${h.lat},${h.lng},${h.label}`}>
               <button type="button" className="btn link" onClick={() => pickHit(h)}>
-                {h.display_name}
+                {h.label}
               </button>
             </li>
           ))}

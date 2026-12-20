@@ -5,6 +5,7 @@ import { t } from "../l10n/t";
 import type { Lesson, Lot } from "../lib/types";
 import { lessonKindLabel, lessonStatusLabel } from "../lib/labels";
 import { pinForLesson, statusColor } from "../lib/lessonPins";
+import { mapTileLayer } from "../lib/mapTiles";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite. */
 function lotPinIcon() {
@@ -15,8 +16,6 @@ function lotPinIcon() {
     iconAnchor: [11, 11],
   });
 }
-
-const OSM_ATTR = t("map.credit.osm");
 
 function circleIcon(color: string, selected: boolean) {
   const size = selected ? 16 : 12;
@@ -54,7 +53,8 @@ export function LessonMap({
   useEffect(() => {
     if (!host.current || mapRef.current) return;
     const map = L.map(host.current, { scrollWheelZoom: false }).setView([39.8283, -98.5795], 4);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: OSM_ATTR, maxZoom: 19 }).addTo(map);
+    const tiles = mapTileLayer();
+    L.tileLayer(tiles.url, { attribution: tiles.attribution, subdomains: "abcd", maxZoom: 20 }).addTo(map);
     layerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 

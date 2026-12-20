@@ -266,7 +266,14 @@ export function createMockClient(): SupabaseClient<Database> {
     },
     rpc: (name: string, args: Row = {}) => ok(rpcs[name] ? rpcs[name](args) : { status: "ok" }),
     functions: {
-      invoke: () => Promise.resolve({ data: null, error: { name: "FunctionsHttpError", message: "Not found", context: { status: 404 } } }),
+      invoke: (name: string, opts?: { body?: { address?: string } }) => {
+        if (name === "geocode") {
+          const address = opts?.body?.address?.trim() ?? "";
+          const results = address ? [{ lat: 41.8781, lng: -87.6298, label: address }] : [];
+          return Promise.resolve({ data: { results }, error: null });
+        }
+        return Promise.resolve({ data: null, error: { name: "FunctionsHttpError", message: "Not found", context: { status: 404 } } });
+      },
     },
     auth: {
       // ?signedout in the URL shows the sign-in screen in demo mode

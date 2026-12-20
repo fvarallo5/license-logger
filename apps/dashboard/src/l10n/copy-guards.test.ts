@@ -12,7 +12,7 @@ function rel(path: string): string {
 }
 
 const SMALL = new Set(["a", "an", "the", "and", "or", "&", "of", "to", "in", "on", "for", "with", "at", "by", "per"]);
-const BRANDS = new Set(["LicenseLogger", "QuickBooks", "DMV", "PDF", "CSV", "BTW", "ACH", "OpenStreetMap", "API"]);
+const BRANDS = new Set(["LicenseLogger", "QuickBooks", "DMV", "PDF", "CSV", "BTW", "ACH", "OpenStreetMap", "CARTO", "API"]);
 
 function files(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

@@ -254,6 +254,31 @@ export async function voidDrive(sb: AppSupabase, driveId: string, reason: string
   check(await sb.rpc("void_drive", { p_drive_id: driveId, p_reason: reason }));
 }
 
+// ---------- maps ----------
+export type GeocodeHit = { lat: number; lng: number; label: string };
+
+/** Address search through the geocode edge function. Never calls Nominatim. */
+export async function geocodeAddress(sb: AppSupabase, address: string): Promise<GeocodeHit[]> {
+  const { data, error } = await sb.functions.invoke("geocode", { body: { address } });
+  if (error) {
+    const e = error as { context?: { status?: number } };
+    if (e.context?.status === 429) throw new Error(t("lot.error.tooMany"));
+    if (e.context?.status === 401) throw new Error(t("lot.error.signIn"));
+    throw new Error(t("lot.error.searchFailed"));
+  }
+  const results = (data as { results?: unknown } | null)?.results;
+  if (!Array.isArray(results)) throw new Error(t("lot.error.searchFailed"));
+  const hits: GeocodeHit[] = [];
+  for (const row of results) {
+    const hit = row as { lat?: unknown; lng?: unknown; label?: unknown };
+    const lat = Number(hit.lat);
+    const lng = Number(hit.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || typeof hit.label !== "string" || !hit.label.trim()) continue;
+    hits.push({ lat, lng, label: hit.label });
+  }
+  return hits;
+}
+
 // ---------- reports ----------
 export type ExportResult = { ok: true; url: string } | { ok: false; notDeployed: boolean; message: string };
 export async function exportReport(
