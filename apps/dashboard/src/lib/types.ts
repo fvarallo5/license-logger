@@ -112,6 +112,41 @@ export interface DriveListRow {
   locked_at: string | null;
   weather_minutes: number;
 }
+/** One linked student from `my_account_context().family`. */
+export interface FamilyLink {
+  student_id: string;
+  first_name: string;
+  last_name: string;
+  school_name: string | null;
+  can_sign: boolean;
+}
+export interface AccountContext {
+  staff: { school_id: string; school_name: string; role: Role; access: Record<string, boolean> | null }[];
+  family: FamilyLink[];
+  /** The caller's own student profile, if they are a student. */
+  student: string | null;
+  account_type: "staff" | "family" | "student" | "new";
+}
+export interface FamilyStudent {
+  id: string;
+  first_name: string;
+  last_name: string;
+  school_id: string | null;
+  instructor_id: string | null;
+  schools: { name: string; phone: string | null; timezone: string; default_lesson_minutes: number | null } | null;
+}
+/** A row from `family_pending_drives`. */
+export interface FamilyDrive {
+  drive_id: string;
+  student_id: string;
+  first_name: string;
+  started_at: string;
+  duration_minutes: number;
+  night_minutes: number;
+  distance_miles: number | null;
+  supervisor_name: string | null;
+  skill_labels?: string[] | null;
+}
 export interface Requirement {
   key?: string;
   label?: string;

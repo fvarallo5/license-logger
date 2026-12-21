@@ -6,6 +6,7 @@ import "./styles.css";
 import "./styles/rail.css";
 import "./styles/kit.css";
 import "./styles/schedule.css";
+import "./styles/family.css";
 import App from "./App";
 import { SessionProvider } from "./session";
 import { applyTheme, readTheme } from "./lib/theme";

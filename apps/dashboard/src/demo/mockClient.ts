@@ -222,7 +222,8 @@ function demoAttentionRows(): Record<string, unknown>[] {
 
 function demoRoleOverride(): { role?: string; pay?: boolean } {
   const bag = globalThis as typeof globalThis & { __LL_DEMO_ROLE__?: string; __LL_DEMO_PAY__?: boolean };
-  const allowed = ["owner", "admin", "front_desk", "instructor"];
+  // "family" is a parent with no school role (the /family page).
+  const allowed = ["owner", "admin", "front_desk", "instructor", "family"];
   if (bag.__LL_DEMO_ROLE__ && allowed.includes(bag.__LL_DEMO_ROLE__)) {
     return { role: bag.__LL_DEMO_ROLE__, pay: Boolean(bag.__LL_DEMO_PAY__) };
   }
@@ -241,7 +242,57 @@ export function createMockClient(): SupabaseClient<Database> {
     drive.status = status;
     return null;
   }
+  const familyMode = () => demoRoleOverride().role === "family";
+  /** Linked teens for the demo parent. A staff demo is also a parent when `__LL_DEMO_FAMILY__` is set. */
+  const familyLinks = () => {
+    const bag = globalThis as typeof globalThis & { __LL_DEMO_FAMILY__?: boolean; __LL_DEMO_CAN_SIGN__?: boolean };
+    if (!familyMode() && !bag.__LL_DEMO_FAMILY__) return [];
+    const canSign = bag.__LL_DEMO_CAN_SIGN__ !== false;
+    return t.students
+      .filter((s) => s.id === "s-1" || s.id === "s-2")
+      .map((s) => ({
+        student_id: s.id,
+        first_name: s.first_name,
+        last_name: s.last_name,
+        school_name: t.schools[0]?.name ?? "",
+        can_sign: canSign,
+      }));
+  };
   const rpcs: Record<string, (a: Row) => unknown> = {
+    my_account_context: () => {
+      const family = familyLinks();
+      const staff = familyMode()
+        ? []
+        : t.school_members
+            .filter((m) => m.user_id === demo.me)
+            .map((m) => ({ school_id: m.school_id, school_name: t.schools[0]?.name ?? "", role: m.role, access: m.access }));
+      return { staff, family, student: null, account_type: staff.length ? "staff" : family.length ? "family" : "new" };
+    },
+    family_pending_drives: (a) => {
+      const link = familyLinks().find((l) => l.student_id === a.p_student_id && l.can_sign);
+      if (!link) return [];
+      return (t.drives as Row[])
+        .filter((d) => d.student_id === a.p_student_id && d.status === "pending" && d.kind === "practice")
+        .map((d) => ({
+          drive_id: d.id,
+          student_id: d.student_id,
+          first_name: link.first_name,
+          started_at: d.started_at,
+          duration_minutes: d.duration_minutes,
+          night_minutes: d.night_minutes,
+          distance_miles: d.distance_miles,
+          supervisor_name: "Dana Whitfield",
+          skill_labels: [],
+        }));
+    },
+    redeem_family_invite: (a) => ({
+      status:
+        String(a.p_code ?? "")
+          .trim()
+          .toUpperCase() === "LL-FAMILY"
+          ? "ok"
+          : "invalid",
+    }),
     school_students_progress: (a) =>
       t.students
         .filter((s) => s.school_id === a.p_school_id)
@@ -469,7 +520,7 @@ export function createMockClient(): SupabaseClient<Database> {
       }
       return null;
     },
-    sign_drive: (a) => setDriveStatus(a.p_drive_id, "signed", "lesson"),
+    sign_drive: (a) => setDriveStatus(a.p_drive_id, "signed", a.p_method === "family_account" ? "practice" : "lesson"),
     reject_drive: (a) => setDriveStatus(a.p_drive_id, "rejected"),
     void_drive: (a) => setDriveStatus(a.p_drive_id, "voided"),
     remind_family: (a) => {
@@ -493,8 +544,10 @@ export function createMockClient(): SupabaseClient<Database> {
     from: (table: string) => {
       if (table === "lessons") return new Query(demo.lessons as unknown as Row[]);
       if (table === "package_catalog_desk") return new Query(t.package_catalog);
+      if (table === "students" && familyLinks().length) return new Query((t.students as Row[]).map(withSchool));
       if (table !== "school_members") return new Query(t[table] ?? []);
       const over = demoRoleOverride();
+      if (over.role === "family") return new Query([]);
       const rows = t.school_members.map(withSchool).map((row) => {
         if (!over.role || row.user_id !== demo.me) return row;
         const access = { ...(row.access as Record<string, boolean>) };

@@ -4,11 +4,13 @@ import { Menu, Search } from "lucide-react";
 import { AttentionBell } from "../components/AttentionBell";
 import { PwaChrome } from "../components/PwaChrome";
 import { t } from "../l10n/t";
+import { hasFamilyView } from "../lib/account";
 import { roleLabel } from "../lib/format";
 import { supabase, isDemo } from "../lib/supabase";
 import { applyTheme, readTheme, type ThemeMode } from "../lib/theme";
 import type { Membership } from "../lib/types";
 import { AttentionProvider, useAttention } from "../lib/useAttention";
+import { useOptionalSession } from "../session";
 import { RailIcon } from "./icons";
 import { matchPage, railEntries } from "./pages";
 
@@ -67,6 +69,7 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   const entries = railEntries(current);
   const railHidden = narrow && !open;
   const display = name || email || "";
+  const familyView = hasFamilyView(useOptionalSession()?.account ?? null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -186,6 +189,11 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
                   <p className="account-role">{roleLabel[current.role]}</p>
                   {email && display !== email ? <p className="account-email">{email}</p> : null}
                   {schoolControl(t("shell.account.school"))}
+                  {familyView ? (
+                    <Link className="btn sm" to="/family">
+                      {t("shell.account.familyView")}
+                    </Link>
+                  ) : null}
                   <div className="account-theme" role="group" aria-label={t("shell.account.theme")}>
                     {THEMES.map((mode) => (
                       <button key={mode.id} type="button" aria-pressed={theme === mode.id} onClick={() => setTheme(mode.id)}>

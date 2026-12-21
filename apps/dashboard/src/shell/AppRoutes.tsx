@@ -2,7 +2,8 @@ import { createContext, Suspense, lazy, useContext, type ReactNode } from "react
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { Loading } from "../components/ui";
 import { t } from "../l10n/t";
-import type { Membership } from "../lib/types";
+import type { AccountContext, Membership } from "../lib/types";
+import { useOptionalSession } from "../session";
 import { DeskShell } from "./Shell";
 import { NoAccess } from "./NoAccess";
 import { HelpPage, MyPayPage } from "./placeholders";
@@ -20,7 +21,12 @@ const Packages = lazy(() => import("../pages/Packages"));
 const Pay = lazy(() => import("../pages/Pay"));
 const Fleet = lazy(() => import("../pages/Fleet"));
 const Payouts = lazy(() => import("../pages/Payouts"));
-const PortalApp = lazy(() => import("../pages/portal/PortalApp"));
+const FamilyApp = lazy(() => import("../family/FamilyApp"));
+const FamilyHours = lazy(() => import("../family/pages/Hours"));
+const FamilySignDrives = lazy(() => import("../family/pages/SignDrives"));
+const FamilyLessons = lazy(() => import("../family/pages/Lessons"));
+const FamilyBilling = lazy(() => import("../family/pages/Billing"));
+const FamilyDocuments = lazy(() => import("../family/pages/Documents"));
 
 export type AppRouteProps = {
   current: Membership;
@@ -75,6 +81,51 @@ function pageElement(id: string): ReactNode {
   }
 }
 
+/**
+ * Staff who are also a parent (or a student) open the family page from the account menu.
+ * Staff with no linked teen (the website's `/portal` link) see its empty state and a link back.
+ */
+function StaffFamilyView() {
+  const { email, name } = useDesk();
+  const account = useOptionalSession()?.account ?? null;
+  return <FamilyApp account={account} email={email} name={name} isStaff pages={familyPages()} />;
+}
+
+/** Pages under `/family` (UX plan §2, Family). Rendered inside the family shell. */
+function familyPages(): ReactNode {
+  return (
+    <Routes>
+      <Route index element={<FamilyHours />} />
+      <Route path="sign" element={<FamilySignDrives />} />
+      <Route path="lessons" element={<FamilyLessons />} />
+      <Route path="billing" element={<FamilyBilling />} />
+      <Route path="documents" element={<FamilyDocuments />} />
+      <Route path="*" element={<Navigate to="/family" replace />} />
+    </Routes>
+  );
+}
+
+export type FamilyRouteProps = { account: AccountContext | null; email: string | undefined; name: string };
+
+/** A desk path (`/students`) shows NoAccess in the family shell. Anything else goes to `/family`. */
+function FamilyDeskPath(props: FamilyRouteProps) {
+  const location = useLocation();
+  if (location.pathname !== "/" && matchPage(location.pathname, location.search)) return <FamilyApp {...props} isStaff={false} noAccess />;
+  return <Navigate to="/family" replace />;
+}
+
+/** Routes for a person with no school role: a parent, or a student signed in on the web. */
+export function FamilyRoutes(props: FamilyRouteProps) {
+  return (
+    <Suspense fallback={<Loading label={t("shell.loading")} />}>
+      <Routes>
+        <Route path="/family/*" element={<FamilyApp {...props} isStaff={false} pages={familyPages()} />} />
+        <Route path="*" element={<FamilyDeskPath {...props} />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
 function GuardedOutlet() {
   const { current } = useDesk();
   const location = useLocation();
@@ -102,7 +153,7 @@ export function AppRoutes(props: AppRouteProps) {
           path="/family/*"
           element={
             <Suspense fallback={<Loading label={t("shell.loading")} />}>
-              <PortalApp />
+              <StaffFamilyView />
             </Suspense>
           }
         />
