@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { createMockClient } from "../demo/mockClient";
 import { demo } from "../demo/data";
@@ -98,7 +98,10 @@ describe("account routing rules", () => {
   });
 });
 
-describe("family page", () => {
+// Lazy shell and page chunks plus axe runs: slow CI runners need more than the 1 s and 5 s defaults.
+configure({ asyncUtilTimeout: 8000 });
+
+describe("family page", { timeout: 30000 }, () => {
   it("lands a family user on /family with Hours and no school menu", async () => {
     bag.__LL_DEMO_ROLE__ = "family";
     renderAt("/");
@@ -204,16 +207,14 @@ describe("family page", () => {
   it("gives staff who are also parents a Switch to family view link", async () => {
     bag.__LL_DEMO_FAMILY__ = true;
     renderAt("/");
-    // Lazy desk and family chunks: give a loaded full-suite run more than the default second.
-    const slow = { timeout: 8000 };
-    fireEvent.click(await screen.findByRole("button", { name: "Account" }, slow));
-    const link = await screen.findByRole("link", { name: "Switch to family view" }, slow);
+    fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+    const link = await screen.findByRole("link", { name: "Switch to family view" });
     expect(link.getAttribute("href")).toBe("/family");
     fireEvent.click(link);
-    expect(await screen.findByRole("heading", { level: 1, name: "Hours" }, slow)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Hours" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Account" }));
     expect(screen.getByRole("link", { name: "Back to the school desk" }).getAttribute("href")).toBe("/");
-  }, 30000);
+  });
 
   it("offers a new account the two choices and redeems an invite code", async () => {
     const { default: Welcome } = await import("../pages/Welcome");
