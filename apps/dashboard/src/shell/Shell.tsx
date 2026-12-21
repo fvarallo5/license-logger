@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { AttentionBell } from "../components/AttentionBell";
 import { PwaChrome } from "../components/PwaChrome";
 import { SearchPalette } from "../components/SearchPalette";
@@ -15,6 +15,7 @@ import { AttentionProvider, useAttention } from "../lib/useAttention";
 import { useOptionalSession } from "../session";
 import { RailIcon } from "./icons";
 import { matchPage, railEntries } from "./pages";
+import { PhoneDock, THEMES } from "./PhoneDock";
 
 export type DeskProps = {
   current: Membership;
@@ -24,12 +25,6 @@ export type DeskProps = {
   selectSchool: (id: string) => void;
   children: ReactNode;
 };
-
-const THEMES: { id: ThemeMode; label: "shell.theme.auto" | "shell.theme.light" | "shell.theme.dark" }[] = [
-  { id: "system", label: "shell.theme.auto" },
-  { id: "light", label: "shell.theme.light" },
-  { id: "dark", label: "shell.theme.dark" },
-];
 
 function initials(name: string): string {
   const cleaned = name.includes("@") ? (name.split("@")[0] ?? "").replace(/[._-]+/g, " ") : name;
@@ -63,7 +58,6 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   const location = useLocation();
   const attention = useAttention();
   const [theme, setTheme] = useState<ThemeMode>(() => readTheme());
-  const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const userId = useOptionalSession()?.session?.user.id ?? current.user_id;
@@ -71,7 +65,7 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   const narrow = useNarrowScreen();
   const here = matchPage(location.pathname, location.search);
   const entries = railEntries(current);
-  const railHidden = narrow && !open;
+  const railHidden = narrow;
   const display = name || email || "";
   const familyView = hasFamilyView(useOptionalSession()?.account ?? null);
 
@@ -85,7 +79,6 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   }, [theme]);
 
   useEffect(() => {
-    setOpen(false);
     setAccountOpen(false);
   }, [location.pathname, location.search]);
 
@@ -100,15 +93,13 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   }, []);
 
   useEffect(() => {
-    if (!accountOpen && !open) return;
+    if (!accountOpen) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      setAccountOpen(false);
-      setOpen(false);
+      if (event.key === "Escape") setAccountOpen(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [accountOpen, open]);
+  }, [accountOpen]);
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -151,7 +142,6 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
         aria-current={active ? "page" : undefined}
         aria-label={itemName(label, entry.badge)}
         title={itemName(label, entry.badge)}
-        onClick={() => setOpen(false)}
       >
         <span className="rail-ico">
           <RailIcon name={entry.icon} />
@@ -168,7 +158,7 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
         {t("shell.skip")}
       </a>
       <PwaChrome />
-      <div className={open ? "desk rail-open" : "desk"}>
+      <div className="desk">
         <aside
           className="rail"
           aria-label={t("shell.school.label")}
@@ -225,15 +215,6 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
         </aside>
         <div className="desk-main">
           <header className="topbar" role="banner">
-            <button
-              type="button"
-              className="btn icon ghost menu-btn"
-              aria-label={open ? t("shell.menu.close") : t("shell.menu.open")}
-              aria-expanded={open}
-              onClick={() => setOpen((value) => !value)}
-            >
-              <Menu size={20} strokeWidth={1.8} aria-hidden />
-            </button>
             {memberships.length > 1 ? (
               schoolControl(t("shell.school.label"), "topbar-school")
             ) : (
@@ -263,7 +244,19 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
       </div>
       {searchOpen ? <SearchPalette member={current} userId={userId} onClose={() => setSearchOpen(false)} /> : null}
       <StudentPanel member={current} />
-      {open ? <button type="button" className="rail-backdrop" aria-label={t("shell.menu.close")} onClick={() => setOpen(false)} /> : null}
+      <PhoneDock
+        current={current}
+        memberships={memberships}
+        entries={entries}
+        display={display}
+        email={email}
+        signOffs={attention.signOffs}
+        theme={theme}
+        setTheme={setTheme}
+        selectSchool={selectSchool}
+        familyView={familyView}
+        onSignOut={() => void supabase.auth.signOut()}
+      />
     </>
   );
 }

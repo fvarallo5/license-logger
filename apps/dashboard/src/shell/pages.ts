@@ -430,6 +430,31 @@ export function railEntries(member: Membership): RailEntry[] {
   return entries;
 }
 
+export type DockEntry = {
+  id: string;
+  label: string;
+  icon: string;
+  to: string;
+  badge: "signoffs" | null;
+};
+
+/** The four phone-dock items for this member, in dock order. The rest of the menu goes in the More sheet. */
+export function dockEntries(member: Membership): DockEntry[] {
+  return PAGES.flatMap((page) => {
+    const slot = dockSlot(page, member.role);
+    return slot !== null && canOpen(page, member) ? [{ page, slot }] : [];
+  })
+    .sort((a, b) => a.slot - b.slot)
+    .slice(0, 4)
+    .map(({ page }) => ({
+      id: page.rail,
+      label: pageTitle(page, member.role),
+      icon: page.icon,
+      to: hrefFor(page),
+      badge: page.rail === "sign-offs" ? "signoffs" : null,
+    }));
+}
+
 export type NestTab = {
   pageId: string;
   labelKey: StringKey;

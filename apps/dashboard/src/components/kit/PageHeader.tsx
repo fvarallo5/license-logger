@@ -44,6 +44,7 @@ export function PageHeader({
             {info}
           </div>
           {desc && <p>{desc}</p>}
+          {page?.desktopOnly ? <p className="ph-desktop-note">{translate("shell.desktopOnly")}</p> : null}
         </div>
         {children ? (
           <>

@@ -34,7 +34,13 @@ describe("narrow rail", () => {
     expect(column).toContain("border-right: 1px solid var(--line)");
     expect(column).toContain("background: var(--surface)");
     expect(rail).toContain("@media (max-width: 767px)");
-    expect(rail).toContain("translateX(-105%)");
     expect(block(".topbar {")).toMatch(/height:\s*56px/);
+  });
+
+  it("swaps the rail for a phone dock with 44px targets and safe-area insets under 768px", () => {
+    expect(rail).toContain("@media (max-width: 767px)");
+    expect(block(".phone-dock a,")).toMatch(/min-height:\s*44px/);
+    expect(block(".phone-dock {")).toContain("env(safe-area-inset-bottom)");
+    expect(block(".phone-sheet {")).toContain("env(safe-area-inset-bottom)");
   });
 });
