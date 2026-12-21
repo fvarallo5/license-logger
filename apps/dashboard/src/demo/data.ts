@@ -1,5 +1,8 @@
 // Fake data for demo mode and screenshots. Not real people.
+import { wallTimeToUtc, zonedParts } from "../lib/time";
+
 const SCHOOL = "11111111-1111-4111-8111-111111111111";
+const DEMO_ZONE = "America/Chicago";
 const ME = "00000000-0000-4000-8000-0000000000aa";
 const day = (d: number, h = 16) => new Date(Date.UTC(2026, 9, 24 + d, h, 0)).toISOString();
 const names = [
@@ -313,12 +316,11 @@ export const demo = {
     ],
   } as Record<string, Record<string, unknown>[]>,
   lessons: (() => {
+    // Wall-clock times on the school's calendar day, so the Schedule's "today" matches on any machine zone.
     const at = (dayOffset: number, hour: number, minute = 0) => {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() + dayOffset);
-      d.setHours(hour, minute, 0, 0);
-      return d.toISOString();
+      const today = zonedParts(new Date(), DEMO_ZONE);
+      const d = new Date(Date.UTC(today.year, today.month - 1, today.day + dayOffset));
+      return wallTimeToUtc(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate(), hour, minute, 0, DEMO_ZONE).toISOString();
     };
     const end = (dayOffset: number, hour: number, minute = 0) => {
       const d = new Date(at(dayOffset, hour, minute));
