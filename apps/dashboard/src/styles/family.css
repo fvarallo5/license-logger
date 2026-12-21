@@ -1,0 +1,351 @@
+/* Family page (/family): white top bar, page tabs on computers, dock on phones. Tokens only. */
+
+.family {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.family-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  padding: 0 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-sizing: border-box;
+}
+
+.family-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.family-logo img {
+  display: block;
+  height: 32px;
+  width: auto;
+}
+
+.family-top-switch {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.family-switch {
+  max-width: 260px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.family-account-menu {
+  left: auto;
+  right: 0;
+  top: calc(100% + 8px);
+  bottom: auto;
+}
+
+.family-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.family-tabs a {
+  padding: 8px 14px;
+  min-height: 40px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.family-tabs a:hover {
+  color: var(--ink);
+  background: var(--bg);
+}
+
+.family-tabs a.active {
+  color: var(--brand-ink);
+  background: var(--brand-soft);
+}
+
+.family-main {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.family-req {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.family-req:last-child {
+  border-bottom: 0;
+}
+
+.family-req-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.family-req-pending {
+  margin: 0;
+  font-size: 13px;
+}
+
+.family-stage h3 {
+  margin: 12px 0 0;
+  font-size: 15px;
+}
+
+.family-drives {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.family-drive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.family-drive-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.family-drive-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.family-drive-actions .btn {
+  min-height: 44px;
+  min-width: 88px;
+}
+
+.family-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.family-form .btn {
+  align-self: flex-start;
+  min-height: 44px;
+}
+
+.family-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.family-table th,
+.family-table td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.family-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.family-docs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.family-dock,
+.family-sheet,
+.family-sheet-bg {
+  display: none;
+}
+
+.welcome-card {
+  text-align: center;
+  align-items: center;
+}
+
+.welcome-logo {
+  display: block;
+  margin: 0 auto 8px;
+  height: 36px;
+  width: auto;
+}
+
+.welcome-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.welcome-choices .btn {
+  min-height: 48px;
+  justify-content: center;
+}
+
+@media (max-width: 767px) {
+  .family-tabs,
+  .family-account {
+    display: none;
+  }
+
+  .family-main {
+    padding: 12px 12px calc(var(--dock-h) + 24px + env(safe-area-inset-bottom));
+  }
+
+  .family-drive-actions {
+    width: 100%;
+  }
+
+  .family-drive-actions .btn {
+    flex: 1;
+  }
+
+  .family-table thead {
+    display: none;
+  }
+
+  .family-table tr {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .family-table td {
+    display: flex;
+    justify-content: space-between;
+    border: 0;
+    padding: 4px 0;
+  }
+
+  .family-table td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .family-dock {
+    display: flex;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--dock-h) + env(safe-area-inset-bottom));
+    padding: 6px 8px env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    z-index: 50;
+    box-sizing: border-box;
+    justify-content: space-around;
+  }
+
+  .family-dock a,
+  .family-dock button {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .family-dock a.active {
+    color: var(--brand-ink);
+    background: var(--brand-soft);
+  }
+
+  .family-sheet-bg {
+    display: block;
+    position: fixed;
+    inset: 0;
+    border: 0;
+    background: var(--scrim);
+    z-index: 60;
+  }
+
+  .family-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 16px 16px calc(var(--dock-h) + 16px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    box-shadow: var(--shadow);
+    z-index: 61;
+  }
+
+  .family-sheet-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 8px;
+    border-radius: 10px;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .family-sheet .btn {
+    min-height: 44px;
+    justify-content: center;
+  }
+}

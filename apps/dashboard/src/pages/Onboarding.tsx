@@ -4,7 +4,7 @@ import { createSchool } from "../lib/api";
 import { useSession } from "../session";
 import { t } from "../l10n";
 
-export default function Onboarding() {
+export default function Onboarding({ onBack }: { onBack?: () => void } = {}) {
   const s = useSession();
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
@@ -44,9 +44,15 @@ export default function Onboarding() {
           <button className="btn primary" disabled={busy}>
             {busy ? t("onboard.button.creating") : t("onboard.button.create")}
           </button>
-          <button type="button" className="btn" onClick={() => void supabase.auth.signOut()}>
-            {t("onboard.button.signOut")}
-          </button>
+          {onBack ? (
+            <button type="button" className="btn" onClick={onBack}>
+              {t("welcome.button.back")}
+            </button>
+          ) : (
+            <button type="button" className="btn" onClick={() => void supabase.auth.signOut()}>
+              {t("onboard.button.signOut")}
+            </button>
+          )}
         </div>
       </form>
     </div>

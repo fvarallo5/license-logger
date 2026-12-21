@@ -3,7 +3,10 @@ import { t } from "../l10n/t";
 import { attentionItemsFromRows, type AttentionCount, type AttentionItem } from "./attention";
 import type { AppSupabase } from "./supabase";
 import type {
+  AccountContext,
   Drive,
+  FamilyDrive,
+  FamilyStudent,
   DriveListRow,
   Enrollment,
   Invite,
@@ -925,15 +928,81 @@ export async function computeInstructorPay(
   };
 }
 
-// ---------- portal / family ----------
-export async function listMyFamilyLinks(
+// ---------- family page ----------
+/** Who the signed-in person is: staff, family, a student, or new. Routing reads the rows, not a label. */
+export async function myAccountContext(sb: AppSupabase): Promise<AccountContext> {
+  const raw = check(await sb.rpc("my_account_context")) as unknown as Partial<AccountContext> | null;
+  return {
+    staff: Array.isArray(raw?.staff) ? raw.staff : [],
+    family: Array.isArray(raw?.family) ? raw.family : [],
+    student: typeof raw?.student === "string" ? raw.student : null,
+    account_type: raw?.account_type ?? "new",
+  };
+}
+
+export type RedeemStatus = "ok" | "invalid" | "expired" | "rate_limited" | "own_code" | "needs_account";
+export async function redeemFamilyInvite(sb: AppSupabase, code: string): Promise<RedeemStatus> {
+  const out = check(await sb.rpc("redeem_family_invite", { p_code: code.trim() })) as unknown as { status?: string } | null;
+  return (out?.status ?? "invalid") as RedeemStatus;
+}
+
+/** Students the family page shows, with the school's name, time zone and lesson length. */
+export async function familyStudents(sb: AppSupabase, ids: string[]): Promise<FamilyStudent[]> {
+  if (!ids.length) return [];
+  return check(
+    await sb
+      .from("students")
+      .select("id, first_name, last_name, school_id, instructor_id, schools(name, phone, timezone, default_lesson_minutes)")
+      .in("id", ids),
+  ) as unknown as FamilyStudent[];
+}
+
+export interface FamilyDriveCursor {
+  started_at: string;
+  id: string;
+}
+/** Practice drives this family member may sign for one student, newest first. Empty without `can_sign`. */
+export async function familyPendingDrives(
   sb: AppSupabase,
-): Promise<{ student_id: string; school_id: string; relationship: string | null }[]> {
-  return check(await sb.from("family_links").select("student_id, school_id, relationship").eq("status", "active")) as {
-    student_id: string;
-    school_id: string;
-    relationship: string | null;
-  }[];
+  studentId: string,
+  before: FamilyDriveCursor | null,
+  limit = PAGE_SIZE,
+): Promise<Page<FamilyDrive, FamilyDriveCursor>> {
+  const rows = check(
+    await sb.rpc("family_pending_drives", {
+      p_student_id: studentId,
+      p_before_started_at: before?.started_at,
+      p_before_id: before?.id,
+      p_limit: limit,
+    }),
+  ) as FamilyDrive[];
+  const last = rows[rows.length - 1];
+  return { rows, next: rows.length === limit && last ? { started_at: last.started_at, id: last.drive_id } : null };
+}
+
+/** A parent signs a practice drive from their own account. The server checks the link and `can_sign`. */
+export async function signPracticeDrive(sb: AppSupabase, driveId: string): Promise<unknown> {
+  return check(
+    await sb.rpc("sign_drive", {
+      p_drive_id: driveId,
+      p_method: "family_account",
+      p_supervisor_id: null,
+      p_initials: null,
+      p_device: { client: "family_web", ua: typeof navigator === "undefined" ? "" : navigator.userAgent.slice(0, 200) },
+    }),
+  );
+}
+
+/** Invoices the family can see. RLS hides drafts and other students. */
+export async function familyInvoices(sb: AppSupabase, studentId: string): Promise<StudentInvoice[]> {
+  return check(
+    await sb
+      .from("invoices")
+      .select("id, doc_number, txn_date, status, total_cents, balance_cents")
+      .eq("student_id", studentId)
+      .order("txn_date", { ascending: false })
+      .limit(100),
+  ) as StudentInvoice[];
 }
 
 export async function requestSlot(

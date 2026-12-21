@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
-import { acceptMyInvites, myMemberships } from "./lib/api";
-import type { Membership } from "./lib/types";
+import { acceptMyInvites, myAccountContext, myMemberships } from "./lib/api";
+import type { AccountContext, Membership } from "./lib/types";
 
 interface Ctx {
   session: Session | null;
@@ -12,6 +12,10 @@ interface Ctx {
   current: Membership | null;
   loadingSchools: boolean;
   schoolError: string | null;
+  /** `my_account_context()`: staff schools, linked students, own student profile. */
+  account: AccountContext | null;
+  /** True once the first sign-in lookup finished (so routing never guesses early). */
+  accountReady: boolean;
   selectSchool: (id: string) => void;
   refreshSchools: () => Promise<void>;
   clearRecovery: () => void;
@@ -35,6 +39,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [loadingSchools, setLoadingSchools] = useState(false);
   const [schoolError, setSchoolError] = useState<string | null>(null);
+  const [account, setAccount] = useState<AccountContext | null>(null);
+  const [accountReady, setAccountReady] = useState(false);
   const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem("ll.school"));
 
   useEffect(() => {
@@ -53,13 +59,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const refreshSchools = useCallback(async () => {
     if (!userId) {
       setMemberships([]);
+      setAccount(null);
+      setAccountReady(false);
       return;
     }
     setLoadingSchools(true);
     setSchoolError(null);
     try {
       await acceptMyInvites(supabase);
-      setMemberships(await myMemberships(supabase, userId));
+      const [rows, ctx] = await Promise.allSettled([myMemberships(supabase, userId), myAccountContext(supabase)]);
+      if (rows.status === "rejected") throw rows.reason;
+      setMemberships(rows.value);
+      if (ctx.status === "fulfilled") setAccount(ctx.value);
+      else {
+        setAccount(null);
+        // Staff still reach the desk. Anyone else needs the context to know where to go.
+        if (!rows.value.length) throw ctx.reason;
+      }
+      setAccountReady(true);
     } catch (e) {
       setSchoolError((e as Error).message);
     } finally {
@@ -86,6 +103,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         current,
         loadingSchools,
         schoolError,
+        account,
+        accountReady,
         selectSchool,
         refreshSchools,
         clearRecovery: () => setRecovery(false),
