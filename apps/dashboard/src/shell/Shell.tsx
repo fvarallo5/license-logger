@@ -3,6 +3,8 @@ import { Link, useLocation } from "react-router-dom";
 import { Menu, Search } from "lucide-react";
 import { AttentionBell } from "../components/AttentionBell";
 import { PwaChrome } from "../components/PwaChrome";
+import { SearchPalette } from "../components/SearchPalette";
+import { StudentPanel } from "../components/StudentPanel";
 import { t } from "../l10n/t";
 import { hasFamilyView } from "../lib/account";
 import { roleLabel } from "../lib/format";
@@ -63,6 +65,8 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
   const [theme, setTheme] = useState<ThemeMode>(() => readTheme());
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const userId = useOptionalSession()?.session?.user.id ?? current.user_id;
   const accountRef = useRef<HTMLDivElement>(null);
   const narrow = useNarrowScreen();
   const here = matchPage(location.pathname, location.search);
@@ -84,6 +88,16 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
     setOpen(false);
     setAccountOpen(false);
   }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || !(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      setSearchOpen((value) => !value);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     if (!accountOpen && !open) return;
@@ -227,13 +241,17 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
             )}
             <div className="topbar-search-wrap">
               <Search size={16} strokeWidth={1.8} aria-hidden />
-              <input
-                type="search"
+              <button
+                type="button"
                 className="topbar-search"
-                placeholder={t("shell.search.placeholder")}
                 aria-label={t("shell.search.label")}
-                readOnly
-              />
+                aria-haspopup="dialog"
+                aria-keyshortcuts="Control+K Meta+K"
+                title={t("search.label.shortcut")}
+                onClick={() => setSearchOpen(true)}
+              >
+                {t("shell.search.placeholder")}
+              </button>
             </div>
             <AttentionBell />
           </header>
@@ -243,6 +261,8 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
           </main>
         </div>
       </div>
+      {searchOpen ? <SearchPalette member={current} userId={userId} onClose={() => setSearchOpen(false)} /> : null}
+      <StudentPanel member={current} />
       {open ? <button type="button" className="rail-backdrop" aria-label={t("shell.menu.close")} onClick={() => setOpen(false)} /> : null}
     </>
   );
