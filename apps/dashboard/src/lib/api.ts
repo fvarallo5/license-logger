@@ -156,6 +156,21 @@ export async function getStudent(sb: AppSupabase, id: string): Promise<Student |
       .maybeSingle(),
   ) as Student | null;
 }
+export type DeskHit = { kind: "student" | "staff" | "car"; id: string; title: string; subtitle: string };
+
+/** `desk_search`: students, staff and cars the caller's RLS already shows. Under 2 characters returns nothing. */
+export async function deskSearch(sb: AppSupabase, schoolId: string, q: string, limit = 12): Promise<DeskHit[]> {
+  if (q.trim().length < 2) return [];
+  const rows = check(await sb.rpc("desk_search", { p_school_id: schoolId, p_q: q.trim(), p_limit: limit })) as
+    { kind: string; id: string; title: string; subtitle: string | null }[] | null;
+  const hits: DeskHit[] = [];
+  for (const row of rows ?? []) {
+    if (row.kind === "student" || row.kind === "staff" || row.kind === "car") {
+      hits.push({ kind: row.kind, id: row.id, title: row.title, subtitle: row.subtitle ?? "" });
+    }
+  }
+  return hits;
+}
 export async function releaseStudent(sb: AppSupabase, studentId: string): Promise<unknown> {
   return check(await sb.rpc("release_student", { p_student_id: studentId }));
 }

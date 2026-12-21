@@ -533,6 +533,34 @@ export function createMockClient(): SupabaseClient<Database> {
       const limit = Math.min(200, Math.max(1, Number(a.p_limit ?? 50)));
       return rows.slice(0, limit);
     },
+    desk_search: (a) => {
+      const q = String(a.p_q ?? "")
+        .trim()
+        .toLowerCase();
+      if (q.length < 2) return [];
+      const has = (...v: unknown[]) =>
+        v.some((x) =>
+          String(x ?? "")
+            .toLowerCase()
+            .includes(q),
+        );
+      const students = (t.students as Row[])
+        .filter((s) => has(`${s.first_name} ${s.last_name}`, s.join_code))
+        .map((s) => ({ kind: "student", id: s.id, title: `${s.first_name} ${s.last_name}`, subtitle: s.join_code, score: 1 }));
+      const staff = (t.profiles as Row[])
+        .filter((p) => has(p.full_name))
+        .map((p) => ({
+          kind: "staff",
+          id: p.id,
+          title: p.full_name,
+          subtitle: (t.school_members as Row[]).find((m) => m.user_id === p.id)?.role ?? "",
+          score: 1,
+        }));
+      const cars = (t.cars as Row[])
+        .filter((c) => has(c.name, c.plate))
+        .map((c) => ({ kind: "car", id: c.id, title: c.name, subtitle: c.plate, score: 1 }));
+      return [...students, ...staff, ...cars].slice(0, Number(a.p_limit ?? 20));
+    },
     attention_counts: () => {
       const rows = demoAttentionRows();
       return ATTENTION_KIND_ORDER.map((kind) => ({ kind, total: rows.filter((row) => row.kind === kind).length }));
