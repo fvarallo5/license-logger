@@ -5,6 +5,7 @@ import {
   createFamilyInvite,
   friendly,
   listStudentChecklist,
+  studentSkillProgress,
   profileNames,
   ruleProgress,
   setChecklistItem,
@@ -32,6 +33,8 @@ import { ProgressBar } from "../../components/kit/ProgressBar";
 import { StatusPill } from "../../components/kit/StatusPill";
 import { Toolbar } from "../../components/kit/Toolbar";
 import { Badge, Card } from "../../components/ui";
+import { SkillPills } from "../../components/SkillPicker";
+import { skillLabel } from "../../lib/skills";
 import type { ExportKind } from "./useExport";
 
 /** A date column (no time of day) shown in the school's zone without sliding a day. */
@@ -133,6 +136,38 @@ function skillSource(source: string): string {
   if (source === "school") return t("student.skills.label.school");
   if (source === "instructor") return t("student.skills.label.instructor");
   return t("kit.status.unknown");
+}
+
+function PracticedCard({ studentId, zone }: { studentId: string; zone: string }) {
+  const load = useLoad(() => studentSkillProgress(supabase, studentId), studentId);
+  return (
+    <Card title={t("student.practiced.title.card")}>
+      <Async load={load} empty={(rows) => (rows.length ? null : <EmptyState title={t("student.practiced.title.card")} />)}>
+        {(rows) => (
+          <ul className="skill-progress">
+            {rows.map((row) => {
+              const practiced = row.times_practiced > 0;
+              return (
+                <li key={row.skill_id} className={practiced ? "skill-progress-row" : "skill-progress-row is-idle"}>
+                  <span>{skillLabel(row.label)}</span>
+                  <span>
+                    {practiced
+                      ? row.times_practiced === 1
+                        ? t("student.practiced.hint.once", { date: dayOnly(row.last_practiced?.slice(0, 10), zone) })
+                        : t("student.practiced.hint.many", {
+                            count: row.times_practiced,
+                            date: dayOnly(row.last_practiced?.slice(0, 10), zone),
+                          })
+                      : t("student.practiced.hint.none")}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Async>
+    </Card>
+  );
 }
 
 function SkillsCard({ studentId }: { studentId: string }) {
@@ -238,6 +273,7 @@ export function OverviewTab({ student, zone }: { student: Student; zone: string 
     <div className="grid2">
       <div>
         <ProgressCard studentId={student.id} />
+        <PracticedCard studentId={student.id} zone={zone} />
         <SkillsCard studentId={student.id} />
       </div>
       <div>
@@ -278,6 +314,7 @@ export function DrivesTab({ studentId, zone }: { studentId: string; zone: string
     { id: "time", header: t("student.drives.column.time"), cell: (r) => hrs(r.duration_minutes) },
     { id: "night", header: t("student.drives.column.night"), cell: (r) => hrs(r.night_minutes) },
     { id: "miles", header: t("student.drives.column.miles"), cell: (r) => Number(r.distance_miles).toFixed(1) },
+    { id: "skills", header: t("student.drives.column.skills"), cell: (r) => <SkillPills labels={r.skill_labels} /> },
     { id: "supervisor", header: t("student.drives.column.supervisor"), cell: (r) => r.supervisor_name ?? "—" },
     { id: "status", header: t("student.drives.column.status"), cell: (r) => <StatusPill group="driveStatus" code={r.status} /> },
   ];
@@ -314,8 +351,9 @@ export function DrivesTab({ studentId, zone }: { studentId: string; zone: string
                     {r.start_label} → {r.end_label}
                   </span>
                   <span className="muted">
-                    {driveKindLabel(r.kind)} · {hrs(r.duration_minutes)}
+                    {driveKindLabel(r.kind)} · {hrs(r.duration_minutes)} · {Number(r.distance_miles).toFixed(1)}
                   </span>
+                  <SkillPills labels={r.skill_labels} />
                   <StatusPill group="driveStatus" code={r.status} />
                 </div>
               )}

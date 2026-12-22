@@ -132,6 +132,27 @@ export const demo = {
       notes: "",
       students: { first_name: names[i % 6][0], last_name: names[i % 6][1] },
     })),
+    skill_catalog: [
+      ["sk-parallel", "Parallel parking", 10],
+      ["sk-angle", "Angle parking", 20],
+      ["sk-perp", "Perpendicular parking", 30],
+      ["sk-backing", "Backing up", 40],
+      ["sk-three", "Three-point turn", 50],
+      ["sk-lane", "Lane changes", 60],
+      ["sk-highway", "Highway merging", 70],
+      ["sk-intersections", "Intersections and right of way", 80],
+      ["sk-round", "Roundabouts", 90],
+      ["sk-residential", "Residential streets", 100],
+      ["sk-school", "School zones", 110],
+      ["sk-rail", "Railroad crossings", 120],
+      ["sk-night", "Night driving", 130],
+      ["sk-rain", "Rain or bad weather", 140],
+    ].map(([id, label, sort]) => ({ id, label, sort: Number(sort), school_id: null as string | null, active: true })),
+    skill_hides: [] as { school_id: string; skill_id: string }[],
+    drive_skills: [
+      { drive_id: "d-1", skill_id: "sk-parallel", added_by: ME },
+      { drive_id: "d-1", skill_id: "sk-lane", added_by: ME },
+    ],
     school_enrollments: [
       {
         id: "e-1",

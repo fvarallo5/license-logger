@@ -1,10 +1,39 @@
 import { useCallback, useEffect, useState } from "react";
-import { friendly, markLesson, reassignLesson } from "../../lib/api";
+import { commitLessonMark, friendly, reassignLesson, type LessonMarkPayload } from "../../lib/api";
 import { enqueueMutation, flushMutationQueue, isNetworkError, isOnline, pendingCount, subscribeOffline } from "../../lib/offline";
 import { supabase } from "../../lib/supabase";
 import type { Lesson } from "../../lib/types";
 
 type Mark = "taught" | "no_show" | "cancelled";
+
+/** Online save, or one queue item that carries the mark and any skills together. */
+export async function submitLessonMark(lesson: Lesson, status: Mark, skillIds: string[], zone: string): Promise<"queued" | "saved"> {
+  const payload: LessonMarkPayload = {
+    lessonId: lesson.id,
+    status,
+    skillIds: status === "taught" ? skillIds : [],
+    driveId: lesson.drive_id ?? null,
+    newDriveId: crypto.randomUUID(),
+    studentId: lesson.student_id,
+    startedAt: lesson.start_at,
+    endedAt: lesson.end_at,
+    zone,
+  };
+  const run = () => commitLessonMark(supabase, payload);
+  const queued: Record<string, unknown> = { ...payload };
+  if (!isOnline()) {
+    await enqueueMutation({ type: "mark_lesson", payload: queued });
+    return "queued";
+  }
+  try {
+    await run();
+    return "saved";
+  } catch (error) {
+    if (!isNetworkError(error)) throw error;
+    await enqueueMutation({ type: "mark_lesson", payload: queued });
+    return "queued";
+  }
+}
 
 export function useLessonActions(reload: () => void, setLessons: (update: (rows: Lesson[] | null) => Lesson[] | null) => void) {
   const [queueN, setQueueN] = useState(0);
@@ -14,7 +43,7 @@ export function useLessonActions(reload: () => void, setLessons: (update: (rows:
   const flush = useCallback(async () => {
     await flushMutationQueue({
       mark_lesson: async (payload) => {
-        await markLesson(supabase, String(payload.lessonId), payload.status as Mark);
+        await commitLessonMark(supabase, payload as unknown as LessonMarkPayload);
       },
       reassign_lesson: async (payload) => {
         await reassignLesson(supabase, String(payload.lessonId), String(payload.instructorId), (payload.carId as string | null) ?? null);
@@ -36,27 +65,22 @@ export function useLessonActions(reload: () => void, setLessons: (update: (rows:
     return () => window.removeEventListener("online", onOnline);
   }, [flush, reload]);
 
-  async function mark(lessonId: string, status: Mark) {
-    setBusyId(lessonId);
+  async function mark(lesson: Lesson, status: Mark, skillIds: string[] = [], zone = "UTC"): Promise<boolean> {
+    setBusyId(lesson.id);
     setErr(null);
-    const apply = () => setLessons((prev) => prev?.map((row) => (row.id === lessonId ? { ...row, status } : row)) ?? null);
+    const apply = () => setLessons((prev) => prev?.map((row) => (row.id === lesson.id ? { ...row, status } : row)) ?? null);
     try {
-      if (!isOnline()) {
-        await enqueueMutation({ type: "mark_lesson", payload: { lessonId, status } });
-        apply();
-        setQueueN(await pendingCount());
-        return;
-      }
-      await markLesson(supabase, lessonId, status);
-      reload();
-    } catch (error) {
-      if (isNetworkError(error)) {
-        await enqueueMutation({ type: "mark_lesson", payload: { lessonId, status } });
+      const result = await submitLessonMark(lesson, status, skillIds, zone);
+      if (result === "queued") {
         apply();
         setQueueN(await pendingCount());
       } else {
-        setErr(friendly(error));
+        reload();
       }
+      return true;
+    } catch (error) {
+      setErr(friendly(error));
+      return false;
     } finally {
       setBusyId(null);
     }

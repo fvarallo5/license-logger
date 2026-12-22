@@ -113,8 +113,25 @@ describe("Schedule actions", () => {
     renderAt("/schedule");
     fireEvent.click(await screen.findByRole("button", { name: /Jordan Castillo/ }));
     fireEvent.click(within(await screen.findByRole("dialog", { name: "Jordan Castillo" })).getByRole("button", { name: "Mark taught" }));
+    const picker = await screen.findByRole("dialog", { name: "Skills Practiced" });
+    fireEvent.click(within(picker).getByRole("button", { name: "Skip" }));
     expect(await screen.findByText("Waiting to sync one change")).toBeTruthy();
     expect(await pendingCount()).toBe(1);
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, get: () => true });
+  });
+
+  it("queues the chosen skills with the mark", async () => {
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, get: () => false });
+    renderAt("/schedule");
+    fireEvent.click(await screen.findByRole("button", { name: /Jordan Castillo/ }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Jordan Castillo" })).getByRole("button", { name: "Mark taught" }));
+    const picker = await screen.findByRole("dialog", { name: "Skills Practiced" });
+    fireEvent.click(within(picker).getByRole("button", { name: "Parallel parking" }));
+    fireEvent.click(within(picker).getByRole("button", { name: "Lane changes" }));
+    fireEvent.click(within(picker).getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Waiting to sync one change")).toBeTruthy();
+    const queued = globalThis.__LL_OFFLINE_MEM__?.get("ll-desk-mutation-queue-v1") as { payload: { skillIds?: string[] } }[];
+    expect(queued[0]?.payload.skillIds).toEqual(["sk-parallel", "sk-lane"]);
     Object.defineProperty(window.navigator, "onLine", { configurable: true, get: () => true });
   });
 

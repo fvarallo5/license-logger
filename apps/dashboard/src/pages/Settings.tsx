@@ -6,14 +6,16 @@ import { ErrorBox, PageHeader } from "../components/ui";
 import { ProfileSection, BookingSection } from "./settings/SchoolForms";
 import { IntegrationsSection } from "./settings/Integrations";
 import { NotificationsSection } from "./settings/Notifications";
+import { SkillsSection } from "./settings/SkillsSection";
 import { DangerSection, LessonTypesSection } from "./settings/Static";
 
-export const SECTIONS = ["profile", "booking", "lessonTypes", "integrations", "notifications", "danger"] as const;
+export const SECTIONS = ["profile", "booking", "skills", "lessonTypes", "integrations", "notifications", "danger"] as const;
 export type SectionId = (typeof SECTIONS)[number];
 
 const MENU: Record<SectionId, string> = {
   profile: t("settings.menu.profile"),
   booking: t("settings.menu.booking"),
+  skills: t("settings.menu.skills"),
   lessonTypes: t("settings.menu.lessonTypes"),
   integrations: t("settings.menu.integrations"),
   notifications: t("settings.menu.notifications"),
@@ -44,6 +46,7 @@ export default function Settings() {
   const panels: Record<SectionId, ReactNode> = {
     profile: <ProfileSection school={school} />,
     booking: <BookingSection school={school} />,
+    skills: <SkillsSection schoolId={school.id} />,
     lessonTypes: <LessonTypesSection />,
     integrations: <IntegrationsSection />,
     notifications: <NotificationsSection school={school} />,

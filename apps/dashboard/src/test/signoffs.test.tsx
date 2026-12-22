@@ -110,6 +110,8 @@ describe("Sign-Offs page", () => {
     renderAt("/sign-offs");
     const buttons = await screen.findAllByRole("button", { name: /^Sign$/ });
     fireEvent.click(buttons[0]);
+    const dialog = await screen.findByRole("dialog", { name: "Sign This Lesson" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign drive" }));
     await waitFor(() => expect(screen.getAllByRole("button", { name: /^Sign$/ })).toHaveLength(LESSONS.length - 1));
     expect(LESSONS.filter((id) => statusOf(id) === "signed")).toHaveLength(1);
   });

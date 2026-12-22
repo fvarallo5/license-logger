@@ -13,6 +13,7 @@ import { schoolTimeZone } from "../../lib/time";
 import { useAllMembers } from "../../lib/useAllMembers";
 import { useSchool, useSession } from "../../session";
 import type { Car, Lesson, Lot, StudentProgressRow } from "../../lib/types";
+import { TaughtSkillsDialog } from "../../components/SkillPicker";
 import { BlockDialog, BookDialog, SlotChoiceDialog } from "./dialogs";
 import { ScheduleGrid, type Lane } from "./grids";
 import { LessonPanel } from "./LessonPanel";
@@ -38,6 +39,7 @@ export function CalendarTab() {
   const view = readView(params.get("view"));
   const [day, setDay] = useState<ZoneDay>(() => zoneDay(new Date(), zone));
   const [instructorId, setInstructorId] = useState("all");
+  const [taught, setTaught] = useState<Lesson | null>(null);
   const [carId, setCarId] = useState("all");
   const [mapOn, setMapOn] = useState(desktop);
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
@@ -273,7 +275,13 @@ export function CalendarTab() {
         canReassign={rights.manageBoard}
         busy={actions.busyId === selected?.id}
         onMark={(status) => {
-          if (selected) void actions.mark(selected.id, status);
+          if (!selected) return;
+          if (status === "taught") {
+            actions.setErr(null);
+            setTaught(selected);
+            return;
+          }
+          void actions.mark(selected, status, [], zone);
         }}
         onReassign={(nextInstructor, nextCar) => {
           if (selected) void actions.reassign(selected.id, nextInstructor, nextCar);
@@ -339,6 +347,15 @@ export function CalendarTab() {
               actions.setErr(friendly(error));
             }
           }}
+        />
+      ) : null}
+      {taught ? (
+        <TaughtSkillsDialog
+          schoolId={schoolId}
+          busy={actions.busyId === taught.id}
+          error={actions.err}
+          onClose={() => setTaught(null)}
+          onCommit={(skillIds) => actions.mark(taught, "taught", skillIds, zone)}
         />
       ) : null}
     </>

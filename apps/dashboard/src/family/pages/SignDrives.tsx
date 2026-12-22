@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { ConfirmDialog } from "../../components/kit/ConfirmDialog";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SkillPicker, SkillPills } from "../../components/SkillPicker";
 import { EmptyState } from "../../components/kit/EmptyState";
 import { ErrorState } from "../../components/kit/ErrorState";
 import { LoadingState } from "../../components/kit/LoadingState";
@@ -7,7 +7,15 @@ import { PageHeader } from "../../components/kit/PageHeader";
 import { Toast } from "../../components/kit/Toast";
 import { ErrorBox, Modal } from "../../components/ui";
 import { t } from "../../l10n/t";
-import { familyPendingDrives, friendly, rejectDrive, signPracticeDrive, type FamilyDriveCursor } from "../../lib/api";
+import {
+  driveSkillIds,
+  familyPendingDrives,
+  friendly,
+  rejectDrive,
+  setDriveSkills,
+  signPracticeDrive,
+  type FamilyDriveCursor,
+} from "../../lib/api";
 import { supabase } from "../../lib/supabase";
 import { formatDateTime } from "../../lib/time";
 import type { FamilyDrive } from "../../lib/types";
@@ -51,12 +59,13 @@ export default function SignDrives() {
   const describe = (drive: FamilyDrive) =>
     t("family.sign.message.when", { when: formatDateTime(drive.started_at, zone), minutes: drive.duration_minutes });
 
-  async function confirmSign() {
+  async function confirmSign(skillIds: string[] | null) {
     if (!signing) return;
     const drive = signing;
     setBusy(true);
     setActionError(null);
     try {
+      if (skillIds) await setDriveSkills(supabase, drive.drive_id, skillIds);
       await signPracticeDrive(supabase, drive.drive_id);
       setSigning(null);
       setState((s) => ({ ...s, rows: s.rows.filter((row) => row.drive_id !== drive.drive_id) }));
@@ -110,7 +119,7 @@ export default function SignDrives() {
                 {drive.supervisor_name ? (
                   <span className="muted">{t("family.sign.message.with", { name: drive.supervisor_name })}</span>
                 ) : null}
-                {drive.skill_labels?.length ? <span className="muted">{drive.skill_labels.join(" · ")}</span> : null}
+                <SkillPills labels={drive.skill_labels} />
               </div>
               <div className="family-drive-actions">
                 <button
@@ -140,14 +149,16 @@ export default function SignDrives() {
         </button>
       ) : null}
       {signing ? (
-        <ConfirmDialog
-          title={t("family.sign.title.confirm")}
-          body={t("family.sign.message.confirm", { when: describe(signing), name })}
-          confirmLabel={busy ? t("family.sign.button.signing") : t("family.sign.button.confirm")}
-          onConfirm={() => {
-            if (!busy) void confirmSign();
-          }}
+        <FamilySignDialog
+          drive={signing}
+          schoolId={student.school_id}
+          name={name}
+          when={describe(signing)}
+          busy={busy}
           onCancel={() => setSigning(null)}
+          onConfirm={(skillIds) => {
+            if (!busy) void confirmSign(skillIds);
+          }}
         />
       ) : null}
       {rejecting ? (
@@ -166,6 +177,77 @@ export default function SignDrives() {
       ) : null}
       {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
     </>
+  );
+}
+
+function FamilySignDialog({
+  drive,
+  schoolId,
+  name,
+  when,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  drive: FamilyDrive;
+  schoolId: string | null;
+  name: string;
+  when: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: (skillIds: string[] | null) => void;
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const dirty = useRef(false);
+  useEffect(() => {
+    let live = true;
+    driveSkillIds(supabase, drive.drive_id)
+      .then((ids) => {
+        if (live && !dirty.current) setSelected(ids);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [drive.drive_id]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancel();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onCancel]);
+  return (
+    <div className="modal-bg" onClick={onCancel}>
+      <div
+        className="modal"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="family-sign-title"
+        aria-describedby="family-sign-body"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="family-sign-title">{t("family.sign.title.confirm")}</h2>
+        <p id="family-sign-body">{t("family.sign.message.confirm", { when, name })}</p>
+        <SkillPicker
+          schoolId={schoolId}
+          selected={selected}
+          busy={busy}
+          onChange={(ids) => {
+            dirty.current = true;
+            setSelected(ids);
+          }}
+        />
+        <div className="row end">
+          <button type="button" className="btn" onClick={onCancel}>
+            {t("kit.confirm.cancel")}
+          </button>
+          <button type="button" className="btn primary" disabled={busy} onClick={() => onConfirm(dirty.current ? selected : null)}>
+            {busy ? t("family.sign.button.signing") : t("family.sign.button.confirm")}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

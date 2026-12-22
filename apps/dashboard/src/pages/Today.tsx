@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { t } from "../l10n/t";
 import { AttentionRows } from "../components/AttentionRows";
+import { TaughtSkillsDialog } from "../components/SkillPicker";
+import { submitLessonMark } from "./schedule/lessonActions";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "../components/ui";
 import { SidePanel } from "../components/kit/SidePanel";
 import { ProgressBar } from "../components/kit/ProgressBar";
@@ -11,7 +13,6 @@ import {
   listCars,
   listLots,
   listPackageCatalog,
-  markLesson,
   profileNames,
   qboStatus,
   ruleProgress,
@@ -189,10 +190,25 @@ export default function TodayPage() {
     setParams(next);
   }
 
-  async function markTaught() {
-    if (!openLesson) return;
-    await markLesson(supabase, openLesson.id, "taught");
-    await Promise.all([load(), attention.refresh()]);
+  const [taught, setTaught] = useState<Lesson | null>(null);
+  const [taughtBusy, setTaughtBusy] = useState(false);
+  const [taughtErr, setTaughtErr] = useState<string | null>(null);
+
+  async function commitTaught(skillIds: string[]): Promise<boolean> {
+    if (!taught) return false;
+    setTaughtBusy(true);
+    setTaughtErr(null);
+    try {
+      await submitLessonMark(taught, "taught", skillIds, zone);
+      setTaught(null);
+      await Promise.all([load(), attention.refresh()]);
+      return true;
+    } catch (error) {
+      setTaughtErr(friendly(error));
+      return false;
+    } finally {
+      setTaughtBusy(false);
+    }
   }
 
   if (lessons === null && !err) return <Loading label={t("today.list.hint.loading")} />;
@@ -381,7 +397,14 @@ export default function TodayPage() {
               })}
             </p>
             {openLesson.status === "booked" ? (
-              <button type="button" className="btn primary" onClick={() => void markTaught()}>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => {
+                  setTaughtErr(null);
+                  setTaught(openLesson);
+                }}
+              >
                 {t("today.panel.button.taught")}
               </button>
             ) : null}
@@ -391,6 +414,15 @@ export default function TodayPage() {
           </div>
         )}
       </SidePanel>
+      {taught ? (
+        <TaughtSkillsDialog
+          schoolId={schoolId}
+          busy={taughtBusy}
+          error={taughtErr}
+          onClose={() => setTaught(null)}
+          onCommit={commitTaught}
+        />
+      ) : null}
     </>
   );
 }

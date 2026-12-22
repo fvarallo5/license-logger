@@ -100,6 +100,8 @@ async function main() {
   const start = statusCounts();
   const before = await page.getByRole("button", { name: "Sign", exact: true }).count();
   await page.getByRole("button", { name: "Sign", exact: true }).first().click();
+  const signDialog = page.getByRole("dialog", { name: "Sign This Lesson" });
+  await signDialog.getByRole("button", { name: "Sign drive" }).click();
   await page.getByText("Lesson signed.").waitFor();
   await page.waitForFunction((n) => document.querySelectorAll("tbody tr").length === n, before - 1);
   log("sign removes the drive from the list");

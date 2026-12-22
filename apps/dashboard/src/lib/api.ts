@@ -1,5 +1,6 @@
 // Every database call the dashboard makes lives here, with exact live table / RPC names.
 import { t } from "../l10n/t";
+import { zonedParts } from "./time";
 import { attentionItemsFromRows, type AttentionCount, type AttentionItem } from "./attention";
 import type { AppSupabase } from "./supabase";
 import type {
@@ -210,7 +211,7 @@ export async function studentLessons(sb: AppSupabase, schoolId: string, studentI
   return check(
     await sb
       .from("lessons")
-      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic")
+      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic, drive_id")
       .eq("school_id", schoolId)
       .eq("student_id", studentId)
       .order("start_at", { ascending: false })
@@ -484,7 +485,7 @@ export async function lessonById(sb: AppSupabase, schoolId: string, id: string):
   return check(
     await sb
       .from("lessons")
-      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic")
+      .select("id, school_id, student_id, instructor_id, car_id, start_at, end_at, kind, status, name, meet, topic, drive_id")
       .eq("school_id", schoolId)
       .eq("id", id)
       .maybeSingle(),
@@ -513,6 +514,168 @@ export async function studentNames(sb: AppSupabase, schoolId: string): Promise<R
 }
 export async function markLesson(sb: AppSupabase, lessonId: string, status: "taught" | "cancelled" | "no_show"): Promise<void> {
   check(await sb.rpc("mark_lesson", { p_lesson_id: lessonId, p_status: status }));
+}
+
+export type CatalogSkill = {
+  id: string;
+  label: string;
+  sort: number;
+  school_id: string | null;
+  active: boolean;
+};
+
+export type SkillProgress = {
+  skill_id: string;
+  label: string;
+  sort: number;
+  times_practiced: number;
+  last_practiced: string | null;
+};
+
+type SkillJoin = {
+  drive_id: string;
+  skill_id: string;
+  skill_catalog: { label: string; sort: number } | { label: string; sort: number }[] | null;
+};
+
+function catalogOf(row: SkillJoin): { label: string; sort: number } | null {
+  const cat = row.skill_catalog;
+  if (!cat) return null;
+  return Array.isArray(cat) ? (cat[0] ?? null) : cat;
+}
+
+/** Built-ins plus this school's own skills, minus built-ins the school hid. */
+export async function listVisibleSkills(sb: AppSupabase, schoolId: string | null): Promise<CatalogSkill[]> {
+  const [catalog, hides] = await Promise.all([
+    check(await sb.from("skill_catalog").select("id, label, sort, school_id, active").eq("active", true)) as CatalogSkill[],
+    schoolId ? (check(await sb.from("skill_hides").select("skill_id").eq("school_id", schoolId)) as { skill_id: string }[]) : [],
+  ]);
+  const hidden = new Set(hides.map((row) => row.skill_id));
+  return catalog
+    .filter((row) => row.active && (row.school_id === null ? !hidden.has(row.id) : row.school_id === schoolId))
+    .sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+}
+
+/** Every built-in and this school's skills, including hidden built-ins, for Settings. */
+export async function listSkillAdmin(sb: AppSupabase, schoolId: string): Promise<{ skills: CatalogSkill[]; hidden: Set<string> }> {
+  const [catalog, hides] = await Promise.all([
+    check(await sb.from("skill_catalog").select("id, label, sort, school_id, active")) as CatalogSkill[],
+    check(await sb.from("skill_hides").select("skill_id").eq("school_id", schoolId)) as { skill_id: string }[],
+  ]);
+  const hidden = new Set(hides.map((row) => row.skill_id));
+  const skills = catalog
+    .filter((row) => (row.school_id === null && row.active) || (row.school_id === schoolId && row.active))
+    .sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label));
+  return { skills, hidden };
+}
+
+export async function addSchoolSkill(sb: AppSupabase, schoolId: string, label: string): Promise<void> {
+  const trimmed = label.trim();
+  if (!trimmed) return;
+  check(
+    await sb
+      .from("skill_catalog")
+      .insert({ school_id: schoolId, label: trimmed.slice(0, 80), sort: 200, active: true })
+      .select("id")
+      .maybeSingle(),
+  );
+}
+
+export async function setBuiltinHidden(sb: AppSupabase, schoolId: string, skillId: string, hidden: boolean): Promise<void> {
+  if (hidden) {
+    check(await sb.from("skill_hides").insert({ school_id: schoolId, skill_id: skillId }).select("skill_id").maybeSingle());
+    return;
+  }
+  check(await sb.from("skill_hides").delete().eq("school_id", schoolId).eq("skill_id", skillId));
+}
+
+export async function driveSkillIds(sb: AppSupabase, driveId: string): Promise<string[]> {
+  const rows = check(await sb.from("drive_skills").select("skill_id").eq("drive_id", driveId)) as { skill_id: string }[];
+  return rows.map((row) => row.skill_id);
+}
+
+/** Catalog labels for the drives on screen, in catalog order. */
+export async function driveSkillLabels(sb: AppSupabase, driveIds: string[]): Promise<Record<string, string[]>> {
+  if (!driveIds.length) return {};
+  const rows = check(
+    await sb.from("drive_skills").select("drive_id, skill_id, skill_catalog(label, sort)").in("drive_id", driveIds),
+  ) as SkillJoin[];
+  const grouped = new Map<string, { label: string; sort: number }[]>();
+  for (const row of rows) {
+    const cat = catalogOf(row);
+    if (!cat) continue;
+    const list = grouped.get(row.drive_id) ?? [];
+    list.push(cat);
+    grouped.set(row.drive_id, list);
+  }
+  const out: Record<string, string[]> = {};
+  for (const [id, list] of grouped) {
+    out[id] = list.sort((a, b) => a.sort - b.sort || a.label.localeCompare(b.label)).map((row) => row.label);
+  }
+  return out;
+}
+
+export async function setDriveSkills(sb: AppSupabase, driveId: string, skillIds: string[]): Promise<void> {
+  check(await sb.rpc("set_drive_skills", { p_drive_id: driveId, p_skill_ids: skillIds }));
+}
+
+export async function studentSkillProgress(sb: AppSupabase, studentId: string): Promise<SkillProgress[]> {
+  return (check(await sb.rpc("student_skill_progress", { p_student_id: studentId })) ?? []) as SkillProgress[];
+}
+
+export type LessonMarkPayload = {
+  lessonId: string;
+  status: "taught" | "no_show" | "cancelled";
+  skillIds?: string[];
+  driveId?: string | null;
+  newDriveId?: string;
+  studentId?: string | null;
+  startedAt?: string;
+  endedAt?: string;
+  zone?: string;
+};
+
+/**
+ * Mark the lesson, then save skills. A lesson with no drive yet gets a pending
+ * lesson drive only when skills were chosen, so Skip does not open a sign-off.
+ * The new drive is removed if the skill save is refused.
+ */
+function localDateOf(iso: string, zone: string): string {
+  const parts = zonedParts(new Date(iso), zone || "UTC");
+  return `${parts.year}-${String(parts.month).padStart(2, "0")}-${String(parts.day).padStart(2, "0")}`;
+}
+
+export async function commitLessonMark(sb: AppSupabase, payload: LessonMarkPayload): Promise<void> {
+  await markLesson(sb, payload.lessonId, payload.status);
+  const skillIds = payload.status === "taught" ? (payload.skillIds ?? []) : [];
+  if (!skillIds.length) return;
+  const studentId = payload.studentId ?? "";
+  if (!studentId) throw new Error(t("api.error.notFound"));
+  const existing = payload.driveId ?? null;
+  const driveId = existing || payload.newDriveId || crypto.randomUUID();
+  const zone = payload.zone || "UTC";
+  const startedAt = payload.startedAt ?? new Date().toISOString();
+  if (!existing) {
+    const inserted = await sb.from("drives").insert({
+      id: driveId,
+      student_id: studentId,
+      kind: "lesson",
+      source: "instructor",
+      status: "pending",
+      started_at: startedAt,
+      ended_at: payload.endedAt ?? startedAt,
+      local_date: localDateOf(startedAt, zone),
+      tz: zone,
+      distance_miles: 0,
+    });
+    if (inserted.error && inserted.error.code !== "23505") throw new Error(friendly(inserted.error));
+  }
+  try {
+    await setDriveSkills(sb, driveId, skillIds);
+  } catch (error) {
+    if (!existing) await sb.from("drives").delete().eq("id", driveId);
+    throw error;
+  }
 }
 
 // ---------- QuickBooks (read-only status in v1) ----------
