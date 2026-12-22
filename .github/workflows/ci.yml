@@ -56,3 +56,70 @@ jobs:
       # Same commands as deno.json tasks: check every function entry, test with file access.
       - run: deno check */index.ts
       - run: deno test -A
+
+  # Menu-group specs against the local stack and seed. Not the live project.
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - uses: browser-actions/setup-chrome@v1
+      - run: npm ci
+        working-directory: apps/dashboard
+      - run: supabase start
+      - run: supabase db reset
+      - name: Playwright menu groups
+        run: |
+          set -euo pipefail
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          set -a
+          # shellcheck disable=SC1091
+          source "$RUNNER_TEMP/sb.env"
+          set +a
+          export VITE_SUPABASE_URL="$API_URL"
+          export VITE_SUPABASE_PUBLISHABLE_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}"
+          cd apps/dashboard
+          npm run dev -- --host 127.0.0.1 --port 5173 --strictPort > "$RUNNER_TEMP/vite.log" 2>&1 &
+          for _ in $(seq 1 40); do
+            curl -sf -o /dev/null http://127.0.0.1:5173 && break
+            sleep 2
+          done
+          curl -sf -o /dev/null http://127.0.0.1:5173
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable)" \
+            BASE_URL=http://127.0.0.1:5173 \
+            node e2e/run-groups.mjs
+
+  # Demo review shots. Gitignored; attached to the PR as an artifact.
+  screenshots:
+    name: screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/dashboard/package-lock.json
+      - uses: browser-actions/setup-chrome@v1
+      - run: npm ci
+        working-directory: apps/dashboard
+      - run: npm run build:demo
+        working-directory: apps/dashboard
+      - name: Axe and review screenshots
+        working-directory: apps/dashboard
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v google-chrome-stable)" npm run screenshots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: review-screenshots
+          path: apps/dashboard/screenshots
+          if-no-files-found: error

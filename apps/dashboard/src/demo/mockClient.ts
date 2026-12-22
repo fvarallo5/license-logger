@@ -1,6 +1,7 @@
 // A tiny in-memory stand-in for supabase-js used by demo mode and tests. No network.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../lib/database.types";
+import { daysUntil } from "../lib/due";
 import { demo } from "./data";
 
 type Row = Record<string, unknown>;
@@ -116,6 +117,15 @@ const ATTENTION_KIND_ORDER = [
   "student_milestone",
 ];
 
+const DEMO_ZONE = "America/Chicago";
+
+/** Whole cents on the member row. Staff and Instructor Pay both read this. */
+export function demoRateCents(userId: string): number | null {
+  const member = demo.tables.school_members.find((row) => row.user_id === userId);
+  if (!member || member.hourly_rate_cents == null) return null;
+  return Number(member.hourly_rate_cents);
+}
+
 function demoAttentionRows(): Record<string, unknown>[] {
   const over = demoRoleOverride();
   const role = over.role ?? "owner";
@@ -127,7 +137,30 @@ function demoAttentionRows(): Record<string, unknown>[] {
   };
   bag.__LL_ATTENTION_CALLS__ = (bag.__LL_ATTENTION_CALLS__ ?? 0) + 1;
   if (bag.__LL_ATTENTION_ROWS__) return bag.__LL_ATTENTION_ROWS__;
+  const students = demo.tables.students;
+  const pendingDrives = (demo.tables.drives as { id: string; student_id: string; kind: string; status: string; started_at: string }[])
+    .filter((drive) => drive.status === "pending")
+    .map((drive) => {
+      const student = students.find((row) => row.id === drive.student_id);
+      return {
+        kind: drive.kind === "lesson" ? "drive_waiting_school" : "drive_waiting_family",
+        entity: "drives",
+        entity_id: drive.id,
+        happened_at: drive.started_at,
+        severity: "high",
+        args: {
+          student_id: drive.student_id,
+          first_name: student?.first_name,
+          last_name: student?.last_name,
+          instructor_id: student?.instructor_id,
+        },
+      };
+    });
+  const jordan = students.find((row) => row.id === "s-1");
+  const priya = demo.tables.school_members.find((row) => row.user_id === "u-3");
+  const practiceLeft = jordan ? Math.max(0, Number(jordan.hour_goal) - Number(jordan.practice_hours)) : 0;
   let rows: Record<string, unknown>[] = [
+    ...pendingDrives,
     {
       kind: "lesson_unmarked",
       entity: "lessons",
@@ -145,14 +178,6 @@ function demoAttentionRows(): Record<string, unknown>[] {
       args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo", instructor_id: "u-2" },
     },
     {
-      kind: "drive_waiting_school",
-      entity: "drives",
-      entity_id: "d-3",
-      happened_at: ago(3),
-      severity: "high",
-      args: { student_id: "s-3", first_name: "Liam", last_name: "Dawson", instructor_id: "u-2" },
-    },
-    {
       kind: "lesson_no_car",
       entity: "lessons",
       entity_id: "l-2",
@@ -166,7 +191,11 @@ function demoAttentionRows(): Record<string, unknown>[] {
       entity_id: "u-3",
       happened_at: ago(5),
       severity: "medium",
-      args: { full_name: "Priya Shah", role: "instructor", days_left: 12 },
+      args: {
+        full_name: "Priya Shah",
+        role: "instructor",
+        days_left: priya?.license_expires ? daysUntil(String(priya.license_expires), DEMO_ZONE) : 0,
+      },
     },
     {
       kind: "car_due",
@@ -187,16 +216,14 @@ function demoAttentionRows(): Record<string, unknown>[] {
         first_name: "Jordan",
         last_name: "Castillo",
         instructor_id: "u-2",
-        requirements: [{ requirement: "total", remaining_minutes: 120, target_minutes: 1800 }],
+        requirements: [
+          {
+            requirement: "total",
+            remaining_minutes: practiceLeft * 60,
+            target_minutes: Number(jordan?.hour_goal ?? 30) * 60,
+          },
+        ],
       },
-    },
-    {
-      kind: "drive_waiting_family",
-      entity: "drives",
-      entity_id: "d-1",
-      happened_at: ago(9),
-      severity: "medium",
-      args: { student_id: "s-1", first_name: "Jordan", last_name: "Castillo" },
     },
     {
       kind: "invoice_overdue",
@@ -310,10 +337,48 @@ export function createMockClient(): SupabaseClient<Database> {
           school_hours: s.school_hours,
           hour_goal: s.hour_goal,
           night_goal: s.night_goal,
-          pending_drives: t.drives.filter((d) => d.student_id === s.id).length,
+          pending_drives: t.drives.filter((d) => d.student_id === s.id && d.status === "pending").length,
           last_drive_at: t.drives.find((d) => d.student_id === s.id)?.started_at ?? null,
         })),
-    student_rule_progress: (a) => ({ ...demo.progress, student_id: a.p_student_id }),
+    student_rule_progress: (a) => {
+      const student = t.students.find((row) => row.id === a.p_student_id);
+      const practice = Number(student?.practice_hours ?? 0);
+      const night = Number(student?.night_hours ?? 0);
+      const hourGoal = Number(student?.hour_goal ?? 30);
+      const nightGoal = Number(student?.night_goal ?? 10);
+      const totalLeft = Math.max(0, hourGoal - practice);
+      const nightLeft = Math.max(0, nightGoal - night);
+      const still = [
+        totalLeft > 0 ? `${totalLeft.toFixed(1)} more hours of supervised driving` : "",
+        nightLeft > 0 ? `${nightLeft.toFixed(1)} more hours at night` : "",
+      ].filter(Boolean);
+      return {
+        ...demo.progress,
+        student_id: a.p_student_id,
+        requirements: [
+          {
+            key: "total",
+            label: "Total supervised driving",
+            required_minutes: hourGoal * 60,
+            credited_minutes: practice * 60,
+            pending_minutes: 0,
+            remaining_minutes: totalLeft * 60,
+            met: totalLeft === 0,
+          },
+          {
+            key: "night",
+            label: "Night driving",
+            required_minutes: nightGoal * 60,
+            credited_minutes: night * 60,
+            pending_minutes: 0,
+            remaining_minutes: nightLeft * 60,
+            met: nightLeft === 0,
+          },
+        ],
+        all_met: totalLeft === 0 && nightLeft === 0,
+        still_needed: still,
+      };
+    },
     state_resources: () => demo.resources,
     list_drives: (a) =>
       t.drives
@@ -372,12 +437,15 @@ export function createMockClient(): SupabaseClient<Database> {
         const hrs = (new Date(String(l.end_at)).getTime() - new Date(String(l.start_at)).getTime()) / 3600000;
         by[String(l.instructor_id)] = (by[String(l.instructor_id)] ?? 0) + hrs;
       }
-      return Object.entries(by).map(([instructor_id, hours]) => ({
-        instructor_id,
-        hours: Math.round(hours * 100) / 100,
-        rate_cents: 3500,
-        amount_cents: Math.round(hours * 3500),
-      }));
+      return Object.entries(by).map(([instructor_id, hours]) => {
+        const rate = demoRateCents(instructor_id) ?? 0;
+        return {
+          instructor_id,
+          hours: Math.round(hours * 100) / 100,
+          rate_cents: rate,
+          amount_cents: Math.round(hours * rate),
+        };
+      });
     },
     request_slot: () => `res-${Date.now()}`,
     create_school: () => demo.school,
@@ -414,7 +482,7 @@ export function createMockClient(): SupabaseClient<Database> {
       if (at >= 0) rows.splice(at, 1);
       return null;
     },
-    member_hourly_rate_cents: () => 3500,
+    member_hourly_rate_cents: (a) => demoRateCents(String(a.p_user_id)),
     update_car_compliance: (a) => {
       const car = (t.cars as Row[]).find((c) => c.id === a.p_car_id);
       if (car) Object.assign(car, a.p_patch as Row);

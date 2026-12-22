@@ -28,6 +28,10 @@ docs/log_layouts/samples/
 # Parity exports. Frank keeps live.csv locally; local.csv is generated.
 plans/parity/*.csv
 
+# Review screenshots. CI uploads the set on the PR (H04).
+apps/dashboard/screenshots/
+docs/shots/
+
 # OS / misc
 .DS_Store
 *.log

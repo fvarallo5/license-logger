@@ -177,7 +177,7 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
               <button
                 type="button"
                 className="rail-avatar-btn"
-                aria-label={t("shell.account.menu")}
+                aria-label={t("shell.account.button", { initials: initials(display) })}
                 aria-haspopup="true"
                 aria-expanded={accountOpen}
                 aria-controls="account-menu"
@@ -225,7 +225,7 @@ function DeskFrame({ current, memberships, email, name, selectSchool, children }
               <button
                 type="button"
                 className="topbar-search"
-                aria-label={t("shell.search.label")}
+                aria-label={t("shell.search.placeholder")}
                 aria-haspopup="dialog"
                 aria-keyshortcuts="Control+K Meta+K"
                 title={t("search.label.shortcut")}

@@ -41,7 +41,6 @@ export function NestTabs({ label, tabs, selectedId }: { label: string; tabs: Nes
             type="button"
             role="tab"
             aria-selected={selected}
-            aria-label={count > 0 ? t("shell.badge.count", { label: name, count }) : undefined}
             tabIndex={selected ? 0 : -1}
             onClick={() => navigate(tab.href)}
             onKeyDown={(event) => {

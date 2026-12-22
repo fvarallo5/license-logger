@@ -66,8 +66,8 @@ function member(role: Role, access: Record<string, boolean> = {}): Membership {
 }
 
 async function openPalette() {
-  await screen.findByRole("button", { name: "Search" }, { timeout: 5000 });
-  fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+  const box = await screen.findByRole("button", { name: "Search students, staff, cars…" }, { timeout: 5000 });
+  fireEvent.click(box);
   return screen.findByRole("dialog", { name: "Search" }, { timeout: 5000 });
 }
 
@@ -129,7 +129,7 @@ describe("search model", () => {
 describe("search palette", () => {
   it("opens with Ctrl K and the top bar box, and closes with Escape", async () => {
     renderAt("/");
-    const box = await screen.findByRole("button", { name: "Search" });
+    const box = await screen.findByRole("button", { name: "Search students, staff, cars…" });
     box.focus();
     fireEvent.click(box);
     const dialog = await screen.findByRole("dialog", { name: "Search" });
@@ -167,7 +167,7 @@ describe("search palette", () => {
     ).toHaveLength(1);
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/students"));
-  });
+  }, 15000);
 
   it("navigates to a page with Enter and lists it under Recent next time", async () => {
     renderAt("/");

@@ -207,12 +207,12 @@ describe("family page", { timeout: 30000 }, () => {
   it("gives staff who are also parents a Switch to family view link", async () => {
     bag.__LL_DEMO_FAMILY__ = true;
     renderAt("/");
-    fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Account/ }));
     const link = await screen.findByRole("link", { name: "Switch to family view" });
     expect(link.getAttribute("href")).toBe("/family");
     fireEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "Hours" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     expect(screen.getByRole("link", { name: "Back to the school desk" }).getAttribute("href")).toBe("/");
   });
 
@@ -242,7 +242,7 @@ describe("family page", { timeout: 30000 }, () => {
 
   it("has no family link for staff without a linked teen", async () => {
     renderAt("/");
-    fireEvent.click(await screen.findByRole("button", { name: "Account" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Account/ }));
     expect(screen.queryByRole("link", { name: "Switch to family view" })).toBeNull();
   });
 });
