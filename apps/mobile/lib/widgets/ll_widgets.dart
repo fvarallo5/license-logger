@@ -30,7 +30,10 @@ class LLCard extends StatelessWidget {
           gradient: RadialGradient(
             center: const Alignment(1.1, -1.1),
             radius: 1.25,
-            colors: [LL.primary.withValues(alpha: .10), LL.primary.withValues(alpha: 0)],
+            colors: [
+              LL.primary.withValues(alpha: .10),
+              LL.primary.withValues(alpha: 0),
+            ],
           ),
         ),
         child: DecoratedBox(
@@ -38,7 +41,10 @@ class LLCard extends StatelessWidget {
             gradient: RadialGradient(
               center: const Alignment(-1.1, 1.1),
               radius: 1.1,
-              colors: [LL.accent.withValues(alpha: .13), LL.accent.withValues(alpha: 0)],
+              colors: [
+                LL.accent.withValues(alpha: .13),
+                LL.accent.withValues(alpha: 0),
+              ],
             ),
           ),
           child: inner,
@@ -49,7 +55,10 @@ class LLCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: LL.surface,
         borderRadius: BorderRadius.circular(LL.rLg),
-        border: Border.all(color: outline ?? LL.border, width: outline != null ? 1.5 : 1),
+        border: Border.all(
+          color: outline ?? LL.border,
+          width: outline != null ? 1.5 : 1,
+        ),
         boxShadow: LL.shadowMd,
       ),
       child: Material(
@@ -66,7 +75,13 @@ enum BadgeKind { pass, warn, fail, info, neutral, night, live }
 
 /// Status = color + dot + label (never color alone).
 class LLBadge extends StatelessWidget {
-  const LLBadge(this.label, {super.key, this.kind = BadgeKind.neutral, this.dot = true, this.icon});
+  const LLBadge(
+    this.label, {
+    super.key,
+    this.kind = BadgeKind.neutral,
+    this.dot = true,
+    this.icon,
+  });
   final String label;
   final BadgeKind kind;
   final bool dot;
@@ -86,14 +101,20 @@ class LLBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(bg, LL.surface), // opaque, so badges read on maps too
+        color: Color.alphaBlend(
+          bg,
+          LL.surface,
+        ), // opaque, so badges read on maps too
         borderRadius: BorderRadius.circular(LL.rPill),
         border: kind == BadgeKind.neutral ? Border.all(color: LL.border) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 4)],
+          if (icon != null) ...[
+            Icon(icon, size: 13, color: fg),
+            const SizedBox(width: 4),
+          ],
           if (icon == null && dot) ...[
             Container(
               width: 6,
@@ -139,19 +160,30 @@ class LLButton extends StatelessWidget {
     final (Color bg, Color fg, BorderSide side) = switch (kind) {
       BtnKind.primary => (LL.primary, LL.onPrimary, BorderSide.none),
       BtnKind.danger => (LL.danger, LL.onPrimary, BorderSide.none),
-      BtnKind.secondary => (LL.surface, LL.text, const BorderSide(color: LL.border)),
+      BtnKind.secondary => (
+        LL.surface,
+        LL.text,
+        const BorderSide(color: LL.border),
+      ),
       BtnKind.ghost => (Colors.transparent, LL.primary, BorderSide.none),
     };
     final child = Row(
       mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        if (icon != null) ...[Icon(icon, size: 19, color: fg), const SizedBox(width: LL.s2)],
+        if (icon != null) ...[
+          Icon(icon, size: 19, color: fg),
+          const SizedBox(width: LL.s2),
+        ],
         Flexible(
           child: Text(
             label,
             overflow: TextOverflow.ellipsis,
-            style: llText(height >= 52 ? LL.fsMd : LL.fsSm, weight: FontWeight.w600, color: fg),
+            style: llText(
+              height >= 52 ? LL.fsMd : LL.fsSm,
+              weight: FontWeight.w600,
+              color: fg,
+            ),
           ),
         ),
       ],
@@ -162,13 +194,19 @@ class LLButton extends StatelessWidget {
       child: Container(
         height: height,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(height >= 52 ? LL.rMd : LL.rSm + 2),
-          boxShadow: glow && enabled ? LL.glowPrimary : (kind == BtnKind.ghost ? null : LL.shadowSm),
+          borderRadius: BorderRadius.circular(
+            height >= 52 ? LL.rMd : LL.rSm + 2,
+          ),
+          boxShadow: glow && enabled
+              ? LL.glowPrimary
+              : (kind == BtnKind.ghost ? null : LL.shadowSm),
         ),
         child: Material(
           color: bg,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(height >= 52 ? LL.rMd : LL.rSm + 2),
+            borderRadius: BorderRadius.circular(
+              height >= 52 ? LL.rMd : LL.rSm + 2,
+            ),
             side: side,
           ),
           clipBehavior: Clip.antiAlias,
@@ -203,8 +241,14 @@ class SectionHeader extends StatelessWidget {
             height: 20,
             alignment: Alignment.center,
             padding: const EdgeInsets.symmetric(horizontal: 6),
-            decoration: BoxDecoration(color: LL.accent, borderRadius: BorderRadius.circular(LL.rPill)),
-            child: Text('$count', style: llText(LL.fsXs, weight: FontWeight.w700, numeric: true)),
+            decoration: BoxDecoration(
+              color: LL.accent,
+              borderRadius: BorderRadius.circular(LL.rPill),
+            ),
+            child: Text(
+              '$count',
+              style: llText(LL.fsXs, weight: FontWeight.w700, numeric: true),
+            ),
           ),
         ],
         const Spacer(),
@@ -232,9 +276,18 @@ class LinkText extends StatelessWidget {
           children: [
             Text(
               label,
-              style: llText(LL.fsSm, weight: FontWeight.w600, color: LL.primary),
+              style: llText(
+                LL.fsSm,
+                weight: FontWeight.w600,
+                color: LL.primary,
+              ),
             ),
-            if (chevron) const Icon(Icons.chevron_right_rounded, size: 18, color: LL.primary),
+            if (chevron)
+              const Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: LL.primary,
+              ),
           ],
         ),
       ),
@@ -243,7 +296,13 @@ class LinkText extends StatelessWidget {
 }
 
 class LLBar extends StatelessWidget {
-  const LLBar({super.key, required this.value, required this.max, this.color = LL.primary, this.height = 8});
+  const LLBar({
+    super.key,
+    required this.value,
+    required this.max,
+    this.color = LL.primary,
+    this.height = 8,
+  });
   final double value;
   final double max;
   final Color color;
@@ -264,7 +323,10 @@ class LLBar extends StatelessWidget {
         child: FractionallySizedBox(
           widthFactor: f,
           child: Container(
-            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(LL.rPill)),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(LL.rPill),
+            ),
           ),
         ),
       ),
@@ -273,7 +335,12 @@ class LLBar extends StatelessWidget {
 }
 
 class Avatar extends StatelessWidget {
-  const Avatar(this.initials, {super.key, this.size = 32, this.color = LL.primary});
+  const Avatar(
+    this.initials, {
+    super.key,
+    this.size = 32,
+    this.color = LL.primary,
+  });
   final String initials;
   final double size;
   final Color color;
@@ -291,7 +358,12 @@ class Avatar extends StatelessWidget {
       ),
       child: Text(
         initials,
-        style: llText(size * .36, weight: FontWeight.w600, color: color, letterSpacing: 0),
+        style: llText(
+          size * .36,
+          weight: FontWeight.w600,
+          color: color,
+          letterSpacing: 0,
+        ),
       ),
     );
   }
@@ -316,7 +388,12 @@ class BrandMark extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: llText(size * .38, weight: FontWeight.w700, color: LL.brandLimeInk, letterSpacing: -.3),
+        style: llText(
+          size * .38,
+          weight: FontWeight.w700,
+          color: LL.brandLimeInk,
+          letterSpacing: -.3,
+        ),
       ),
     );
   }
@@ -345,7 +422,13 @@ class LLTopBar extends StatelessWidget {
 }
 
 class CircleIconButton extends StatelessWidget {
-  const CircleIconButton(this.icon, {super.key, this.onTap, this.dot = false, this.size = 40});
+  const CircleIconButton(
+    this.icon, {
+    super.key,
+    this.onTap,
+    this.dot = false,
+    this.size = 40,
+  });
   final IconData icon;
   final VoidCallback? onTap;
   final bool dot;
@@ -388,7 +471,13 @@ class CircleIconButton extends StatelessWidget {
 }
 
 class StatBlock extends StatelessWidget {
-  const StatBlock({super.key, required this.label, required this.value, this.unit, this.sub});
+  const StatBlock({
+    super.key,
+    required this.label,
+    required this.value,
+    this.unit,
+    this.sub,
+  });
   final String label;
   final String value;
   final String? unit;
@@ -412,12 +501,17 @@ class StatBlock extends StatelessWidget {
               if (unit != null)
                 TextSpan(
                   text: ' $unit',
-                  style: llText(LL.fsSm, weight: FontWeight.w500, color: LL.textMuted),
+                  style: llText(
+                    LL.fsSm,
+                    weight: FontWeight.w500,
+                    color: LL.textMuted,
+                  ),
                 ),
             ],
           ),
         ),
-        if (sub != null) Text(sub!, style: llText(LL.fsXs, color: LL.textMuted)),
+        if (sub != null)
+          Text(sub!, style: llText(LL.fsXs, color: LL.textMuted)),
       ],
     );
   }
@@ -440,7 +534,10 @@ class LLChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 14, color: LL.textMuted), const SizedBox(width: 5)],
+          if (icon != null) ...[
+            Icon(icon, size: 14, color: LL.textMuted),
+            const SizedBox(width: 5),
+          ],
           Text(label, style: llText(LL.fsXs + 1, weight: FontWeight.w500)),
         ],
       ),
@@ -450,7 +547,13 @@ class LLChip extends StatelessWidget {
 
 /// One saved drive in a list.
 class DriveRow extends StatelessWidget {
-  const DriveRow({super.key, required this.lesson, this.onTap, this.trailing, this.showDivider = true});
+  const DriveRow({
+    super.key,
+    required this.lesson,
+    this.onTap,
+    this.trailing,
+    this.showDivider = true,
+  });
   final Lesson lesson;
   final VoidCallback? onTap;
   final Widget? trailing;
@@ -467,7 +570,9 @@ class DriveRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: LL.s3),
         decoration: BoxDecoration(
-          border: showDivider ? const Border(top: BorderSide(color: LL.border)) : null,
+          border: showDivider
+              ? const Border(top: BorderSide(color: LL.border))
+              : null,
         ),
         child: Row(
           children: [
@@ -481,7 +586,9 @@ class DriveRow extends StatelessWidget {
                   border: Border.all(color: LL.border),
                 ),
                 child: Icon(
-                  instruction ? Icons.school_outlined : Icons.directions_car_outlined,
+                  instruction
+                      ? Icons.school_outlined
+                      : Icons.directions_car_outlined,
                   color: instruction ? LL.success : LL.text,
                   size: 22,
                 ),
@@ -499,22 +606,30 @@ class DriveRow extends StatelessWidget {
                           d.isOpen
                               ? 'Driving now'
                               : instruction
-                                  ? 'Lesson · ${fmtDate(d.start)}'
-                                  : fmtDate(d.start),
+                              ? 'Lesson · ${fmtDate(d.start)}'
+                              : fmtDate(d.start),
                           overflow: TextOverflow.ellipsis,
                           style: llText(LL.fsSm + 1, weight: FontWeight.w600),
                         ),
                       ),
                       if (night) ...[
                         const SizedBox(width: 6),
-                        const Icon(Icons.nightlight_round, size: 14, color: LL.night),
+                        const Icon(
+                          Icons.nightlight_round,
+                          size: 14,
+                          color: LL.night,
+                        ),
                       ],
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
                     '${formatMinutesHm(minutes)} · ${d.miles.toStringAsFixed(1)} mi',
-                    style: llText(LL.fsXs + 1, color: LL.textMuted, numeric: true),
+                    style: llText(
+                      LL.fsXs + 1,
+                      color: LL.textMuted,
+                      numeric: true,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
@@ -525,8 +640,8 @@ class DriveRow extends StatelessWidget {
                 (instruction
                     ? const LLBadge('Lesson', kind: BadgeKind.info)
                     : d.isOpen
-                        ? const LLBadge('Live', kind: BadgeKind.live)
-                        : const LLBadge('Logged', kind: BadgeKind.pass)),
+                    ? const LLBadge('Live', kind: BadgeKind.live)
+                    : const LLBadge('Logged', kind: BadgeKind.pass)),
           ],
         ),
       ),
@@ -536,7 +651,12 @@ class DriveRow extends StatelessWidget {
 
 /// Lightweight page header for pushed screens (back + title + actions).
 class PageHeader extends StatelessWidget {
-  const PageHeader({super.key, required this.title, this.subtitle, this.actions = const []});
+  const PageHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+  });
   final String title;
   final String? subtitle;
   final List<Widget> actions;
@@ -549,7 +669,11 @@ class PageHeader extends StatelessWidget {
         children: [
           IconButton(
             onPressed: () => Navigator.maybePop(context),
-            icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20, color: LL.text),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: LL.text,
+            ),
           ),
           Expanded(
             child: Column(
@@ -560,7 +684,15 @@ class PageHeader extends StatelessWidget {
                   style: llText(LL.fsLg, weight: FontWeight.w600),
                   overflow: TextOverflow.ellipsis,
                 ),
-                if (subtitle != null) Text(subtitle!, style: llText(LL.fsXs + 1, color: LL.textMuted, numeric: true)),
+                if (subtitle != null)
+                  Text(
+                    subtitle!,
+                    style: llText(
+                      LL.fsXs + 1,
+                      color: LL.textMuted,
+                      numeric: true,
+                    ),
+                  ),
               ],
             ),
           ),

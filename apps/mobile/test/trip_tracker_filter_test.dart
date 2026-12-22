@@ -27,12 +27,7 @@ Position _pos({
 
 void main() {
   test('rejects poor accuracy', () {
-    final p = _pos(
-      lat: 1,
-      lng: 1,
-      time: DateTime.now(),
-      accuracy: 80,
-    );
+    final p = _pos(lat: 1, lng: 1, time: DateTime.now(), accuracy: 80);
     expect(TripTracker.isUsableTripFix(p), isFalse);
   });
 

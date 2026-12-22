@@ -66,12 +66,21 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Log a past drive', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              'Log a past drive',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             const SizedBox(height: 12),
             SegmentedButton<DriveKind>(
               segments: const [
-                ButtonSegment(value: DriveKind.practice, label: Text('Practice')),
-                ButtonSegment(value: DriveKind.instruction, label: Text('Instruction')),
+                ButtonSegment(
+                  value: DriveKind.practice,
+                  label: Text('Practice'),
+                ),
+                ButtonSegment(
+                  value: DriveKind.instruction,
+                  label: Text('Instruction'),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (set) => setState(() => _kind = set.first),
@@ -96,7 +105,10 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
               title: const Text('Start'),
               trailing: Text(_start.format(context)),
               onTap: () async {
-                final picked = await showTimePicker(context: context, initialTime: _start);
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: _start,
+                );
                 if (picked != null) setState(() => _start = picked);
               },
             ),
@@ -105,13 +117,18 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
               title: const Text('End'),
               trailing: Text(_end.format(context)),
               onTap: () async {
-                final picked = await showTimePicker(context: context, initialTime: _end);
+                final picked = await showTimePicker(
+                  context: context,
+                  initialTime: _end,
+                );
                 if (picked != null) setState(() => _end = picked);
               },
             ),
             TextField(
               controller: _miles,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: InputDecoration(
                 labelText: 'Miles',
                 helperText: _milesHelper(),
@@ -134,13 +151,13 @@ class _LogLessonSheetState extends State<LogLessonSheet> {
                 if (!end.isAfter(start)) end = end.add(const Duration(days: 1));
                 final miles = double.tryParse(_miles.text.trim()) ?? 0;
                 final ok = await context.read<AppState>().logManual(
-                      start: start,
-                      end: end,
-                      miles: miles,
-                      meet: _meet.text.trim(),
-                      notes: _notes.text.trim(),
-                      kind: _kind,
-                    );
+                  start: start,
+                  end: end,
+                  miles: miles,
+                  meet: _meet.text.trim(),
+                  notes: _notes.text.trim(),
+                  kind: _kind,
+                );
                 if (ok && context.mounted) Navigator.pop(context);
               },
               child: const Text('Save drive'),

@@ -36,7 +36,9 @@ class VehicleGateLatch {
 class ActivityRecognitionService extends ChangeNotifier {
   static const _gateKey = 'll.activity_recognition_gate_enabled';
   static const _method = MethodChannel('com.ultraforge.licenselogger/motion');
-  static const _events = EventChannel('com.ultraforge.licenselogger/motion_events');
+  static const _events = EventChannel(
+    'com.ultraforge.licenselogger/motion_events',
+  );
 
   bool gateEnabled = false;
   bool available = true;

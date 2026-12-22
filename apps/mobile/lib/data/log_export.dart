@@ -46,7 +46,10 @@ LogInput logInputFromApp(AppState app) {
     weather = sum.weatherCredited;
   } else {
     total = practice.fold(0, (a, l) => a + (l.creditedSeconds / 60).round());
-    night = practice.fold(0, (a, l) => a + (l.creditedNightSeconds / 60).round());
+    night = practice.fold(
+      0,
+      (a, l) => a + (l.creditedNightSeconds / 60).round(),
+    );
     day = (total - night).clamp(0, total);
     weather = 0;
   }
@@ -73,6 +76,7 @@ LogInput logInputFromApp(AppState app) {
           weatherMinutes: 0,
           location: l.meet,
           notes: l.notes,
+          miles: l.miles,
         ),
     ],
     totals: LogTotals(total: total, day: day, night: night, weather: weather),
@@ -111,7 +115,9 @@ String renderLogCsv(LogInput input, LogDocument doc) {
   ];
   final rows = [
     header.map(csvCell).join(','),
-    for (final d in [...input.drives]..sort((a, b) => (a.date + a.start).compareTo(b.date + b.start)))
+    for (final d in [
+      ...input.drives,
+    ]..sort((a, b) => (a.date + a.start).compareTo(b.date + b.start)))
       [
         d.date,
         d.start,
@@ -143,11 +149,15 @@ String _stamp() {
   return '${n.year}-${pad2(n.month)}-${pad2(n.day)} ${pad2(n.hour)}:${pad2(n.minute)} UTC';
 }
 
-Future<void> shareLogPdf(LogDocument doc) async {
+Future<void> shareLogPdf(
+  LogDocument doc, {
+  List<LogDriveInput> drives = const [],
+}) async {
   final bytes = await renderStateLogPdf(
     doc,
     generatedAt: _stamp(),
     exportId: 'phone',
+    drives: drives,
   );
   final dir = await getTemporaryDirectory();
   final name = 'LicenseLogger_${doc.stateCode}_log.pdf';

@@ -24,8 +24,9 @@ class StartTripCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: (driving ? AppColors.accent : AppColors.primary)
-                .withValues(alpha: 0.35),
+            color: (driving ? AppColors.accent : AppColors.primary).withValues(
+              alpha: 0.35,
+            ),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -42,8 +43,9 @@ class StartTripCard extends StatelessWidget {
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
                   letterSpacing: 1.4,
-                  color: (driving ? AppColors.text : Colors.white)
-                      .withValues(alpha: 0.7),
+                  color: (driving ? AppColors.text : Colors.white).withValues(
+                    alpha: 0.7,
+                  ),
                 ),
               ),
               const Spacer(),
@@ -57,7 +59,8 @@ class StartTripCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               _KindChip(
-                selected: (live?.kind ?? state.nextKind) == DriveKind.instruction,
+                selected:
+                    (live?.kind ?? state.nextKind) == DriveKind.instruction,
                 label: 'Lesson',
                 dark: driving,
                 onTap: live != null
@@ -104,7 +107,9 @@ class StartTripCard extends StatelessWidget {
                 child: FilledButton(
                   style: FilledButton.styleFrom(
                     backgroundColor: driving ? AppColors.text : Colors.white,
-                    foregroundColor: driving ? AppColors.accent : AppColors.primary,
+                    foregroundColor: driving
+                        ? AppColors.accent
+                        : AppColors.primary,
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -129,8 +134,9 @@ class StartTripCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: (driving ? AppColors.text : Colors.white)
-                    .withValues(alpha: 0.75),
+                color: (driving ? AppColors.text : Colors.white).withValues(
+                  alpha: 0.75,
+                ),
               ),
             ),
           ],
@@ -150,7 +156,9 @@ class StartTripCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
               decoration: BoxDecoration(
-                color: driving ? AppColors.text : Colors.white.withValues(alpha: 0.18),
+                color: driving
+                    ? AppColors.text
+                    : Colors.white.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -197,7 +205,9 @@ class _KindChip extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected ? on.withValues(alpha: 0.22) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: on.withValues(alpha: selected ? 0.9 : 0.35)),
+          border: Border.all(
+            color: on.withValues(alpha: selected ? 0.9 : 0.35),
+          ),
         ),
         child: Text(
           label,

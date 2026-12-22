@@ -21,10 +21,7 @@ class LessonsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Text(
-            'Drives',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          Text('Drives', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
             'Routes draw as you drive. Yellow is practice. Green is instruction.',
@@ -78,8 +75,12 @@ class LessonsScreen extends StatelessWidget {
                 ),
                 subtitle: Text(
                   [
-                    lesson.kind == DriveKind.instruction ? 'Instruction' : 'Practice',
-                    formatHours(lesson.isOpen ? state.liveCreditedHours : lesson.hours),
+                    lesson.kind == DriveKind.instruction
+                        ? 'Instruction'
+                        : 'Practice',
+                    formatHours(
+                      lesson.isOpen ? state.liveCreditedHours : lesson.hours,
+                    ),
                     formatMiles(lesson.isOpen ? state.liveMiles : lesson.miles),
                     if (lesson.meet.isNotEmpty) lesson.meet,
                     if (lesson.autoStarted) 'auto',

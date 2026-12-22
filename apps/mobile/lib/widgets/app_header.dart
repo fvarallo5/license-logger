@@ -32,13 +32,16 @@ class AppHeader extends StatelessWidget {
                 Text(
                   'LicenseLogger',
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: -0.3,
-                      ),
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.3,
+                  ),
                 ),
                 const Spacer(),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: live
                         ? AppColors.accent.withValues(alpha: 0.45)
@@ -48,9 +51,9 @@ class AppHeader extends StatelessWidget {
                   child: Text(
                     state.headerStatus,
                     style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: live ? AppColors.text : scheme.onSurfaceVariant,
-                        ),
+                      fontWeight: FontWeight.w600,
+                      color: live ? AppColors.text : scheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 IconButton(

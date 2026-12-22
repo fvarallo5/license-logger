@@ -37,10 +37,12 @@ class MonthDots extends StatelessWidget {
     final rows = (cells + 6) ~/ 7;
     final today = DateTime.now();
     final monthHours = lessons
-        .where((l) =>
-            l.status == LessonStatus.done &&
-            l.start.year == month.year &&
-            l.start.month == month.month)
+        .where(
+          (l) =>
+              l.status == LessonStatus.done &&
+              l.start.year == month.year &&
+              l.start.month == month.month,
+        )
         .fold(0.0, (s, l) => s + l.hours);
 
     final practiceDays = <int>{};
@@ -57,94 +59,103 @@ class MonthDots extends StatelessWidget {
 
     final body = Column(
       children: [
-          Row(
-            children: [
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onPrevMonth,
-                icon: const Icon(Icons.chevron_left, size: 20),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      DateFormat.yMMMM().format(first),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
-                    ),
-                    Text(
-                      '${monthHours.toStringAsFixed(1)} h this month',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (onAdd != null)
-                IconButton(
-                  tooltip: 'Log a past drive',
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add),
-                ),
-              IconButton(
-                visualDensity: VisualDensity.compact,
-                onPressed: onNextMonth,
-                icon: const Icon(Icons.chevron_right, size: 20),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              for (final d in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
-                Expanded(
-                  child: Text(
-                    d,
+        Row(
+          children: [
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: onPrevMonth,
+              icon: const Icon(Icons.chevron_left, size: 20),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Text(
+                    DateFormat.yMMMM().format(first),
                     textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    '${monthHours.toStringAsFixed(1)} h this month',
                     style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
                       color: scheme.onSurfaceVariant,
                     ),
                   ),
+                ],
+              ),
+            ),
+            if (onAdd != null)
+              IconButton(
+                tooltip: 'Log a past drive',
+                onPressed: onAdd,
+                icon: const Icon(Icons.add),
+              ),
+            IconButton(
+              visualDensity: VisualDensity.compact,
+              onPressed: onNextMonth,
+              icon: const Icon(Icons.chevron_right, size: 20),
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            for (final d in const ['S', 'M', 'T', 'W', 'T', 'F', 'S'])
+              Expanded(
+                child: Text(
+                  d,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        for (var r = 0; r < rows; r++)
+          Row(
+            children: [
+              for (var c = 0; c < 7; c++)
+                Expanded(
+                  child: _cell(
+                    context,
+                    index: r * 7 + c,
+                    lead: lead,
+                    daysInMonth: daysInMonth,
+                    first: first,
+                    today: today,
+                    practiceDays: practiceDays,
+                    instructionDays: instructionDays,
+                  ),
                 ),
             ],
           ),
-          const SizedBox(height: 4),
-          for (var r = 0; r < rows; r++)
-            Row(
-              children: [
-                for (var c = 0; c < 7; c++)
-                  Expanded(
-                    child: _cell(
-                      context,
-                      index: r * 7 + c,
-                      lead: lead,
-                      daysInMonth: daysInMonth,
-                      first: first,
-                      today: today,
-                      practiceDays: practiceDays,
-                      instructionDays: instructionDays,
-                    ),
-                  ),
-              ],
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _legendDot(AppColors.accent),
+            const SizedBox(width: 4),
+            Text(
+              'Practice',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _legendDot(AppColors.accent),
-              const SizedBox(width: 4),
-              Text('Practice', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-              const SizedBox(width: 12),
-              _legendDot(AppColors.success),
-              const SizedBox(width: 4),
-              Text('Instruction', style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
-            ],
-          ),
-        ],
+            const SizedBox(width: 12),
+            _legendDot(AppColors.success),
+            const SizedBox(width: 4),
+            Text(
+              'Instruction',
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ],
     );
     if (embedded) return body;
     return Container(
@@ -181,11 +192,13 @@ class MonthDots extends StatelessWidget {
       return const SizedBox(height: 38);
     }
     final date = DateTime(first.year, first.month, dayNum);
-    final isSel = selected != null &&
+    final isSel =
+        selected != null &&
         selected!.year == date.year &&
         selected!.month == date.month &&
         selected!.day == date.day;
-    final isToday = today.year == date.year &&
+    final isToday =
+        today.year == date.year &&
         today.month == date.month &&
         today.day == date.day;
     final practice = practiceDays.contains(dayNum);
@@ -211,7 +224,9 @@ class MonthDots extends StatelessWidget {
                 '$dayNum',
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: isSel || isToday ? FontWeight.w800 : FontWeight.w600,
+                  fontWeight: isSel || isToday
+                      ? FontWeight.w800
+                      : FontWeight.w600,
                   color: isSel ? Colors.white : AppColors.text,
                 ),
               ),

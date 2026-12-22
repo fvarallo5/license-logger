@@ -91,7 +91,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final req = _stateName == null ? null : StateRequirement.byName(_stateName!);
+    final req = _stateName == null
+        ? null
+        : StateRequirement.byName(_stateName!);
     final dateFmt = DateFormat.yMMMd();
     return Scaffold(
       appBar: widget.editing
@@ -119,9 +121,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               const SizedBox(height: 6),
               Text(
                 'We load your state’s hour rules so the checklist knows when you can take the test.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
               ),
               const SizedBox(height: 22),
             ],
@@ -201,7 +203,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w700)),
+              Text(
+                _error!,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.error,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ],
             const SizedBox(height: 20),
             SizedBox(
@@ -235,7 +243,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   '${s.practiceHours} h'
                   '${s.nightHours > 0 ? ' · ${s.nightHours} night' : ''}',
                 ),
-                trailing: Text(s.abbr, style: const TextStyle(fontWeight: FontWeight.w800)),
+                trailing: Text(
+                  s.abbr,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
                 onTap: () => Navigator.pop(context, s.name),
               );
             },

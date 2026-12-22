@@ -42,14 +42,20 @@ class HoursScreen extends StatelessWidget {
               Expanded(
                 child: _Stat(
                   label: 'Night',
-                  value: '${state.totalNightHours.toStringAsFixed(1)} / ${state.settings.nightGoal.toStringAsFixed(0)} h',
+                  value:
+                      '${state.totalNightHours.toStringAsFixed(1)} / ${state.settings.nightGoal.toStringAsFixed(0)} h',
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: _Stat(
                   label: 'Left',
-                  value: formatHours((state.settings.hourGoal - state.totalHours).clamp(0, state.settings.hourGoal)),
+                  value: formatHours(
+                    (state.settings.hourGoal - state.totalHours).clamp(
+                      0,
+                      state.settings.hourGoal,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -103,7 +109,9 @@ Future<void> copyHoursReport(BuildContext context, AppState state) async {
   final date = DateFormat.yMMMd().format(DateTime.now());
   final buf = StringBuffer()
     ..writeln('LicenseLogger hours')
-    ..writeln('${s.displayName}${s.stateName.isEmpty ? '' : ' · ${s.stateName}'}')
+    ..writeln(
+      '${s.displayName}${s.stateName.isEmpty ? '' : ' · ${s.stateName}'}',
+    )
     ..writeln('As of $date')
     ..writeln(
       'Permit hours: ${state.totalHours.toStringAsFixed(1)} / ${s.hourGoal.toStringAsFixed(0)}',
@@ -111,7 +119,9 @@ Future<void> copyHoursReport(BuildContext context, AppState state) async {
     ..writeln(
       'Night hours: ${state.totalNightHours.toStringAsFixed(1)} / ${s.nightGoal.toStringAsFixed(0)}',
     )
-    ..writeln('Rule: hours are the time between start and end. Miles are recorded and do not change the hours.')
+    ..writeln(
+      'Rule: hours are the time between start and end. Miles are recorded and do not change the hours.',
+    )
     ..writeln('')
     ..writeln('Drives');
   final done = state.lessons.where((l) => l.status == LessonStatus.done);
@@ -128,9 +138,9 @@ Future<void> copyHoursReport(BuildContext context, AppState state) async {
   buf.writeln('Not a DMV filing. Confirm hours with your state.');
   await Clipboard.setData(ClipboardData(text: buf.toString()));
   if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Hours report copied')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Hours report copied')));
   }
 }
 
@@ -151,9 +161,17 @@ class _Stat extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label.toUpperCase(), style: Theme.of(context).textTheme.labelSmall),
+          Text(
+            label.toUpperCase(),
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
           const SizedBox(height: 4),
-          Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            value,
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
         ],
       ),
     );

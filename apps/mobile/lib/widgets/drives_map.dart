@@ -76,7 +76,10 @@ class _DrivesMapState extends State<DrivesMap> {
     final saved = widget.lessons.where((l) => l.hasMapGeometry).toList();
     final livePts = _toLatLng(widget.liveRoute);
     if (saved.isEmpty && livePts.length < 2 && livePts.isEmpty) {
-      return _EmptyMapShell(height: widget.height, message: widget.emptyMessage);
+      return _EmptyMapShell(
+        height: widget.height,
+        message: widget.emptyMessage,
+      );
     }
 
     final polylines = <Polyline<String>>[];
@@ -129,7 +132,10 @@ class _DrivesMapState extends State<DrivesMap> {
     }
 
     if (allPoints.isEmpty) {
-      return _EmptyMapShell(height: widget.height, message: widget.emptyMessage);
+      return _EmptyMapShell(
+        height: widget.height,
+        message: widget.emptyMessage,
+      );
     }
 
     final bounds = LatLngBounds.fromPoints(allPoints);
@@ -152,7 +158,8 @@ class _DrivesMapState extends State<DrivesMap> {
                 minZoom: 3,
               ),
               interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.pinchZoom |
+                flags:
+                    InteractiveFlag.pinchZoom |
                     InteractiveFlag.drag |
                     InteractiveFlag.doubleTapZoom,
               ),
@@ -167,10 +174,26 @@ class _DrivesMapState extends State<DrivesMap> {
                     ? (context, tileWidget, tile) {
                         return ColorFiltered(
                           colorFilter: const ColorFilter.matrix(<double>[
-                            -1, 0, 0, 0, 255,
-                            0, -1, 0, 0, 255,
-                            0, 0, -1, 0, 255,
-                            0, 0, 0, 1, 0,
+                            -1,
+                            0,
+                            0,
+                            0,
+                            255,
+                            0,
+                            -1,
+                            0,
+                            0,
+                            255,
+                            0,
+                            0,
+                            -1,
+                            0,
+                            255,
+                            0,
+                            0,
+                            0,
+                            1,
+                            0,
                           ]),
                           child: tileWidget,
                         );
@@ -201,15 +224,20 @@ class _DrivesMapState extends State<DrivesMap> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.92),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Text(
                 widget.live
                     ? 'Live drive'
                     : saved.isEmpty
-                        ? 'Waiting for a GPS path'
-                        : '${saved.length} drive${saved.length == 1 ? '' : 's'} · tap a route',
-                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+                    ? 'Waiting for a GPS path'
+                    : '${saved.length} drive${saved.length == 1 ? '' : 's'} · tap a route',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -218,7 +246,12 @@ class _DrivesMapState extends State<DrivesMap> {
     );
   }
 
-  Marker _endpoint(LatLng point, _EndpointKind kind, String key, bool selected) {
+  Marker _endpoint(
+    LatLng point,
+    _EndpointKind kind,
+    String key,
+    bool selected,
+  ) {
     return Marker(
       point: point,
       width: 36,
@@ -268,7 +301,9 @@ class _EmptyMapShell extends StatelessWidget {
             options: const MapOptions(
               initialCenter: LatLng(39.8283, -98.5795),
               initialZoom: 3.6,
-              interactionOptions: InteractionOptions(flags: InteractiveFlag.none),
+              interactionOptions: InteractionOptions(
+                flags: InteractiveFlag.none,
+              ),
             ),
             children: [
               TileLayer(
@@ -291,7 +326,10 @@ class _EmptyMapShell extends StatelessWidget {
               child: Text(
                 message,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -323,9 +361,17 @@ class _EndpointMarker extends StatelessWidget {
       child: isStart
           ? const Padding(
               padding: EdgeInsets.only(left: 2),
-              child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 22),
+              child: Icon(
+                Icons.play_arrow_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
             )
-          : const Icon(Icons.sports_score_rounded, color: Colors.white, size: 18),
+          : const Icon(
+              Icons.sports_score_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
     );
   }
 }

@@ -25,7 +25,8 @@ class ProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${(day + night).toStringAsFixed(1)} of ${goal.toStringAsFixed(0)} hours',
+      label:
+          '${(day + night).toStringAsFixed(1)} of ${goal.toStringAsFixed(0)} hours',
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
         duration: const Duration(milliseconds: 900),
@@ -91,10 +92,17 @@ class _RingPainter extends CustomPainter {
     }
     if (nA > 0) {
       // small gap between segments
-      canvas.drawArc(rect, start + dA + .09, math.max(0, nA - .09), false, arc(LL.night));
+      canvas.drawArc(
+        rect,
+        start + dA + .09,
+        math.max(0, nA - .09),
+        false,
+        arc(LL.night),
+      );
     }
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter o) => o.day != day || o.night != night;
+  bool shouldRepaint(covariant _RingPainter o) =>
+      o.day != day || o.night != night;
 }

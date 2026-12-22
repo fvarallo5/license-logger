@@ -9,10 +9,20 @@ class CloudSync {
   static final CloudSync instance = CloudSync._();
 
   static const enabled = bool.fromEnvironment('LL_CLOUD', defaultValue: false);
-  static const url = String.fromEnvironment('LL_SUPABASE_URL', defaultValue: '');
-  static const anon = String.fromEnvironment('LL_SUPABASE_ANON', defaultValue: '');
+  static const url = String.fromEnvironment(
+    'LL_SUPABASE_URL',
+    defaultValue: '',
+  );
+  static const anon = String.fromEnvironment(
+    'LL_SUPABASE_ANON',
+    defaultValue: '',
+  );
 
-  bool get isReady => enabled && url.isNotEmpty && anon.isNotEmpty && Supabase.instance.client.auth.currentSession != null;
+  bool get isReady =>
+      enabled &&
+      url.isNotEmpty &&
+      anon.isNotEmpty &&
+      Supabase.instance.client.auth.currentSession != null;
 
   Future<void> init() async {
     if (!enabled) {
@@ -82,7 +92,10 @@ class CloudSync {
   Future<Map<String, dynamic>?> ruleProgress(String studentId) async {
     final c = client;
     if (c == null || !isReady) return null;
-    final raw = await c.rpc('student_rule_progress', params: {'p_student_id': studentId});
+    final raw = await c.rpc(
+      'student_rule_progress',
+      params: {'p_student_id': studentId},
+    );
     if (raw is Map<String, dynamic>) return raw;
     return null;
   }

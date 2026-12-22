@@ -29,12 +29,13 @@ class AppState extends ChangeNotifier {
     IdleWakeService? idleWake,
     BatteryService? battery,
     AutoDetectService? autoDetect,
-  })  : _store = store ?? LessonStore(),
-        gps = gps ?? TripTracker(),
-        activity = activity ?? ActivityRecognitionService(),
-        _idleWake = idleWake ?? IdleWakeService(),
-        battery = battery ?? BatteryService() {
-    final created = autoDetect ??
+  }) : _store = store ?? LessonStore(),
+       gps = gps ?? TripTracker(),
+       activity = activity ?? ActivityRecognitionService(),
+       _idleWake = idleWake ?? IdleWakeService(),
+       battery = battery ?? BatteryService() {
+    final created =
+        autoDetect ??
         AutoDetectService(
           onTripStarted: _handleAutoLessonStarted,
           onTripEnded: () => _handleAutoLessonEnded(),
@@ -98,11 +99,15 @@ class AppState extends ChangeNotifier {
   }
 
   double get totalHours =>
-      lessons.where((l) => l.status == LessonStatus.done).fold(0.0, (s, l) => s + l.hours) +
+      lessons
+          .where((l) => l.status == LessonStatus.done)
+          .fold(0.0, (s, l) => s + l.hours) +
       (live == null ? 0 : liveCreditedHours);
 
   double get totalNightHours =>
-      lessons.where((l) => l.status == LessonStatus.done).fold(0.0, (s, l) => s + l.nightHours) +
+      lessons
+          .where((l) => l.status == LessonStatus.done)
+          .fold(0.0, (s, l) => s + l.nightHours) +
       (live == null ? 0 : liveCreditedNightSeconds / 3600);
 
   String get initials {
@@ -127,7 +132,9 @@ class AppState extends ChangeNotifier {
       final isLive = live != null && lesson.id == live!.id;
       if (lesson.status != LessonStatus.done && !isLive) continue;
       final secs = isLive ? liveCreditedSeconds : lesson.creditedSeconds;
-      final night = isLive ? liveCreditedNightSeconds : lesson.creditedNightSeconds;
+      final night = isLive
+          ? liveCreditedNightSeconds
+          : lesson.creditedNightSeconds;
       out.add(
         DriveLog(
           id: lesson.id,
@@ -214,7 +221,9 @@ class AppState extends ChangeNotifier {
       HoursPeriod.all => DateTime(2000),
     };
     final from = DateTime(start.year, start.month, start.day);
-    return lessons.where((l) => !l.start.isBefore(from) && l.status == LessonStatus.done).toList();
+    return lessons
+        .where((l) => !l.start.isBefore(from) && l.status == LessonStatus.done)
+        .toList();
   }
 
   Future<void> load() async {

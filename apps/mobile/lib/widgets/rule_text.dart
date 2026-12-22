@@ -4,7 +4,11 @@ import '../data/state_rules.dart';
 /// One-line summary of a rule, built only from the rule data.
 String ruleSummary(StateRuleSet r) {
   if (r.noRuleOnFile) return 'No rule on file for this permit date';
-  if (r.isUnconfirmed) return r.totalMinutes == null ? 'Hour rule unconfirmed' : 'Partly unconfirmed';
+  if (r.isUnconfirmed) {
+    return r.totalMinutes == null
+        ? 'Hour rule unconfirmed'
+        : 'Partly unconfirmed';
+  }
   if (r.noMinimum) return 'No supervised-hours minimum';
   final parts = <String>[];
   if (r.totalMinutes != null) {
@@ -23,36 +27,52 @@ String ruleSummary(StateRuleSet r) {
           : '+ ${fmtCredit(r.weatherMinutes!, r)} bad weather',
     );
   }
-  if (r.dailyCapMinutes != null) parts.add('max ${fmtCredit(r.dailyCapMinutes!, r)}/day');
-  if (r.weeklyCapMinutes != null) parts.add('max ${fmtCredit(r.weeklyCapMinutes!, r)}/week');
-  if (r.lessonsCount && r.instructorMultiplier != 1) parts.add('instructor hours ×${_n(r.instructorMultiplier)}');
+  if (r.dailyCapMinutes != null) {
+    parts.add('max ${fmtCredit(r.dailyCapMinutes!, r)}/day');
+  }
+  if (r.weeklyCapMinutes != null) {
+    parts.add('max ${fmtCredit(r.weeklyCapMinutes!, r)}/week');
+  }
+  if (r.lessonsCount && r.instructorMultiplier != 1) {
+    parts.add('instructor hours ×${_n(r.instructorMultiplier)}');
+  }
   if (r.stages.isNotEmpty) parts.add('${r.stages.length} stages');
   if (r.alternatives.isNotEmpty) {
-    parts.add('${r.alternatives.length} other path${r.alternatives.length > 1 ? 's' : ''}');
+    parts.add(
+      '${r.alternatives.length} other path${r.alternatives.length > 1 ? 's' : ''}',
+    );
   }
   return parts.join(' · ');
 }
 
-String _n(num v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+String _n(num v) =>
+    v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 
 /// Notarization line, using the backend's notarization + notarization_note.
 String? notaryText(StateRuleSet r) {
   final note = r.notarizationNote.isEmpty ? '' : ' (${r.notarizationNote})';
   return switch (r.notarization) {
     Notarization.required => 'Notarization required$note.',
-    Notarization.ifSignerAbsent => 'Notarize only if the signer can’t be there in person$note.',
+    Notarization.ifSignerAbsent =>
+      'Notarize only if the signer can’t be there in person$note.',
     Notarization.notStated =>
-      r.isFieldUnconfirmed('notarization') ? 'Notarization: ${r.caveat('notarization') ?? 'unconfirmed'}.' : null,
+      r.isFieldUnconfirmed('notarization')
+          ? 'Notarization: ${r.caveat('notarization') ?? 'unconfirmed'}.'
+          : null,
   };
 }
 
 /// How to use the LicenseLogger log with the state (mirrors how_to_use_licenselogger_log).
 String digitalLogText(StateRuleSet r, String stateName) {
-  final note = r.digitalLogNote.isEmpty ? '' : ' Research note: “${r.digitalLogNote}”.';
+  final note = r.digitalLogNote.isEmpty
+      ? ''
+      : ' Research note: “${r.digitalLogNote}”.';
   if (r.noRuleOnFile || r.isUnconfirmed) {
     return 'Unconfirmed: our research couldn’t confirm what $stateName accepts. Print, sign and bring the official form.';
   }
-  if (r.noMinimum) return '$stateName has no hours log requirement. Your log is for your own records.';
+  if (r.noMinimum) {
+    return '$stateName has no hours log requirement. Your log is for your own records.';
+  }
   return switch (r.digitalLog) {
     DigitalLog.accepted => '$stateName accepts a digital or printed log.$note',
     DigitalLog.listedApps =>
@@ -72,11 +92,14 @@ String supervisorText(StateRuleSet r) {
   }
   final bits = <String>[
     if (r.supervisorMinAge != null) 'at least ${r.supervisorMinAge}',
-    if (r.supervisorMinYearsLicensed != null) 'licensed ${_n(r.supervisorMinYearsLicensed!)}+ yr',
+    if (r.supervisorMinYearsLicensed != null)
+      'licensed ${_n(r.supervisorMinYearsLicensed!)}+ yr',
   ];
   final head = bits.isEmpty
       ? ''
       : 'Supervisor ${bits.join(', ')}${r.supervisorParentExempt ? ' (licensed parents/guardians excepted)' : ''}. ';
   if (r.supervisorRule.isNotEmpty) return '$head“${r.supervisorRule}”';
-  return head.isEmpty ? 'Not listed in our research. Check the handbook.' : head.trim();
+  return head.isEmpty
+      ? 'Not listed in our research. Check the handbook.'
+      : head.trim();
 }

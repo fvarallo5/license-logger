@@ -7,11 +7,7 @@ import 'month_dots.dart';
 
 /// Week strip by default; expands to the month grid.
 class WeekCalendar extends StatefulWidget {
-  const WeekCalendar({
-    super.key,
-    required this.lessons,
-    this.onAdd,
-  });
+  const WeekCalendar({super.key, required this.lessons, this.onAdd});
 
   final List<Lesson> lessons;
   final VoidCallback? onAdd;
@@ -44,10 +40,12 @@ class _WeekCalendarState extends State<WeekCalendar> {
     final start = _weekStart(anchor);
     final days = List.generate(7, (i) => start.add(Duration(days: i)));
     final weekHours = widget.lessons
-        .where((l) =>
-            l.status == LessonStatus.done &&
-            !l.start.isBefore(start) &&
-            l.start.isBefore(start.add(const Duration(days: 7))))
+        .where(
+          (l) =>
+              l.status == LessonStatus.done &&
+              !l.start.isBefore(start) &&
+              l.start.isBefore(start.add(const Duration(days: 7))),
+        )
         .fold(0.0, (s, l) => s + l.hours);
 
     return Container(
@@ -114,7 +112,8 @@ class _WeekCalendarState extends State<WeekCalendar> {
                 _selected = null;
               }),
               onSelect: (d) => setState(() {
-                _selected = _selected != null &&
+                _selected =
+                    _selected != null &&
                         _selected!.year == d.year &&
                         _selected!.month == d.month &&
                         _selected!.day == d.day
@@ -137,10 +136,12 @@ class _WeekCalendarState extends State<WeekCalendar> {
 
   Widget _weekCell(BuildContext context, DateTime date) {
     final today = DateTime.now();
-    final isToday = today.year == date.year &&
+    final isToday =
+        today.year == date.year &&
         today.month == date.month &&
         today.day == date.day;
-    final isSel = _selected != null &&
+    final isSel =
+        _selected != null &&
         _selected!.year == date.year &&
         _selected!.month == date.month &&
         _selected!.day == date.day;
@@ -184,7 +185,9 @@ class _WeekCalendarState extends State<WeekCalendar> {
               style: TextStyle(
                 fontSize: 10,
                 fontWeight: FontWeight.w800,
-                color: isSel ? Colors.white70 : AppColors.text.withValues(alpha: 0.5),
+                color: isSel
+                    ? Colors.white70
+                    : AppColors.text.withValues(alpha: 0.5),
               ),
             ),
             const SizedBox(height: 2),

@@ -41,9 +41,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     if (!state.loaded) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (!state.settings.profileReady) {
       return const ProfileScreen();
@@ -72,7 +70,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
         items: const [
           (Icons.home_outlined, Icons.home_rounded, 'Home'),
           (Icons.route_outlined, Icons.route_rounded, 'Drives'),
-          (Icons.workspace_premium_outlined, Icons.workspace_premium_rounded, 'License'),
+          (
+            Icons.workspace_premium_outlined,
+            Icons.workspace_premium_rounded,
+            'License',
+          ),
           (Icons.person_outline_rounded, Icons.person_rounded, 'Me'),
         ],
       ),

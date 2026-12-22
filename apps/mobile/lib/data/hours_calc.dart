@@ -38,7 +38,13 @@ class DriveLog {
 
 /// One row of `requirements` (keys: total, night, weather, challenging).
 class Requirement {
-  const Requirement(this.key, this.label, this.required, this.credited, this.pending);
+  const Requirement(
+    this.key,
+    this.label,
+    this.required,
+    this.credited,
+    this.pending,
+  );
   final String key;
   final String label;
   final int required;
@@ -49,14 +55,23 @@ class Requirement {
 }
 
 class StageProgress {
-  const StageProgress(this.stage, this.requirements, {this.windowFrom, this.milestoneAssumed = false});
+  const StageProgress(
+    this.stage,
+    this.requirements, {
+    this.windowFrom,
+    this.milestoneAssumed = false,
+  });
   final RuleStage stage;
   final List<Requirement> requirements;
   final DateTime? windowFrom; // since_previous_milestone: first day that counts
   final bool milestoneAssumed;
   bool get met => requirements.every((r) => r.met);
-  int get credited => requirements.where((r) => r.key == 'total').fold(0, (a, r) => a + r.credited);
-  int get night => requirements.where((r) => r.key == 'night').fold(0, (a, r) => a + r.credited);
+  int get credited => requirements
+      .where((r) => r.key == 'total')
+      .fold(0, (a, r) => a + r.credited);
+  int get night => requirements
+      .where((r) => r.key == 'night')
+      .fold(0, (a, r) => a + r.credited);
 }
 
 /// Internal running totals (public only so HoursSummary can hold one).
@@ -65,17 +80,21 @@ class Tally {
   int instructorRaw = 0, instructorCounted = 0, instructor = 0;
   int trimmed = 0, cappedDays = 0, cappedWeeks = 0;
   final Map<String, int> byDrive = {};
-  final List<(DateTime, int, int)> perDay = []; // day, credited, night (practice + lessons that day)
+  final List<(DateTime, int, int)> perDay =
+      []; // day, credited, night (practice + lessons that day)
 }
 
 DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
-DateTime _weekStart(DateTime d) => _day(d).subtract(Duration(days: d.weekday - 1)); // Monday
+DateTime _weekStart(DateTime d) =>
+    _day(d).subtract(Duration(days: d.weekday - 1)); // Monday
 
 Tally _credit(List<DriveLog> signed, StateRuleSet rule) {
   final t = Tally();
-  final practice = signed.where((d) => !d.isLesson).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+  final practice = signed.where((d) => !d.isLesson).toList()
+    ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
   final lessons = rule.lessonsCount
-      ? (signed.where((d) => d.isLesson).toList()..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
+      ? (signed.where((d) => d.isLesson).toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt)))
       : <DriveLog>[];
 
   // 2. per day
@@ -83,10 +102,13 @@ Tally _credit(List<DriveLog> signed, StateRuleSet rule) {
   for (final d in practice) {
     days.putIfAbsent(_day(d.date), () => []).add(d);
   }
-  final dayVals = <DateTime, (int, int, int)>{}; // day -> (credit, night, weather)
+  final dayVals =
+      <DateTime, (int, int, int)>{}; // day -> (credit, night, weather)
   for (final e in days.entries) {
     final sum = e.value.fold(0, (a, d) => a + d.minutes);
-    final day = rule.dailyCapMinutes == null ? sum : (sum < rule.dailyCapMinutes! ? sum : rule.dailyCapMinutes!);
+    final day = rule.dailyCapMinutes == null
+        ? sum
+        : (sum < rule.dailyCapMinutes! ? sum : rule.dailyCapMinutes!);
     if (day < sum) t.cappedDays++;
     final n = e.value.fold(0, (a, d) => a + d.nightMinutes);
     final w = e.value.fold(0, (a, d) => a + d.weatherMinutes);
@@ -132,7 +154,9 @@ Tally _credit(List<DriveLog> signed, StateRuleSet rule) {
   final lessonCredit = <DateTime, int>{};
   for (final d in lessons) {
     final cap = rule.instructorMaxMinutes;
-    final usable = cap == null ? d.minutes : (cap - t.instructorCounted).clamp(0, d.minutes);
+    final usable = cap == null
+        ? d.minutes
+        : (cap - t.instructorCounted).clamp(0, d.minutes);
     t.instructorRaw += d.minutes;
     t.instructorCounted += usable;
     final c = (usable * rule.instructorMultiplier).round();
@@ -145,7 +169,11 @@ Tally _credit(List<DriveLog> signed, StateRuleSet rule) {
   }
   t.credited += t.instructor;
   for (final k in {...dayVals.keys, ...lessonCredit.keys}.toList()..sort()) {
-    t.perDay.add((k, (dayVals[k]?.$1 ?? 0) + (lessonCredit[k] ?? 0), (dayVals[k]?.$2 ?? 0) + (lessonNight[k] ?? 0)));
+    t.perDay.add((
+      k,
+      (dayVals[k]?.$1 ?? 0) + (lessonCredit[k] ?? 0),
+      (dayVals[k]?.$2 ?? 0) + (lessonNight[k] ?? 0),
+    ));
   }
   return t;
 }
@@ -183,7 +211,8 @@ class HoursSummary {
   int get cappedWeeks => tally.cappedWeeks;
   Map<String, int> get byDrive => tally.byDrive;
 
-  Requirement? req(String key) => requirements.where((r) => r.key == key).firstOrNull;
+  Requirement? req(String key) =>
+      requirements.where((r) => r.key == key).firstOrNull;
   int? get totalTarget => req('total')?.required;
   int? get nightTarget => req('night')?.required;
   int? get weatherTarget => (req('weather') ?? req('challenging'))?.required;
@@ -191,9 +220,13 @@ class HoursSummary {
 
   int creditedFor(DriveLog d) => byDrive[d.id] ?? 0;
   int? get remaining => req('total')?.remaining;
-  double? get fraction => totalTarget == null ? null : (credited / totalTarget!).clamp(0.0, 1.0);
+  double? get fraction =>
+      totalTarget == null ? null : (credited / totalTarget!).clamp(0.0, 1.0);
   bool get totalDone => req('total')?.met ?? false;
-  bool get allMet => requirements.isNotEmpty && requirements.every((r) => r.met) && stages.every((s) => s.met);
+  bool get allMet =>
+      requirements.isNotEmpty &&
+      requirements.every((r) => r.met) &&
+      stages.every((s) => s.met);
 }
 
 List<Requirement> _reqs(
@@ -205,11 +238,25 @@ List<Requirement> _reqs(
   int pending,
   int pendingNight,
 ) => [
-  if (total != null) Requirement('total', 'Total supervised driving', total, t.credited, pending),
-  if (night != null) Requirement('night', 'At night', night, t.night, pendingNight),
+  if (total != null)
+    Requirement(
+      'total',
+      'Total supervised driving',
+      total,
+      t.credited,
+      pending,
+    ),
+  if (night != null)
+    Requirement('night', 'At night', night, t.night, pendingNight),
   if (weather != null)
     rule.weatherCountsNight
-        ? Requirement('challenging', 'Challenging conditions', weather, t.challenging, 0)
+        ? Requirement(
+            'challenging',
+            'Challenging conditions',
+            weather,
+            t.challenging,
+            0,
+          )
         : Requirement('weather', 'In inclement weather', weather, t.weather, 0),
 ];
 
@@ -225,10 +272,13 @@ HoursSummary computeHours(
   final signed = drives.where(signedFn).toList();
   final unsignedPractice = drives.where((d) => !d.isLesson && !signedFn(d));
   final t = _credit(signed, rule);
-  final alt = rule.alternatives.where((a) => a.key == alternativeKey).firstOrNull;
+  final alt = rule.alternatives
+      .where((a) => a.key == alternativeKey)
+      .firstOrNull;
   final practice = drives.where((d) => !d.isLesson);
 
-  final requirements = (rule.isUnconfirmed || rule.noMinimum || (alt?.replacesHours ?? false))
+  final requirements =
+      (rule.isUnconfirmed || rule.noMinimum || (alt?.replacesHours ?? false))
       ? <Requirement>[]
       : _reqs(
           rule,
@@ -248,14 +298,36 @@ HoursSummary computeHours(
     DateTime? from;
     var assumed = false;
     if (st.counting == StageCounting.sincePreviousMilestone) {
-      from = metOn[st.milestone]; // the app has no milestone table yet -> date the previous stage was met
+      from =
+          metOn[st
+              .milestone]; // the app has no milestone table yet -> date the previous stage was met
       assumed = true;
-      st0 = from == null ? Tally() : _credit(signed.where((d) => !_day(d.date).isBefore(from!)).toList(), rule);
+      st0 = from == null
+          ? Tally()
+          : _credit(
+              signed.where((d) => !_day(d.date).isBefore(from!)).toList(),
+              rule,
+            );
     } else {
       st0 = t;
     }
-    final reqs = _reqs(rule, st.totalMinutes, st.nightMinutes, st.weatherMinutes, st0, 0, 0);
-    stages.add(StageProgress(st, reqs, windowFrom: from, milestoneAssumed: assumed && from != null));
+    final reqs = _reqs(
+      rule,
+      st.totalMinutes,
+      st.nightMinutes,
+      st.weatherMinutes,
+      st0,
+      0,
+      0,
+    );
+    stages.add(
+      StageProgress(
+        st,
+        reqs,
+        windowFrom: from,
+        milestoneAssumed: assumed && from != null,
+      ),
+    );
     // when was this stage met? (cumulative day by day)
     var c = 0, n = 0;
     for (final (day, dc, dn) in st0.perDay) {
@@ -285,10 +357,15 @@ HoursSummary computeHours(
 /// "12.4 h" or "744 min" depending on the state's log unit.
 String fmtCredit(int minutes, StateRuleSet rule, {bool unit = true}) {
   if (rule.logUnit == 'minutes') {
-    final s = minutes.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+    final s = minutes.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
     return unit ? '$s min' : s;
   }
   final h = (minutes / 60 * 10).round() / 10;
-  final s = h == h.roundToDouble() && h >= 10 ? h.toStringAsFixed(0) : h.toStringAsFixed(1);
+  final s = h == h.roundToDouble() && h >= 10
+      ? h.toStringAsFixed(0)
+      : h.toStringAsFixed(1);
   return unit ? '$s h' : s;
 }

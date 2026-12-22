@@ -45,15 +45,16 @@ class Lesson {
       HourCredit.creditedSeconds(durationSeconds: durationSeconds);
 
   int get creditedNightSeconds => HourCredit.creditedNightSeconds(
-        durationSeconds: durationSeconds,
-        nightSeconds: nightSeconds,
-      );
+    durationSeconds: durationSeconds,
+    nightSeconds: nightSeconds,
+  );
 
   /// Permit hours are the clock from start to end. Miles do not change them.
   double get hours => creditedSeconds / 3600;
   double get nightHours => creditedNightSeconds / 3600;
   double get dayHours =>
-      ((creditedSeconds - creditedNightSeconds).clamp(0, creditedSeconds)) / 3600;
+      ((creditedSeconds - creditedNightSeconds).clamp(0, creditedSeconds)) /
+      3600;
   double get elapsedHours => durationSeconds / 3600;
 
   bool get isOpen => status == LessonStatus.inLesson && end == null;
@@ -89,20 +90,20 @@ class Lesson {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'start': start.toIso8601String(),
-        'end': end?.toIso8601String(),
-        'durationSeconds': durationSeconds,
-        'nightSeconds': nightSeconds,
-        'miles': miles,
-        'meet': meet,
-        'notes': notes,
-        'status': status.name,
-        'autoStarted': autoStarted,
-        'autoEnded': autoEnded,
-        'kind': kind.name,
-        'route': route.map((p) => p.toJson()).toList(),
-      };
+    'id': id,
+    'start': start.toIso8601String(),
+    'end': end?.toIso8601String(),
+    'durationSeconds': durationSeconds,
+    'nightSeconds': nightSeconds,
+    'miles': miles,
+    'meet': meet,
+    'notes': notes,
+    'status': status.name,
+    'autoStarted': autoStarted,
+    'autoEnded': autoEnded,
+    'kind': kind.name,
+    'route': route.map((p) => p.toJson()).toList(),
+  };
 
   factory Lesson.fromJson(Map<String, dynamic> json) {
     return Lesson(
@@ -124,7 +125,8 @@ class Lesson {
         (k) => k.name == json['kind'],
         orElse: () => DriveKind.practice,
       ),
-      route: (json['route'] as List?)
+      route:
+          (json['route'] as List?)
               ?.map(GeoPoint.fromJson)
               .toList(growable: false) ??
           const [],
@@ -171,13 +173,16 @@ class AppSettings {
   }
 
   bool get profileReady =>
-      firstName.trim().isNotEmpty && birthday != null && stateName.trim().isNotEmpty;
+      firstName.trim().isNotEmpty &&
+      birthday != null &&
+      stateName.trim().isNotEmpty;
 
   int? get ageYears {
     if (birthday == null) return null;
     final now = DateTime.now();
     var years = now.year - birthday!.year;
-    final reached = now.month > birthday!.month ||
+    final reached =
+        now.month > birthday!.month ||
         (now.month == birthday!.month && now.day >= birthday!.day);
     if (!reached) years--;
     return years;
@@ -205,7 +210,9 @@ class AppSettings {
       lastName: lastName ?? this.lastName,
       birthday: birthday ?? this.birthday,
       stateName: stateName ?? this.stateName,
-      permitIssued: clearPermitIssued ? null : (permitIssued ?? this.permitIssued),
+      permitIssued: clearPermitIssued
+          ? null
+          : (permitIssued ?? this.permitIssued),
       driverEdDone: driverEdDone ?? this.driverEdDone,
       writtenTestDone: writtenTestDone ?? this.writtenTestDone,
       documentsReady: documentsReady ?? this.documentsReady,
@@ -219,22 +226,22 @@ class AppSettings {
   }
 
   Map<String, dynamic> toJson() => {
-        'firstName': firstName,
-        'lastName': lastName,
-        'displayName': displayName,
-        'birthday': birthday?.toIso8601String(),
-        'stateName': stateName,
-        'permitIssued': permitIssued?.toIso8601String(),
-        'driverEdDone': driverEdDone,
-        'writtenTestDone': writtenTestDone,
-        'documentsReady': documentsReady,
-        'seat': seat.name,
-        'hourGoal': hourGoal,
-        'nightGoal': nightGoal,
-        'nightStartsMinutes': nightStartsMinutes,
-        'nightEndsMinutes': nightEndsMinutes,
-        'autoDetect': autoDetect,
-      };
+    'firstName': firstName,
+    'lastName': lastName,
+    'displayName': displayName,
+    'birthday': birthday?.toIso8601String(),
+    'stateName': stateName,
+    'permitIssued': permitIssued?.toIso8601String(),
+    'driverEdDone': driverEdDone,
+    'writtenTestDone': writtenTestDone,
+    'documentsReady': documentsReady,
+    'seat': seat.name,
+    'hourGoal': hourGoal,
+    'nightGoal': nightGoal,
+    'nightStartsMinutes': nightStartsMinutes,
+    'nightEndsMinutes': nightEndsMinutes,
+    'autoDetect': autoDetect,
+  };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
     final storedFirst = json['firstName'] as String? ?? '';
@@ -262,7 +269,8 @@ class AppSettings {
       ),
       hourGoal: (json['hourGoal'] as num?)?.toDouble() ?? 50,
       nightGoal: (json['nightGoal'] as num?)?.toDouble() ?? 10,
-      nightStartsMinutes: (json['nightStartsMinutes'] as num?)?.toInt() ?? 18 * 60,
+      nightStartsMinutes:
+          (json['nightStartsMinutes'] as num?)?.toInt() ?? 18 * 60,
       nightEndsMinutes: (json['nightEndsMinutes'] as num?)?.toInt() ?? 6 * 60,
       autoDetect: json['autoDetect'] != false,
     );

@@ -76,7 +76,10 @@ void main() {
     await tester.tap(find.text('License'));
     await tester.pumpAndSettle();
     await tester.drag(
-      find.descendant(of: find.byType(LicenseHubScreen), matching: find.byType(ListView)),
+      find.descendant(
+        of: find.byType(LicenseHubScreen),
+        matching: find.byType(ListView),
+      ),
       const Offset(0, -2400),
     );
     await tester.pumpAndSettle();

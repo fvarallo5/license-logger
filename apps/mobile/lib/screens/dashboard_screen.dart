@@ -40,10 +40,16 @@ class DashboardScreen extends StatelessWidget {
               center: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('LicenseLogger', style: llText(LL.fsSm, weight: FontWeight.w700)),
+                  Text(
+                    'LicenseLogger',
+                    style: llText(LL.fsSm, weight: FontWeight.w700),
+                  ),
                   Text(
                     state.headerStatus,
-                    style: llText(LL.fsXs, color: state.live != null ? LL.warning : LL.textMuted),
+                    style: llText(
+                      LL.fsXs,
+                      color: state.live != null ? LL.warning : LL.textMuted,
+                    ),
                   ),
                 ],
               ),
@@ -62,13 +68,20 @@ class DashboardScreen extends StatelessWidget {
                 ],
               ),
             ),
-            Text('${fmtWeekday(now)}, ${fmtMonth(now)} ${now.day}'.toUpperCase(), style: llLabel()),
+            Text(
+              '${fmtWeekday(now)}, ${fmtMonth(now)} ${now.day}'.toUpperCase(),
+              style: llLabel(),
+            ),
             const SizedBox(height: LL.s1),
             Text(hi, style: llText(LL.fs2xl, weight: FontWeight.w700)),
             const SizedBox(height: 4),
             Text(
               'Log the hours. Hit the checklist. Take the test.',
-              style: llText(LL.fsSm, color: LL.textMuted, weight: FontWeight.w500),
+              style: llText(
+                LL.fsSm,
+                color: LL.textMuted,
+                weight: FontWeight.w500,
+              ),
             ),
             const SizedBox(height: LL.s4),
             WeekCalendar(

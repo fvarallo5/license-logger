@@ -29,11 +29,16 @@ class LicenseHubScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(LL.s4, 0, LL.s4, LL.s6),
       children: [
         LLTopBar(
-          center: Text('License', style: llText(LL.fsLg, weight: FontWeight.w600)),
+          center: Text(
+            'License',
+            style: llText(LL.fsLg, weight: FontWeight.w600),
+          ),
           trailing: _StateChip(
             code: j?.stateCode ?? (s.stateName.isEmpty ? '—' : s.stateName),
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ProfileScreen(editing: true)),
+              MaterialPageRoute(
+                builder: (_) => const ProfileScreen(editing: true),
+              ),
             ),
           ),
         ),
@@ -47,7 +52,11 @@ class LicenseHubScreen extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.event_note_outlined, size: 20, color: LL.warning),
+                  const Icon(
+                    Icons.event_note_outlined,
+                    size: 20,
+                    color: LL.warning,
+                  ),
                   const SizedBox(width: LL.s2),
                   Expanded(
                     child: Text(
@@ -60,7 +69,13 @@ class LicenseHubScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: LL.s3),
-          _PathCard(j: j, rule: rule, sum: sum, permitIssued: s.permitIssued, driverEdDone: s.driverEdDone),
+          _PathCard(
+            j: j,
+            rule: rule,
+            sum: sum,
+            permitIssued: s.permitIssued,
+            driverEdDone: s.driverEdDone,
+          ),
           const SizedBox(height: LL.s3),
           RequirementsCard(
             j: j,
@@ -93,7 +108,10 @@ class LicenseHubScreen extends StatelessWidget {
             child: Text('RESOURCES', style: llLabel()),
           ),
           LLCard(
-            padding: const EdgeInsets.symmetric(horizontal: LL.s4, vertical: LL.s1),
+            padding: const EdgeInsets.symmetric(
+              horizontal: LL.s4,
+              vertical: LL.s1,
+            ),
             child: Column(
               children: [
                 for (final (i, r) in j.resources.indexed)
@@ -120,9 +138,9 @@ class LicenseHubScreen extends StatelessWidget {
           kind: BtnKind.secondary,
           icon: Icons.description_outlined,
           expand: true,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const GenerateLogScreen()),
-          ),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const GenerateLogScreen())),
         ),
       ],
     );
@@ -149,8 +167,16 @@ class _StateChip extends StatelessWidget {
             children: [
               const Icon(Icons.place_outlined, size: 16, color: LL.primary),
               const SizedBox(width: 4),
-              Text(code, style: llText(LL.fsSm, weight: FontWeight.w600, mono: true)),
-              if (onTap != null) const Icon(Icons.expand_more_rounded, size: 18, color: LL.textMuted),
+              Text(
+                code,
+                style: llText(LL.fsSm, weight: FontWeight.w600, mono: true),
+              ),
+              if (onTap != null)
+                const Icon(
+                  Icons.expand_more_rounded,
+                  size: 18,
+                  color: LL.textMuted,
+                ),
             ],
           ),
         ),
@@ -160,7 +186,11 @@ class _StateChip extends StatelessWidget {
 }
 
 class _StateStrip extends StatelessWidget {
-  const _StateStrip({required this.j, required this.rule, required this.permitIssued});
+  const _StateStrip({
+    required this.j,
+    required this.rule,
+    required this.permitIssued,
+  });
   final Jurisdiction j;
   final StateRuleSet rule;
   final DateTime? permitIssued;
@@ -178,10 +208,18 @@ class _StateStrip extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(color: LL.text, borderRadius: BorderRadius.circular(LL.rMd)),
+            decoration: BoxDecoration(
+              color: LL.text,
+              borderRadius: BorderRadius.circular(LL.rMd),
+            ),
             child: Text(
               j.stateCode,
-              style: llText(LL.fsLg, weight: FontWeight.w700, color: LL.surface, mono: true),
+              style: llText(
+                LL.fsLg,
+                weight: FontWeight.w700,
+                color: LL.surface,
+                mono: true,
+              ),
             ),
           ),
           const SizedBox(width: LL.s3),
@@ -189,12 +227,15 @@ class _StateStrip extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(j.stateName, style: llText(LL.fsLg, weight: FontWeight.w600)),
+                Text(
+                  j.stateName,
+                  style: llText(LL.fsLg, weight: FontWeight.w600),
+                ),
                 Text(
                   permitIssued == null
                       ? 'Add the day you got your permit'
                       : 'Permit issued ${fmtDateLong(permitIssued!)}'
-                          '${j.ruleSets.length > 1 ? ' · rule v${rule.version}' : ''}',
+                            '${j.ruleSets.length > 1 ? ' · rule v${rule.version}' : ''}',
                   style: llText(LL.fsSm, color: LL.textMuted, numeric: true),
                 ),
               ],
@@ -253,7 +294,7 @@ class _PathCard extends StatelessWidget {
         sum == null || sum!.totalTarget == null
             ? ruleSummary(rule)
             : '${fmtCredit(sum!.credited, rule)} of ${fmtCredit(sum!.totalTarget!, rule)}'
-                '${sum!.nightTarget != null ? ' · ${fmtCredit(sum!.night, rule, unit: false)}/${fmtCredit(sum!.nightTarget!, rule)} night' : ''}',
+                  '${sum!.nightTarget != null ? ' · ${fmtCredit(sum!.night, rule, unit: false)}/${fmtCredit(sum!.nightTarget!, rule)} night' : ''}',
         hoursDone || rule.noMinimum ? _StepState.done : _StepState.current,
         icon: Icons.route_outlined,
       ),
@@ -267,7 +308,9 @@ class _PathCard extends StatelessWidget {
       _PathStep(
         form == null ? 'Hours sign-off' : 'Sign-off: ${_short(form)}',
         [
-          rule.certificationOnly ? 'Parent/guardian certifies the hours' : 'Signed log goes with your application',
+          rule.certificationOnly
+              ? 'Parent/guardian certifies the hours'
+              : 'Signed log goes with your application',
           ?notaryText(rule),
         ].join(' · '),
         hoursDone ? _StepState.current : _StepState.todo,
@@ -294,18 +337,31 @@ class _PathCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text('Your path to a license', style: llText(LL.fsMd, weight: FontWeight.w600)),
+                child: Text(
+                  'Your path to a license',
+                  style: llText(LL.fsMd, weight: FontWeight.w600),
+                ),
               ),
               Text(
                 '$done of ${steps.length}',
-                style: llText(LL.fsSm, weight: FontWeight.w600, color: LL.textMuted, numeric: true),
+                style: llText(
+                  LL.fsSm,
+                  weight: FontWeight.w600,
+                  color: LL.textMuted,
+                  numeric: true,
+                ),
               ),
             ],
           ),
           const SizedBox(height: LL.s2),
-          LLBar(value: done.toDouble(), max: steps.length.toDouble(), height: 6),
+          LLBar(
+            value: done.toDouble(),
+            max: steps.length.toDouble(),
+            height: 6,
+          ),
           const SizedBox(height: LL.s3),
-          for (final (i, st) in steps.indexed) _StepRow(step: st, last: i == steps.length - 1),
+          for (final (i, st) in steps.indexed)
+            _StepRow(step: st, last: i == steps.length - 1),
         ],
       ),
     );
@@ -313,7 +369,11 @@ class _PathCard extends StatelessWidget {
 
   static String _short(StateForm f) {
     final c = f.formNumber.replaceAll(RegExp(r'\s*\(.*?\)\s*'), ' ').trim();
-    return c.isNotEmpty ? c : (f.formName.length > 28 ? '${f.formName.substring(0, 27)}…' : f.formName);
+    return c.isNotEmpty
+        ? c
+        : (f.formName.length > 28
+              ? '${f.formName.substring(0, 27)}…'
+              : f.formName);
   }
 }
 
@@ -326,45 +386,51 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color c, Widget dot) = switch (step.state) {
       _StepState.done => (
-          LL.success,
-          Container(
-            width: 24,
-            height: 24,
-            decoration: const BoxDecoration(color: LL.success, shape: BoxShape.circle),
-            child: const Icon(Icons.check_rounded, size: 16, color: LL.surface),
+        LL.success,
+        Container(
+          width: 24,
+          height: 24,
+          decoration: const BoxDecoration(
+            color: LL.success,
+            shape: BoxShape.circle,
           ),
+          child: const Icon(Icons.check_rounded, size: 16, color: LL.surface),
         ),
+      ),
       _StepState.current => (
-          LL.primary,
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: LL.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: LL.primary, width: 2),
-            ),
-            child: Center(
-              child: Container(
-                width: 10,
-                height: 10,
-                decoration: const BoxDecoration(color: LL.primary, shape: BoxShape.circle),
+        LL.primary,
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: LL.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: LL.primary, width: 2),
+          ),
+          child: Center(
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: const BoxDecoration(
+                color: LL.primary,
+                shape: BoxShape.circle,
               ),
             ),
           ),
         ),
+      ),
       _StepState.todo => (
-          LL.borderStrong,
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: LL.surface,
-              shape: BoxShape.circle,
-              border: Border.all(color: LL.border, width: 2),
-            ),
+        LL.borderStrong,
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: LL.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: LL.border, width: 2),
           ),
         ),
+      ),
     };
     return IntrinsicHeight(
       child: Row(
@@ -380,7 +446,9 @@ class _StepRow extends StatelessWidget {
                     child: Container(
                       width: 2,
                       margin: const EdgeInsets.symmetric(vertical: 2),
-                      color: step.state == _StepState.done ? LL.success.withValues(alpha: .4) : LL.border,
+                      color: step.state == _StepState.done
+                          ? LL.success.withValues(alpha: .4)
+                          : LL.border,
                     ),
                   ),
               ],
@@ -398,13 +466,21 @@ class _StepRow extends StatelessWidget {
                     style: llText(
                       LL.fsSm + 1,
                       weight: FontWeight.w600,
-                      color: step.state == _StepState.todo ? LL.textMuted : LL.text,
+                      color: step.state == _StepState.todo
+                          ? LL.textMuted
+                          : LL.text,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     step.detail,
-                    style: llText(LL.fsXs + 1, color: step.state == _StepState.current ? c : LL.textMuted, height: 1.35),
+                    style: llText(
+                      LL.fsXs + 1,
+                      color: step.state == _StepState.current
+                          ? c
+                          : LL.textMuted,
+                      height: 1.35,
+                    ),
                   ),
                 ],
               ),
@@ -417,7 +493,12 @@ class _StepRow extends StatelessWidget {
 }
 
 class _FormCard extends StatelessWidget {
-  const _FormCard({required this.form, required this.j, required this.rule, this.primary = false});
+  const _FormCard({
+    required this.form,
+    required this.j,
+    required this.rule,
+    this.primary = false,
+  });
   final StateForm form;
   final Jurisdiction j;
   final StateRuleSet rule;
@@ -442,28 +523,53 @@ class _FormCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                   border: Border.all(color: LL.border),
                 ),
-                child: const Icon(Icons.description_outlined, color: LL.danger, size: 22),
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: LL.danger,
+                  size: 22,
+                ),
               ),
               const SizedBox(width: LL.s3),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(form.formName, style: llText(LL.fsSm + 1, weight: FontWeight.w600, height: 1.3)),
+                    Text(
+                      form.formName,
+                      style: llText(
+                        LL.fsSm + 1,
+                        weight: FontWeight.w600,
+                        height: 1.3,
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
                       children: [
                         if (form.formNumber.isNotEmpty)
-                          Text(form.formNumber, style: llText(LL.fsXs + 1, mono: true, color: LL.textMuted)),
-                        LLBadge(_typeLabel(form), kind: BadgeKind.neutral, dot: false),
+                          Text(
+                            form.formNumber,
+                            style: llText(
+                              LL.fsXs + 1,
+                              mono: true,
+                              color: LL.textMuted,
+                            ),
+                          ),
+                        LLBadge(
+                          _typeLabel(form),
+                          kind: BadgeKind.neutral,
+                          dot: false,
+                        ),
                         if (unconfirmed)
                           const LLBadge('Unconfirmed', kind: BadgeKind.warn)
                         else if (form.linkVerified)
                           const LLBadge('Link checked', kind: BadgeKind.pass)
                         else if (form.linkUnverified)
-                          const LLBadge('Link not verified', kind: BadgeKind.warn),
+                          const LLBadge(
+                            'Link not verified',
+                            kind: BadgeKind.warn,
+                          ),
                       ],
                     ),
                   ],
@@ -473,10 +579,17 @@ class _FormCard extends StatelessWidget {
           ),
           if (primary) ...[
             const SizedBox(height: LL.s3),
-            _Note(icon: Icons.phone_iphone_rounded, text: digitalLogText(rule, j.stateName)),
+            _Note(
+              icon: Icons.phone_iphone_rounded,
+              text: digitalLogText(rule, j.stateName),
+            ),
             if (notary != null) ...[
               const SizedBox(height: LL.s2),
-              _Note(icon: Icons.verified_user_outlined, text: notary, color: LL.warning),
+              _Note(
+                icon: Icons.verified_user_outlined,
+                text: notary,
+                color: LL.warning,
+              ),
             ],
           ],
           const SizedBox(height: LL.s3),
@@ -499,15 +612,24 @@ class _FormCard extends StatelessWidget {
             onPressed: form.pdfUrl == null || unconfirmed
                 ? null
                 : () => showDialog<void>(
-                      context: context,
-                      builder: (_) => AlertDialog(
-                        title: Text('Open in browser', style: llText(LL.fsLg, weight: FontWeight.w600)),
-                        content: SelectableText(form.pdfUrl!, style: llText(LL.fsSm, mono: true)),
-                        actions: [
-                          TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK')),
-                        ],
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: Text(
+                        'Open in browser',
+                        style: llText(LL.fsLg, weight: FontWeight.w600),
                       ),
+                      content: SelectableText(
+                        form.pdfUrl!,
+                        style: llText(LL.fsSm, mono: true),
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: const Text('OK'),
+                        ),
+                      ],
                     ),
+                  ),
           ),
         ],
       ),
@@ -517,7 +639,10 @@ class _FormCard extends StatelessWidget {
   static String _typeLabel(StateForm f) {
     if (f.isAlternate) return 'Other form';
     return switch (f.formType) {
-      FormType.fullLog => f.formTypeDetail.contains('certification') ? 'Log + certification' : 'Driving log',
+      FormType.fullLog =>
+        f.formTypeDetail.contains('certification')
+            ? 'Log + certification'
+            : 'Driving log',
       FormType.certification => 'Certification',
       FormType.none => 'Form',
       FormType.unconfirmed => 'Unconfirmed',
@@ -526,25 +651,33 @@ class _FormCard extends StatelessWidget {
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.icon, required this.text, this.color = LL.textMuted});
+  const _Note({
+    required this.icon,
+    required this.text,
+    this.color = LL.textMuted,
+  });
   final IconData icon;
   final String text;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(width: LL.s2),
-          Expanded(
-            child: Text(
-              text,
-              style: llText(LL.fsXs + 1, color: color == LL.textMuted ? LL.textMuted : LL.text, height: 1.4),
-            ),
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 16, color: color),
+      const SizedBox(width: LL.s2),
+      Expanded(
+        child: Text(
+          text,
+          style: llText(
+            LL.fsXs + 1,
+            color: color == LL.textMuted ? LL.textMuted : LL.text,
+            height: 1.4,
           ),
-        ],
-      );
+        ),
+      ),
+    ],
+  );
 }
 
 class _ResourceRow extends StatelessWidget {
@@ -564,15 +697,25 @@ class _ResourceRow extends StatelessWidget {
       onTap: () => showDialog<void>(
         context: context,
         builder: (_) => AlertDialog(
-          title: Text('Open in browser', style: llText(LL.fsLg, weight: FontWeight.w600)),
+          title: Text(
+            'Open in browser',
+            style: llText(LL.fsLg, weight: FontWeight.w600),
+          ),
           content: SelectableText(r.url, style: llText(LL.fsSm, mono: true)),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
         ),
       ),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: LL.s3),
         decoration: BoxDecoration(
-          border: last ? null : const Border(bottom: BorderSide(color: LL.border)),
+          border: last
+              ? null
+              : const Border(bottom: BorderSide(color: LL.border)),
         ),
         child: Row(
           children: [
@@ -582,7 +725,10 @@ class _ResourceRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(r.label, style: llText(LL.fsSm + 1, weight: FontWeight.w600)),
+                  Text(
+                    r.label,
+                    style: llText(LL.fsSm + 1, weight: FontWeight.w600),
+                  ),
                   Text(
                     '${r.host} · checked ${r.lastChecked == null ? '—' : fmtDateLong(r.lastChecked!)}',
                     style: llText(LL.fsXs, color: LL.textMuted),
@@ -591,8 +737,13 @@ class _ResourceRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (r.status != null && !r.verified) const LLBadge('Not verified', kind: BadgeKind.warn),
-            const Icon(Icons.open_in_new_rounded, size: 16, color: LL.textMuted),
+            if (r.status != null && !r.verified)
+              const LLBadge('Not verified', kind: BadgeKind.warn),
+            const Icon(
+              Icons.open_in_new_rounded,
+              size: 16,
+              color: LL.textMuted,
+            ),
           ],
         ),
       ),

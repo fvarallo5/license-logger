@@ -31,7 +31,9 @@ class LessonStore {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_settingsKey);
     if (raw == null || raw.isEmpty) return const AppSettings();
-    return AppSettings.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+    return AppSettings.fromJson(
+      Map<String, dynamic>.from(jsonDecode(raw) as Map),
+    );
   }
 
   Future<void> saveSettings(AppSettings settings) async {
