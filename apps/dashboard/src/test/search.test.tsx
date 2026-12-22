@@ -66,8 +66,8 @@ function member(role: Role, access: Record<string, boolean> = {}): Membership {
 }
 
 async function openPalette() {
-  await screen.findByRole("button", { name: "Search students, staff, cars…" }, { timeout: 5000 });
-  fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+  const box = await screen.findByRole("button", { name: "Search students, staff, cars…" }, { timeout: 5000 });
+  fireEvent.click(box);
   return screen.findByRole("dialog", { name: "Search" }, { timeout: 5000 });
 }
 
