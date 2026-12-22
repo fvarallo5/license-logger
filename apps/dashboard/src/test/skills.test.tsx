@@ -22,5 +22,27 @@ describe("Skills checklist", () => {
       </MemoryRouter>,
     );
     await waitFor(() => expect(screen.getByText(/Skills and Road-Test Readiness/i)).toBeTruthy(), { timeout: 3000 });
+    expect(await screen.findByText("Skills Practiced")).toBeTruthy();
+    expect(screen.getAllByText("Not practiced yet").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Practiced 1 time/).length).toBeGreaterThan(0);
+  });
+
+  it("hides the picker on a signed drive and the save is refused", async () => {
+    const { SkillPicker } = await import("../components/SkillPicker");
+    const { demo } = await import("../demo/data");
+    const { setDriveSkills } = await import("../lib/api");
+    const view = render(<SkillPicker schoolId={demo.school} selected={[]} onChange={() => {}} locked />);
+    expect(view.container.querySelector("[data-testid=skill-picker]")).toBeNull();
+    view.unmount();
+    const drive = demo.tables.drives.find((row) => row.id === "d-0");
+    if (!drive) throw new Error("missing demo drive");
+    const row = drive as { status: string };
+    const previous = row.status;
+    row.status = "signed";
+    try {
+      await expect(setDriveSkills(createMockClient(), "d-0", ["sk-parallel"])).rejects.toThrow(/signed and locked/);
+    } finally {
+      row.status = previous;
+    }
   });
 });

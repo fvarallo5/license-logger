@@ -91,6 +91,7 @@ export interface Drive {
   end_label: string;
   notes: string;
   students?: { first_name: string; last_name: string } | null;
+  skill_labels?: string[] | null;
 }
 /** list_drives(...) row */
 export interface DriveListRow {
@@ -111,6 +112,7 @@ export interface DriveListRow {
   has_route: boolean;
   locked_at: string | null;
   weather_minutes: number;
+  skill_labels?: string[] | null;
 }
 /** One linked student from `my_account_context().family`. */
 export interface FamilyLink {
@@ -190,6 +192,7 @@ export interface Lesson {
   notes?: string;
   pickup?: string;
   lot_id?: string | null;
+  drive_id?: string | null;
 }
 export interface Car {
   id: string;

@@ -80,6 +80,8 @@ async function reassignAndMark(page) {
   log(`reassign_lesson moved ${student} to ${nextInstructor}`);
 
   await panel.getByRole("button", { name: "Mark taught" }).click();
+  const skills = page.getByRole("dialog", { name: "Skills Practiced" });
+  await skills.getByRole("button", { name: "Skip" }).click();
   await panel.getByText("Taught", { exact: true }).waitFor({ timeout: 20000 });
   await failIfAlert(page, "mark taught");
   if (await panel.getByRole("button", { name: "Mark taught" }).count()) {

@@ -269,6 +269,13 @@ export function createMockClient(): SupabaseClient<Database> {
     drive.status = status;
     return null;
   }
+  function labelsFor(driveId: unknown): string[] {
+    const ids = new Set((t.drive_skills as Row[]).filter((row) => row.drive_id === driveId).map((row) => row.skill_id));
+    return (t.skill_catalog as Row[])
+      .filter((skill) => ids.has(skill.id))
+      .sort((a, b) => Number(a.sort) - Number(b.sort) || String(a.label).localeCompare(String(b.label)))
+      .map((skill) => String(skill.label));
+  }
   const familyMode = () => demoRoleOverride().role === "family";
   /** Linked teens for the demo parent. A staff demo is also a parent when `__LL_DEMO_FAMILY__` is set. */
   const familyLinks = () => {
@@ -309,7 +316,7 @@ export function createMockClient(): SupabaseClient<Database> {
           night_minutes: d.night_minutes,
           distance_miles: d.distance_miles,
           supervisor_name: "Dana Whitfield",
-          skill_labels: [],
+          skill_labels: labelsFor(d.id),
         }));
     },
     redeem_family_invite: (a) => ({
@@ -390,12 +397,67 @@ export function createMockClient(): SupabaseClient<Database> {
           has_route: true,
           locked_at: null,
           weather_minutes: 0,
+          skill_labels: labelsFor(d.id),
         })),
     school_schedule: (a) => demo.lessons.filter((l) => l.start_at >= String(a.p_from) && l.start_at < String(a.p_to)),
     mark_lesson: (a) => {
       const row = demo.lessons.find((l) => l.id === a.p_lesson_id);
       if (row) row.status = String(a.p_status);
       return null;
+    },
+    set_drive_skills: (a) => {
+      const drive = (t.drives as Row[]).find((row) => row.id === a.p_drive_id);
+      if (!drive) throw new Error("Not allowed");
+      if (drive.status === "signed" || drive.status === "voided" || drive.locked_at) {
+        throw new Error("This drive is signed and locked");
+      }
+      const ids = Array.isArray(a.p_skill_ids) ? (a.p_skill_ids as string[]) : [];
+      const catalog = t.skill_catalog as Row[];
+      const hides = new Set((t.skill_hides as Row[]).filter((row) => row.school_id === drive.school_id).map((row) => row.skill_id));
+      for (const id of ids) {
+        const skill = catalog.find((row) => row.id === id && row.active !== false);
+        const visible = Boolean(skill) && (skill?.school_id == null ? !hides.has(id) : skill?.school_id === drive.school_id);
+        if (!visible) throw new Error("Unknown skill");
+      }
+      const table = t.drive_skills as Row[];
+      const keep = table.filter((row) => row.drive_id !== a.p_drive_id);
+      table.length = 0;
+      table.push(...keep, ...ids.map((id) => ({ drive_id: a.p_drive_id, skill_id: id, added_by: demo.me })));
+      return null;
+    },
+    student_skill_progress: (a) => {
+      const student = (t.students as Row[]).find((row) => row.id === a.p_student_id);
+      const schoolId = student?.school_id ?? null;
+      const hides = new Set((t.skill_hides as Row[]).filter((row) => row.school_id === schoolId).map((row) => String(row.skill_id)));
+      const drives = (t.drives as Row[]).filter(
+        (row) => row.student_id === a.p_student_id && (row.status === "pending" || row.status === "signed"),
+      );
+      const driveIds = new Set(drives.map((row) => row.id));
+      return (t.skill_catalog as Row[])
+        .filter((skill) => {
+          if (skill.active === false) return false;
+          if (skill.school_id == null) return !hides.has(String(skill.id));
+          return skill.school_id === schoolId;
+        })
+        .sort((left, right) => Number(left.sort) - Number(right.sort) || String(left.label).localeCompare(String(right.label)))
+        .map((skill) => {
+          const hits = (t.drive_skills as Row[]).filter((row) => row.skill_id === skill.id && driveIds.has(row.drive_id));
+          const dates = hits
+            .map((row) => {
+              const drive = drives.find((item) => item.id === row.drive_id);
+              const raw = drive?.local_date ?? drive?.started_at;
+              return typeof raw === "string" ? raw.slice(0, 10) : null;
+            })
+            .filter((value) => typeof value === "string")
+            .sort();
+          return {
+            skill_id: skill.id,
+            label: skill.label,
+            sort: skill.sort,
+            times_practiced: hits.length,
+            last_practiced: dates.at(-1) ?? null,
+          };
+        });
     },
     reassign_lesson: (a) => {
       const row = demo.lessons.find((l) => l.id === a.p_lesson_id);
@@ -639,6 +701,14 @@ export function createMockClient(): SupabaseClient<Database> {
   const client = {
     from: (table: string) => {
       if (table === "lessons") return new Query(demo.lessons as unknown as Row[]);
+      if (table === "drive_skills") {
+        const catalog = t.skill_catalog as Row[];
+        const rows = (t.drive_skills as Row[]).map((row) => ({
+          ...row,
+          skill_catalog: catalog.find((skill) => skill.id === row.skill_id) ?? null,
+        }));
+        return new Query(rows);
+      }
       if (table === "package_catalog_desk") return new Query(t.package_catalog);
       if (table === "students" && familyLinks().length) return new Query((t.students as Row[]).map(withSchool));
       if (table !== "school_members") return new Query(t[table] ?? []);

@@ -1,13 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../lib/supabase";
-import { type DriveCursor, pendingDrivesPage, rejectDrive, remindFamily, signLesson, voidDrive } from "../lib/api";
+import {
+  type DriveCursor,
+  driveSkillIds,
+  driveSkillLabels,
+  friendly,
+  pendingDrivesPage,
+  rejectDrive,
+  remindFamily,
+  setDriveSkills,
+  signLesson,
+  voidDrive,
+} from "../lib/api";
 import { usePaged } from "../lib/usePaged";
 import { useSchool } from "../session";
 import { useAttention } from "../lib/useAttention";
 import { perms } from "../lib/perms";
 import { fmtDateTime, fullName, hrs } from "../lib/format";
 import { driveKindLabel } from "../lib/labels";
+import { skillsLocked } from "../lib/skills";
 import { schoolTimeZone } from "../lib/time";
 import { parseSignOffFilter, scopeForFilter, signMany, type BulkFailure, type SignOffFilter } from "../lib/signoffs";
 import type { Drive } from "../lib/types";
@@ -18,6 +30,7 @@ import { FilterChips } from "../components/kit/FilterChips";
 import { DataTable, type DataColumn, type RowAction } from "../components/kit/DataTable";
 import { NoticeBanner } from "../components/kit/NoticeBanner";
 import { Toast } from "../components/kit/Toast";
+import { SkillPicker, SkillPills } from "../components/SkillPicker";
 
 type Action = { drive: Drive; kind: "reject" | "void" };
 
@@ -46,6 +59,28 @@ export default function SignOffs() {
   const [failures, setFailures] = useState<BulkFailure[]>([]);
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [signing, setSigning] = useState<Drive | null>(null);
+  const [skillLabels, setSkillLabels] = useState<Record<string, string[]>>({});
+
+  const rowKey = pg.rows.map((d) => d.id).join(",");
+  useEffect(() => {
+    const ids = rowKey ? rowKey.split(",") : [];
+    if (!ids.length) {
+      setSkillLabels({});
+      return;
+    }
+    let live = true;
+    driveSkillLabels(supabase, ids)
+      .then((map) => {
+        if (live) setSkillLabels(map);
+      })
+      .catch(() => {
+        if (live) setSkillLabels({});
+      });
+    return () => {
+      live = false;
+    };
+  }, [rowKey]);
 
   // Drop selections for drives that left the list.
   useEffect(() => {
@@ -73,16 +108,18 @@ export default function SignOffs() {
     setParams(query, { replace: true });
   }
 
-  async function sign(d: Drive) {
+  async function sign(d: Drive, skillIds: string[] | null) {
     setBusy(d.id);
     setToast(null);
     setError(null);
     try {
+      if (skillIds && !skillsLocked(d.status)) await setDriveSkills(supabase, d.id, skillIds);
       await signLesson(supabase, d.id);
+      setSigning(null);
       setToast(t("signoffs.sign.hint.ok"));
       changed();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendly(e));
     } finally {
       setBusy(null);
     }
@@ -133,7 +170,7 @@ export default function SignOffs() {
 
   const primary = (d: Drive) =>
     d.kind === "lesson" ? (
-      <button className="btn sm primary" disabled={busy === d.id || bulkBusy} onClick={() => void sign(d)}>
+      <button className="btn sm primary" disabled={busy === d.id || bulkBusy} onClick={() => setSigning(d)}>
         {t("signoffs.row.button.sign")}
       </button>
     ) : (
@@ -165,6 +202,7 @@ export default function SignOffs() {
     { id: "time", header: t("signoffs.table.column.time"), cell: (d) => hrs(d.duration_minutes) },
     { id: "night", header: t("signoffs.table.column.night"), cell: (d) => hrs(d.night_minutes) },
     { id: "miles", header: t("signoffs.table.column.miles"), cell: (d) => Number(d.distance_miles).toFixed(1) },
+    { id: "skills", header: t("signoffs.table.column.skills"), cell: (d) => <SkillPills labels={skillLabels[d.id]} /> },
     { id: "action", header: t("signoffs.table.column.action"), cell: primary },
   ];
 
@@ -245,12 +283,23 @@ export default function SignOffs() {
               <div className="muted">
                 {d.start_label} → {d.end_label}
               </div>
+              <SkillPills labels={skillLabels[d.id]} />
               {primary(d)}
             </div>
           )}
         />
       )}
       <Pager {...pg} />
+      {signing && !skillsLocked(signing.status) ? (
+        <SignPanel
+          drive={signing}
+          schoolId={schoolId}
+          busy={busy === signing.id}
+          error={error}
+          onClose={() => setSigning(null)}
+          onSign={(skillIds) => void sign(signing, skillIds)}
+        />
+      ) : null}
       {action && (
         <ReasonModal
           action={action}
@@ -263,6 +312,63 @@ export default function SignOffs() {
         />
       )}
     </>
+  );
+}
+
+function SignPanel({
+  drive,
+  schoolId,
+  busy,
+  error,
+  onClose,
+  onSign,
+}: {
+  drive: Drive;
+  schoolId: string;
+  busy: boolean;
+  error: string | null;
+  onClose: () => void;
+  onSign: (skillIds: string[] | null) => void;
+}) {
+  const zone = schoolTimeZone(useSchool().schools);
+  const [selected, setSelected] = useState<string[]>([]);
+  const dirty = useRef(false);
+  useEffect(() => {
+    let live = true;
+    driveSkillIds(supabase, drive.id)
+      .then((ids) => {
+        if (live && !dirty.current) setSelected(ids);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [drive.id]);
+  if (skillsLocked(drive.status)) return null;
+  return (
+    <Modal title={t("signoffs.sign.title")} onClose={onClose}>
+      <p className="muted">
+        {driveName(drive)} · {fmtDateTime(drive.started_at, zone)} · {hrs(drive.duration_minutes)}
+      </p>
+      {error ? <ErrorBox error={error} /> : null}
+      <SkillPicker
+        schoolId={schoolId}
+        selected={selected}
+        busy={busy}
+        onChange={(ids) => {
+          dirty.current = true;
+          setSelected(ids);
+        }}
+      />
+      <div className="row">
+        <button className="btn primary" disabled={busy} onClick={() => onSign(dirty.current ? selected : null)}>
+          {t("signoffs.sign.button.confirm")}
+        </button>
+        <button className="btn" onClick={onClose}>
+          {t("signoffs.reason.button.cancel")}
+        </button>
+      </div>
+    </Modal>
   );
 }
 

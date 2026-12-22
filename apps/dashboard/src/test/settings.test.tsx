@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { demo } from "../demo/data";
 import { createMockClient } from "../demo/mockClient";
 import { expectClean } from "../components/kit/axe";
 
@@ -16,6 +17,10 @@ beforeEach(() => {
 afterEach(async () => {
   vi.restoreAllMocks();
   cleanup();
+  demo.tables.skill_hides.splice(0, demo.tables.skill_hides.length);
+  for (let i = demo.tables.skill_catalog.length - 1; i >= 0; i -= 1) {
+    if (demo.tables.skill_catalog[i]?.school_id) demo.tables.skill_catalog.splice(i, 1);
+  }
   await new Promise((r) => setTimeout(r, 20));
 });
 
@@ -30,13 +35,26 @@ function go(path: string) {
 }
 
 describe("Settings", () => {
-  it("lists the six sections in the sub-menu", async () => {
+  it("lists the settings sections in the sub-menu", async () => {
     const { container } = go("/school/settings");
     const menu = await screen.findByRole("navigation", { name: "Settings sections" });
     const names = within(menu)
       .getAllByRole("link")
       .map((a) => a.textContent);
-    expect(names).toEqual(["School Profile", "Booking Rules", "Lesson Types", "Integrations", "Notifications", "Danger Zone"]);
+    expect(names).toEqual(["School Profile", "Booking Rules", "Skills", "Lesson Types", "Integrations", "Notifications", "Danger Zone"]);
+    await expectClean(container);
+  });
+
+  it("adds a school skill and hides a built-in", async () => {
+    const { container } = go("/school/settings?section=skills");
+    expect(await screen.findByRole("heading", { name: "Skills" })).toBeTruthy();
+    expect(await screen.findByText("Parallel parking")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("New skill"), { target: { value: "Night freeway" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add skill" }));
+    expect(await screen.findByText("Skill added.")).toBeTruthy();
+    expect(screen.getByText("Night freeway")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Hide Parallel parking" }));
+    expect(await screen.findByText("Hidden")).toBeTruthy();
     await expectClean(container);
   });
 
