@@ -89,7 +89,6 @@ function EventButton({
         width: `calc(${100 / cols}% - 4px)`,
         borderLeftColor: blocked ? undefined : color,
       }}
-      aria-label={t("schedule.lesson.aria", { name: who, time: when })}
       onClick={() => onOpen(lesson)}
       onMouseEnter={() => onHover(lesson.id)}
       onMouseLeave={() => onHover(null)}

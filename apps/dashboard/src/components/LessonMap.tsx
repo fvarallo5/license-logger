@@ -8,6 +8,13 @@ import { pinForLesson, statusColor } from "../lib/lessonPins";
 import { mapTileLayer } from "../lib/mapTiles";
 
 /** CSS pin — avoids Leaflet default PNG URLs that break under Vite. */
+function labelMarker(marker: L.Marker, name: string): L.Marker {
+  const apply = () => marker.getElement()?.setAttribute("aria-label", name);
+  marker.on("add", apply);
+  apply();
+  return marker;
+}
+
 function lotPinIcon() {
   return L.divIcon({
     className: "lot-pin",
@@ -97,7 +104,7 @@ export function LessonMap({
       if (lot.lat == null || lot.lng == null) continue;
       const ll: L.LatLngExpression = [Number(lot.lat), Number(lot.lng)];
       bounds.push(ll);
-      L.marker(ll, { icon: lotPinIcon() })
+      labelMarker(L.marker(ll, { icon: lotPinIcon(), title: lot.name }), lot.name)
         .bindPopup(`<strong>${escapeHtml(lot.name)}</strong><br/>${escapeHtml(t("map.label.lot"))}`)
         .addTo(layer);
     }
@@ -110,9 +117,10 @@ export function LessonMap({
       const ll: L.LatLngExpression = [pin.lat, pin.lng];
       bounds.push(ll);
       const student = lesson.student_id ? names[lesson.student_id] : "";
-      const m = L.marker(ll, { icon: circleIcon(color, selected), zIndexOffset: selected ? 500 : 0 })
+      const pinName = student || (lesson.kind ? lessonKindLabel(lesson.kind) : t("cal.label.lesson"));
+      const m = labelMarker(L.marker(ll, { icon: circleIcon(color, selected), title: pinName, zIndexOffset: selected ? 500 : 0 }), pinName)
         .bindPopup(
-          `<strong>${escapeHtml(student || (lesson.kind ? lessonKindLabel(lesson.kind) : t("cal.label.lesson")))}</strong><br/>${escapeHtml(names[lesson.instructor_id] || t("label.role.instructor"))}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lessonStatusLabel(lesson.status))}`,
+          `<strong>${escapeHtml(pinName)}</strong><br/>${escapeHtml(names[lesson.instructor_id] || t("label.role.instructor"))}<br/>${escapeHtml(pin.label)} · ${escapeHtml(lessonStatusLabel(lesson.status))}`,
         )
         .addTo(layer);
       m.on("click", () => onSelectRef.current(pin.lessonId));

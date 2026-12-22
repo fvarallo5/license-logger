@@ -204,7 +204,7 @@ describe("shell rail", () => {
       </MemoryRouter>,
     );
     expect(screen.getByRole("combobox", { name: "School" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
     const menu = screen.getByRole("group", { name: "Account" });
     expect(within(menu).getByText("Dana Whitfield")).toBeTruthy();
     expect(within(menu).getByText("Owner")).toBeTruthy();

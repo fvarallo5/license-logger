@@ -5,6 +5,12 @@ const SCHOOL = "11111111-1111-4111-8111-111111111111";
 const DEMO_ZONE = "America/Chicago";
 const ME = "00000000-0000-4000-8000-0000000000aa";
 const day = (d: number, h = 16) => new Date(Date.UTC(2026, 9, 24 + d, h, 0)).toISOString();
+/** YYYY-MM-DD on the school calendar, so review shots stay true on any machine day. */
+const schoolDay = (offset: number) => {
+  const p = zonedParts(new Date(), DEMO_ZONE);
+  const utc = new Date(Date.UTC(p.year, p.month - 1, p.day + offset));
+  return utc.toISOString().slice(0, 10);
+};
 const names = [
   ["Avery", "Brooks"],
   ["Jordan", "Castillo"],
@@ -47,6 +53,7 @@ export const demo = {
         color: "#1156C1",
         license_expires: null,
         hourly_rate: null,
+        hourly_rate_cents: null,
         created_at: day(-60),
       },
       {
@@ -57,6 +64,7 @@ export const demo = {
         color: "#F9AD26",
         license_expires: "2027-03-01",
         hourly_rate: 28,
+        hourly_rate_cents: 2800,
         created_at: day(-50),
       },
       {
@@ -67,6 +75,7 @@ export const demo = {
         color: "#16A34A",
         license_expires: "2026-11-10",
         hourly_rate: 26,
+        hourly_rate_cents: 2600,
         created_at: day(-40),
       },
       {
@@ -77,6 +86,7 @@ export const demo = {
         color: null,
         license_expires: null,
         hourly_rate: null,
+        hourly_rate_cents: null,
         created_at: day(-30),
       },
     ],
@@ -248,6 +258,9 @@ export const demo = {
         dual_control: true,
         assigned_user_id: "u-3",
         active: true,
+        service_due: "2026-11-08",
+        reg_due: null,
+        ins_due: null,
       },
     ],
     package_catalog: [
@@ -261,7 +274,7 @@ export const demo = {
         student_id: "s-1",
         catalog_id: "pkg-2",
         hours_total: 10,
-        hours_left: 7,
+        hours_left: 10,
         status: "active",
         created_at: day(-20),
       },
@@ -283,8 +296,8 @@ export const demo = {
         school_id: SCHOOL,
         student_id: "s-1",
         doc_number: "INV-1001",
-        txn_date: day(-5).slice(0, 10),
-        due_date: day(10).slice(0, 10),
+        txn_date: schoolDay(-20),
+        due_date: schoolDay(-5),
         total_cents: 55000,
         students: { first_name: "Jordan", last_name: "Castillo" },
         balance_cents: 20000,
@@ -294,7 +307,17 @@ export const demo = {
         created_at: day(-5),
       },
     ],
-    payments: [],
+    payments: [
+      {
+        id: "pay-1",
+        school_id: SCHOOL,
+        invoice_id: "inv-1",
+        student_id: "s-1",
+        amount_cents: 35000,
+        received_on: schoolDay(-1),
+        method: "card",
+      },
+    ],
     family_links: [],
     supervisors: [
       { id: "sv-1", school_id: SCHOOL, student_id: "s-1", name: "Alex Parent", relationship: "parent", can_sign: true, active: true },

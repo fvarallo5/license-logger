@@ -13,6 +13,7 @@
     "test": "vitest run",
     "preview": "vite preview",
     "screenshots": "node scripts/screenshots.mjs",
+    "e2e:groups": "node e2e/run-groups.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "ci": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build",

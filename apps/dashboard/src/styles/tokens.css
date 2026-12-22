@@ -82,6 +82,15 @@
   --sidebar-muted: #c5d6ce;
   --scrim: rgb(0 0 0 / 0.55);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 28px rgb(0 0 0 / 0.45);
+  /* Lane ink light enough for initials on --surface. */
+  --lane-1: #7de3b0;
+  --lane-2: #9dc4f5;
+  --lane-3: #d7b0f5;
+  --lane-4: #f5b0d0;
+  --lane-5: #8fe0ea;
+  --lane-6: #f0e98a;
+  --lane-7: #f5c09a;
+  --lane-8: #c0c8f5;
 }
 
 @media (prefers-color-scheme: dark) {

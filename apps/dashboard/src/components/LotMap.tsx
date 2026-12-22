@@ -116,9 +116,11 @@ export function LotMap({
       for (const l of pinned) {
         const ll: L.LatLngExpression = [Number(l.lat), Number(l.lng)];
         latLngs.push(ll);
-        L.marker(ll, { icon: pinIcon() })
-          .bindPopup(`<strong>${escapeHtml(l.name)}</strong>`)
-          .addTo(layer);
+        const marker = L.marker(ll, { icon: pinIcon(), title: l.name });
+        const namePin = () => marker.getElement()?.setAttribute("aria-label", l.name);
+        marker.on("add", namePin);
+        namePin();
+        marker.bindPopup(`<strong>${escapeHtml(l.name)}</strong>`).addTo(layer);
       }
       map.fitBounds(L.latLngBounds(latLngs).pad(0.25), { maxZoom: 14 });
       return;
