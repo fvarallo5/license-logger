@@ -33,102 +33,106 @@ class DashboardScreen extends StatelessWidget {
 
     return Stack(
       children: [
-        ListView(
-          padding: const EdgeInsets.fromLTRB(LL.s4, 0, LL.s4, 200),
-          children: [
-            LLTopBar(
-              center: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'LicenseLogger',
-                    style: llText(LL.fsSm, weight: FontWeight.w700),
-                  ),
-                  Text(
-                    state.headerStatus,
-                    style: llText(
-                      LL.fsXs,
-                      color: state.live != null ? LL.warning : LL.textMuted,
+        RefreshIndicator(
+          onRefresh: state.refreshDrives,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(LL.s4, 0, LL.s4, 200),
+            children: [
+              LLTopBar(
+                center: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'LicenseLogger',
+                      style: llText(LL.fsSm, weight: FontWeight.w700),
                     ),
-                  ),
-                ],
-              ),
-              trailing: Row(
-                children: [
-                  IconButton(
-                    tooltip: 'Settings',
-                    onPressed: () => showSettingsSheet(context),
-                    icon: const Icon(Icons.settings_outlined),
-                  ),
-                  InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: onOpenProfile,
-                    child: Avatar(state.initials, size: 40),
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              '${fmtWeekday(now)}, ${fmtMonth(now)} ${now.day}'.toUpperCase(),
-              style: llLabel(),
-            ),
-            const SizedBox(height: LL.s1),
-            Text(hi, style: llText(LL.fs2xl, weight: FontWeight.w700)),
-            const SizedBox(height: 4),
-            Text(
-              'Log the hours. Hit the checklist. Take the test.',
-              style: llText(
-                LL.fsSm,
-                color: LL.textMuted,
-                weight: FontWeight.w500,
-              ),
-            ),
-            const SizedBox(height: LL.s4),
-            WeekCalendar(
-              lessons: state.lessons,
-              onAdd: () => showLogLessonSheet(context),
-            ),
-            const SizedBox(height: LL.s3),
-            if (j != null && rule != null)
-              RequirementsCard(
-                j: j,
-                rule: rule,
-                sum: sum ?? computeHours(const [], rule),
-                permitIssued: state.settings.permitIssued,
-              )
-            else
-              HoursArc(
-                hours: state.totalHours,
-                nightHours: state.totalNightHours,
-                goal: state.settings.hourGoal,
-                nightGoal: state.settings.nightGoal,
-                caption: 'Permit hours',
-              ),
-            const SizedBox(height: LL.s3),
-            LLCard(
-              padding: const EdgeInsets.fromLTRB(LL.s4, LL.s3, LL.s4, LL.s1),
-              child: Column(
-                children: [
-                  SectionHeader(
-                    'Recent drives',
-                    trailing: LinkText('All drives', onTap: onOpenLogs),
-                  ),
-                  const SizedBox(height: LL.s2),
-                  if (recent.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: LL.s3),
-                      child: Text(
-                        'No practice drives yet. Start a trip below.',
-                        style: llText(LL.fsSm, color: LL.textMuted),
+                    Text(
+                      state.headerStatus,
+                      style: llText(
+                        LL.fsXs,
+                        color: state.live != null ? LL.warning : LL.textMuted,
                       ),
-                    )
-                  else
-                    for (final (i, d) in recent.indexed)
-                      DriveRow(lesson: d, showDivider: i > 0),
-                ],
+                    ),
+                  ],
+                ),
+                trailing: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Settings',
+                      onPressed: () => showSettingsSheet(context),
+                      icon: const Icon(Icons.settings_outlined),
+                    ),
+                    InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onOpenProfile,
+                      child: Avatar(state.initials, size: 40),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              Text(
+                '${fmtWeekday(now)}, ${fmtMonth(now)} ${now.day}'.toUpperCase(),
+                style: llLabel(),
+              ),
+              const SizedBox(height: LL.s1),
+              Text(hi, style: llText(LL.fs2xl, weight: FontWeight.w700)),
+              const SizedBox(height: 4),
+              Text(
+                'Log the hours. Hit the checklist. Take the test.',
+                style: llText(
+                  LL.fsSm,
+                  color: LL.textMuted,
+                  weight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: LL.s4),
+              WeekCalendar(
+                lessons: state.lessons,
+                onAdd: () => showLogLessonSheet(context),
+              ),
+              const SizedBox(height: LL.s3),
+              if (j != null && rule != null)
+                RequirementsCard(
+                  j: j,
+                  rule: rule,
+                  sum: sum ?? computeHours(const [], rule),
+                  permitIssued: state.settings.permitIssued,
+                )
+              else
+                HoursArc(
+                  hours: state.totalHours,
+                  nightHours: state.totalNightHours,
+                  goal: state.settings.hourGoal,
+                  nightGoal: state.settings.nightGoal,
+                  caption: 'Permit hours',
+                ),
+              const SizedBox(height: LL.s3),
+              LLCard(
+                padding: const EdgeInsets.fromLTRB(LL.s4, LL.s3, LL.s4, LL.s1),
+                child: Column(
+                  children: [
+                    SectionHeader(
+                      'Recent drives',
+                      trailing: LinkText('All drives', onTap: onOpenLogs),
+                    ),
+                    const SizedBox(height: LL.s2),
+                    if (recent.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: LL.s3),
+                        child: Text(
+                          'No practice drives yet. Start a trip below.',
+                          style: llText(LL.fsSm, color: LL.textMuted),
+                        ),
+                      )
+                    else
+                      for (final (i, d) in recent.indexed)
+                        DriveRow(lesson: d, showDivider: i > 0),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
         Positioned(
           left: 0,

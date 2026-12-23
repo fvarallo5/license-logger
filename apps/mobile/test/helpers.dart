@@ -19,7 +19,8 @@ AppSettings sampleStudent({bool autoDetect = false}) {
 
 class MemoryStore extends LessonStore {
   MemoryStore({List<Lesson>? lessons, AppSettings? settings})
-    : _lessons = List.of(lessons ?? const []) {
+    : _lessons = List.of(lessons ?? const []),
+      super.memory() {
     _settings = settings ?? sampleStudent();
   }
 
@@ -30,8 +31,17 @@ class MemoryStore extends LessonStore {
   Future<List<Lesson>> loadLessons() async => List.of(_lessons);
 
   @override
-  Future<void> saveLessons(List<Lesson> lessons) async {
+  Future<void> saveLessons(
+    List<Lesson> lessons, {
+    Set<String> manualIds = const {},
+    Map<String, List<GeoPoint>> fullRoutes = const {},
+  }) async {
     _lessons = List.of(lessons);
+  }
+
+  @override
+  Future<void> deleteLesson(String id) async {
+    _lessons = _lessons.where((lesson) => lesson.id != id).toList();
   }
 
   @override

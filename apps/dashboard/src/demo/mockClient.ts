@@ -317,6 +317,8 @@ export function createMockClient(): SupabaseClient<Database> {
           distance_miles: d.distance_miles,
           supervisor_name: "Dana Whitfield",
           skill_labels: labelsFor(d.id),
+          source: d.source,
+          manual: d.source === "manual",
         }));
     },
     redeem_family_invite: (a) => ({
@@ -398,6 +400,7 @@ export function createMockClient(): SupabaseClient<Database> {
           locked_at: null,
           weather_minutes: 0,
           skill_labels: labelsFor(d.id),
+          manual: d.source === "manual",
         })),
     school_schedule: (a) => demo.lessons.filter((l) => l.start_at >= String(a.p_from) && l.start_at < String(a.p_to)),
     mark_lesson: (a) => {

@@ -523,6 +523,7 @@ export type Database = {
           locked_at: string | null;
           night_minutes: number;
           notes: string;
+          reject_reason: string | null;
           route_point_count: number;
           route_polyline: string | null;
           school_id: string | null;
@@ -553,6 +554,7 @@ export type Database = {
           locked_at?: string | null;
           night_minutes?: number;
           notes?: string;
+          reject_reason?: string | null;
           route_point_count?: number;
           route_polyline?: string | null;
           school_id?: string | null;
@@ -583,6 +585,7 @@ export type Database = {
           locked_at?: string | null;
           night_minutes?: number;
           notes?: string;
+          reject_reason?: string | null;
           route_point_count?: number;
           route_polyline?: string | null;
           school_id?: string | null;
@@ -2703,8 +2706,10 @@ export type Database = {
           drive_id: string;
           duration_minutes: number;
           first_name: string;
+          manual: boolean;
           night_minutes: number;
           skill_labels: string[];
+          source: string;
           started_at: string;
           student_id: string;
           supervisor_name: string;
@@ -2761,6 +2766,7 @@ export type Database = {
           kind: string;
           local_date: string;
           locked_at: string;
+          manual: boolean;
           night_minutes: number;
           notes: string;
           skill_labels: string[];
@@ -2789,6 +2795,37 @@ export type Database = {
         Returns: number;
       };
       my_account_context: { Args: never; Returns: Json };
+      my_drives_since: {
+        Args: {
+          p_after_id?: string | null;
+          p_limit?: number;
+          p_since?: string | null;
+          p_student_id: string;
+        };
+        Returns: {
+          distance_miles: number;
+          duration_minutes: number;
+          end_label: string;
+          ended_at: string;
+          id: string;
+          kind: string;
+          local_date: string;
+          locked_at: string;
+          manual: boolean;
+          night_minutes: number;
+          notes: string;
+          reason: string;
+          signer_name: string;
+          skill_labels: string[];
+          source: string;
+          start_label: string;
+          started_at: string;
+          status: string;
+          student_id: string;
+          tz: string;
+          updated_at: string;
+        }[];
+      };
       my_rule_resources: { Args: { p_student_id: string }; Returns: Json };
       my_school_requests: {
         Args: never;
@@ -2824,8 +2861,10 @@ export type Database = {
           drive_id: string;
           duration_minutes: number;
           first_name: string;
+          manual: boolean;
           night_minutes: number;
           skill_labels: string[];
+          source: string;
           started_at: string;
           student_id: string;
           supervisor_name: string;
@@ -2930,6 +2969,7 @@ export type Database = {
       };
       revoke_family_link: { Args: { p_link_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: number }; Returns: undefined };
+      save_drive: { Args: { p: Json }; Returns: Json };
       school_schedule: {
         Args: { p_from: string; p_school_id: string; p_to: string };
         Returns: {

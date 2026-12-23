@@ -13,6 +13,8 @@ import '../services/activity_recognition_service.dart';
 import '../services/autodetect_service.dart';
 import '../services/battery_mode.dart';
 import '../services/battery_service.dart';
+import '../services/drive_id.dart';
+import '../services/drive_sync.dart';
 import '../services/hour_credit.dart';
 import '../services/idle_wake_service.dart';
 import '../services/lesson_store.dart';
@@ -22,15 +24,15 @@ import '../services/trip_tracker.dart';
 enum HoursPeriod { week, month, all }
 
 class AppState extends ChangeNotifier {
-  AppState({
-    LessonStore? store,
+  AppState._({
+    required this._store,
+    required this._sync,
     TripTracker? gps,
     ActivityRecognitionService? activity,
     IdleWakeService? idleWake,
     BatteryService? battery,
     AutoDetectService? autoDetect,
-  }) : _store = store ?? LessonStore(),
-       gps = gps ?? TripTracker(),
+  }) : gps = gps ?? TripTracker(),
        activity = activity ?? ActivityRecognitionService(),
        _idleWake = idleWake ?? IdleWakeService(),
        battery = battery ?? BatteryService() {
@@ -51,7 +53,31 @@ class AppState extends ChangeNotifier {
     };
   }
 
+  /// A store passed in is used as-is (tests). The live app opens SQLite and
+  /// attaches the upload queue.
+  factory AppState({
+    LessonStore? store,
+    DriveSync? sync,
+    TripTracker? gps,
+    ActivityRecognitionService? activity,
+    IdleWakeService? idleWake,
+    BatteryService? battery,
+    AutoDetectService? autoDetect,
+  }) {
+    final resolved = store ?? LessonStore.device();
+    return AppState._(
+      store: resolved,
+      sync: store == null ? (sync ?? DriveSync(store: resolved)) : sync,
+      gps: gps,
+      activity: activity,
+      idleWake: idleWake,
+      battery: battery,
+      autoDetect: autoDetect,
+    );
+  }
+
   final LessonStore _store;
+  final DriveSync? _sync;
   final TripTracker gps;
   final ActivityRecognitionService activity;
   final IdleWakeService _idleWake;
@@ -72,6 +98,7 @@ class AppState extends ChangeNotifier {
   DriveKind nextKind = DriveKind.practice;
 
   Timer? _tick;
+  Timer? _syncTimer;
   bool _stopInFlight = false;
 
   NightClock get clock => NightClock.fromSettings(settings);
@@ -255,7 +282,25 @@ class AppState extends ChangeNotifier {
     } catch (_) {
       error = 'Could not load lessons.';
     }
+    _startSyncTimer();
     loaded = true;
+    notifyListeners();
+  }
+
+  /// Upload anything waiting, then pull drives and sign-off changes.
+  Future<void> refreshDrives() async {
+    try {
+      await _sync?.flush(force: true);
+      await _sync?.pull();
+    } catch (_) {
+      // The outbox keeps the drive. The next resume or pull tries again.
+    }
+    try {
+      lessons = await _store.loadLessons();
+      live = lessons.where((l) => l.isOpen).firstOrNull;
+    } catch (_) {
+      error = 'Could not load lessons.';
+    }
     notifyListeners();
   }
 
@@ -316,7 +361,7 @@ class AppState extends ChangeNotifier {
       }
     }
     final lesson = Lesson(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: newDriveId(),
       start: DateTime.now(),
       status: LessonStatus.inLesson,
       autoStarted: auto,
@@ -350,11 +395,13 @@ class AppState extends ChangeNotifier {
     final end = DateTime.now();
     final split = clock.split(open.start, end);
     var miles = gps.currentMiles;
+    var fullRoute = List<GeoPoint>.from(open.route);
     var route = List<GeoPoint>.from(open.route);
     try {
       final result = await gps.stop();
       if (result.miles > 0) miles = result.miles;
       if (result.route.isNotEmpty) {
+        fullRoute = List<GeoPoint>.from(result.route);
         route = GeoPoint.sparsify(result.route, maxPoints: 40);
       }
     } catch (_) {}
@@ -372,7 +419,8 @@ class AppState extends ChangeNotifier {
       route: route,
     );
     lessons = lessons.map((l) => l.id == done.id ? done : l).toList();
-    await _store.saveLessons(lessons);
+    await _store.saveLessons(lessons, fullRoutes: {done.id: fullRoute});
+    unawaited(_sync?.flush());
     autoDetect.resumeAfterTrip();
     error = null;
     if (auto) {
@@ -393,7 +441,7 @@ class AppState extends ChangeNotifier {
   }) async {
     final split = clock.split(start, end);
     final lesson = Lesson(
-      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      id: newDriveId(),
       start: start,
       end: end,
       durationSeconds: end.difference(start).inSeconds,
@@ -405,7 +453,8 @@ class AppState extends ChangeNotifier {
       kind: kind,
     );
     lessons = [lesson, ...lessons]..sort((a, b) => b.start.compareTo(a.start));
-    await _store.saveLessons(lessons);
+    await _store.saveLessons(lessons, manualIds: {lesson.id});
+    unawaited(_sync?.flush());
     error = null;
     notifyListeners();
     return true;
@@ -419,7 +468,7 @@ class AppState extends ChangeNotifier {
       autoDetect.resumeAfterTrip();
     }
     lessons = lessons.where((l) => l.id != id).toList();
-    await _store.saveLessons(lessons);
+    await _store.deleteLesson(id);
     notifyListeners();
   }
 
@@ -432,6 +481,14 @@ class AppState extends ChangeNotifier {
     appInForeground = !backgrounded;
     autoDetect.setAppBackgrounded(backgrounded);
     unawaited(_syncAutoDetectMonitoring());
+    if (!backgrounded) unawaited(refreshDrives());
+  }
+
+  void _startSyncTimer() {
+    if (_sync == null || _syncTimer != null) return;
+    _syncTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_sync.flush());
+    });
   }
 
   void _safeNotify() {
@@ -537,6 +594,7 @@ class AppState extends ChangeNotifier {
     activity.removeListener(_onPowerGateChanged);
     autoDetect.removeListener(_safeNotify);
     _tick?.cancel();
+    _syncTimer?.cancel();
     gps.dispose();
     autoDetect.dispose();
     activity.dispose();
