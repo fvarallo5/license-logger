@@ -8,7 +8,9 @@
 -- apply_account_deletion does the data change. The delete-account function
 -- then removes the sign-in and marks the request done.
 -- A school's signed and voided drives stay, with the student's name.
--- An independent profile, including its signed drives, is removed.
+-- Leaving a school clears students.school_id but keeps those drives and the
+-- enrollment row. Deleting the account must not remove them.
+-- An independent profile with no school record, including its drives, is removed.
 
 -- A cascade from the drive or the student may remove skills on a signed drive.
 -- A direct delete from the app still cannot.
@@ -372,6 +374,7 @@ declare
   v_drop int;
   v_keep int;
   v_label text;
+  v_school_record boolean;
 begin
   if p_user_id is null then
     raise exception 'Not authenticated' using errcode = '42501';
@@ -396,7 +399,20 @@ begin
     select * from public.students where user_id = p_user_id order by created_at, id
   loop
     v_label := trim(both from learner.first_name || ' ' || learner.last_name);
-    if learner.school_id is not null then
+    -- school_id is null after leave_school. The enrollment and any signed or
+    -- voided drive still stamped with the school are the school's record.
+    v_school_record := learner.school_id is not null
+      or exists (
+        select 1 from public.school_enrollments e
+         where e.student_id = learner.id
+      )
+      or exists (
+        select 1 from public.drives d
+         where d.student_id = learner.id
+           and d.status in ('signed', 'voided')
+           and d.school_id is not null
+      );
+    if v_school_record then
       select count(*) into v_keep
         from public.drives d
        where d.student_id = learner.id
@@ -470,7 +486,18 @@ begin
     for learner in
       select * from public.students where user_id = p_user_id order by created_at, id
     loop
-      if learner.school_id is not null then
+      v_school_record := learner.school_id is not null
+        or exists (
+          select 1 from public.school_enrollments e
+           where e.student_id = learner.id
+        )
+        or exists (
+          select 1 from public.drives d
+           where d.student_id = learner.id
+             and d.status in ('signed', 'voided')
+             and d.school_id is not null
+        );
+      if v_school_record then
         delete from public.drives d
          where d.student_id = learner.id
            and not (d.status in ('signed', 'voided') and d.school_id is not null);

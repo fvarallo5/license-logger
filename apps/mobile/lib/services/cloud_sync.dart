@@ -25,10 +25,6 @@ class CloudSync {
     'LL_GOOGLE_IOS_CLIENT_ID',
     defaultValue: '',
   );
-  static const appleServiceId = String.fromEnvironment(
-    'LL_APPLE_SERVICE_ID',
-    defaultValue: '',
-  );
 
   bool get isReady =>
       enabled &&

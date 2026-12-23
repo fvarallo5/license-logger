@@ -9,10 +9,12 @@ A second request does not delete the kept rows again.
 
 ## What stays
 
-**Student enrolled at a school** (`students.school_id` is set):
+**Student with a school record** (enrolled now, or a former student whose
+`students.school_id` was cleared by leaving):
 
 - The roster row stays, including the student's name.
-- Drives with status `signed` or `voided` that belong to that school stay.
+- The enrollment row stays.
+- Drives with status `signed` or `voided` and a `school_id` stay.
 - The name typed on each of those signatures stays.
 - Skills on those drives stay.
 - The sign-in is cleared off the roster row and off `created_by` on the kept drives.
@@ -31,16 +33,17 @@ A second request does not delete the kept rows again.
 
 ## What is deleted
 
-**Student enrolled at a school:**
+**Student with a school record:**
 
 - Drives that are not a signed or voided school record, including their route
-  points and skills.
+  points and skills. That includes unsigned drives that followed the student
+  when they left.
 - Supervisors on that student who have never signed a drive.
 - Family links for that student.
 - The link between the account and the roster row.
 
-**Independent student** (`students.school_id` is null), including someone who
-has left a school:
+**Independent student with no school enrollment and no signed or voided
+school drive:**
 
 - The student row and everything under it, including signed drives.
 

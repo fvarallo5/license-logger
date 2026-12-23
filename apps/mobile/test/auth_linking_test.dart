@@ -9,6 +9,7 @@ import 'package:license_logger/models/lesson.dart';
 import 'package:license_logger/screens/hours_screen.dart';
 import 'package:license_logger/screens/settings_sheet.dart';
 import 'package:license_logger/services/auth_gateway.dart';
+import 'package:license_logger/services/supabase_auth.dart';
 import 'package:license_logger/services/drive_id.dart';
 import 'package:license_logger/state/app_state.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +20,16 @@ import 'helpers.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('Android Sign in with Apple returns to the app scheme', () {
+    expect(appleSignInUsesAppRedirect(android: true), isTrue);
+    expect(appleSignInUsesAppRedirect(android: false), isFalse);
+    expect(
+      appleAndroidRedirect,
+      'com.ultraforge.licenselogger://login-callback',
+    );
+    expect(appleAndroidRedirect.contains('/auth/v1/callback'), isFalse);
   });
 
   test('password and school code rules', () {

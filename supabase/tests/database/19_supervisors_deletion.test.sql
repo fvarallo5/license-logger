@@ -475,6 +475,121 @@ select is(
 );
 reset role;
 
+-- ---------------------------------------------------------------- former student keeps the school record
+insert into students (id, school_id, first_name, last_name, state_code, join_code)
+values (
+  '20000000-0000-4000-8000-0000000000a6',
+  '10000000-0000-4000-8000-000000000001',
+  'Lea',
+  'Former',
+  'TX',
+  'LEAV01'
+);
+select pg_temp.make_user(
+  '00000000-0000-4000-8000-0000000000a6',
+  'lea-left@student.example',
+  'Lea Former'
+);
+select pg_temp.login('00000000-0000-4000-8000-0000000000a6');
+set local role authenticated;
+select is((claim_student_profile('LEAV01') ->> 'status'), 'ok', 'Lea claims the roster row');
+select save_supervisor(
+  p_student_id := '20000000-0000-4000-8000-0000000000a6',
+  p_name := 'Sam Former',
+  p_relationship := 'parent',
+  p_meets_requirements := true
+);
+select is(
+  (save_drive(jsonb_build_object(
+     'id', '71000000-0000-4000-8000-0000000000a6',
+     'student_id', '20000000-0000-4000-8000-0000000000a6',
+     'started_at', '2026-09-05T15:00:00Z',
+     'ended_at', '2026-09-05T16:00:00Z',
+     'tz', 'America/Chicago',
+     'source', 'gps',
+     'kind', 'practice',
+     'distance_miles', 9
+   )) ->> 'drive_status'),
+  'pending',
+  'Lea logs a school drive'
+);
+insert into drive_skills (drive_id, skill_id)
+select '71000000-0000-4000-8000-0000000000a6', id
+  from skill_catalog where label = 'Lane changes';
+select is(
+  (sign_drive(
+     '71000000-0000-4000-8000-0000000000a6',
+     'on_device',
+     (select id from supervisors
+       where student_id = '20000000-0000-4000-8000-0000000000a6' and name = 'Sam Former'),
+     'SF'
+   ) ->> 'status'),
+  'signed',
+  'Lea signs the school drive'
+);
+select is(
+  (save_drive(jsonb_build_object(
+     'id', '71000000-0000-4000-8000-0000000000a7',
+     'student_id', '20000000-0000-4000-8000-0000000000a6',
+     'started_at', '2026-09-06T15:00:00Z',
+     'ended_at', '2026-09-06T15:30:00Z',
+     'tz', 'America/Chicago',
+     'source', 'gps',
+     'kind', 'practice',
+     'distance_miles', 2
+   )) ->> 'drive_status'),
+  'pending',
+  'Lea logs an unsigned drive'
+);
+select is(
+  (leave_school('20000000-0000-4000-8000-0000000000a6') ->> 'status'),
+  'ok',
+  'Lea leaves the school'
+);
+select is(
+  (select school_id from students where id = '20000000-0000-4000-8000-0000000000a6'),
+  null,
+  'leaving clears the student school'
+);
+reset role;
+select apply_account_deletion('00000000-0000-4000-8000-0000000000a6');
+select is(
+  (select count(*)::int from students where id = '20000000-0000-4000-8000-0000000000a6'),
+  1,
+  'a former student stays on the roster'
+);
+select is(
+  (select user_id from students where id = '20000000-0000-4000-8000-0000000000a6'),
+  null,
+  'the former student no longer points at the sign-in'
+);
+select is(
+  (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a6'),
+  1,
+  'the signed school drive stays after leaving'
+);
+select is(
+  (select school_id from drives where id = '71000000-0000-4000-8000-0000000000a6'),
+  '10000000-0000-4000-8000-000000000001'::uuid,
+  'the kept drive is still stamped with the school'
+);
+select is(
+  (select supervisor_name from drive_signoffs where drive_id = '71000000-0000-4000-8000-0000000000a6'),
+  'Sam Former',
+  'the sign-off stays after leaving'
+);
+select is(
+  (select count(*)::int from school_enrollments
+    where student_id = '20000000-0000-4000-8000-0000000000a6'),
+  1,
+  'the enrollment row stays after leaving'
+);
+select is(
+  (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a7'),
+  0,
+  'the unsigned drive that left with the student is deleted'
+);
+
 -- ---------------------------------------------------------------- independent deletion
 select pg_temp.make_user(
   '00000000-0000-4000-8000-0000000000a2',

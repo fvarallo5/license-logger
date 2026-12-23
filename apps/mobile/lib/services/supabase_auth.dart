@@ -59,10 +59,18 @@ class SupabaseAuthGateway implements AuthGateway {
   @override
   Future<String?> signInWithApple() {
     return _auth(() async {
-      if (!kIsWeb && Platform.isAndroid && CloudSync.appleServiceId.isEmpty) {
-        throw const AuthException(
-          'Sign in with Apple on Android is turned on when the app is published.',
+      // Android cannot use the Apple plugin's web redirect. Supabase's
+      // /auth/v1/callback does not return the identity token to the app.
+      // The app scheme is the redirect already allowed in config.toml.
+      if (appleSignInUsesAppRedirect(android: !kIsWeb && Platform.isAndroid)) {
+        final opened = await _needClient().auth.signInWithOAuth(
+          OAuthProvider.apple,
+          redirectTo: appleAndroidRedirect,
         );
+        if (!opened) {
+          throw const AuthException('Apple sign-in could not open.');
+        }
+        return;
       }
       final rawNonce = _nonce();
       final hashed = sha256.convert(utf8.encode(rawNonce)).toString();
@@ -72,12 +80,6 @@ class SupabaseAuthGateway implements AuthGateway {
           AppleIDAuthorizationScopes.fullName,
         ],
         nonce: hashed,
-        webAuthenticationOptions: (!kIsWeb && Platform.isAndroid)
-            ? WebAuthenticationOptions(
-                clientId: CloudSync.appleServiceId,
-                redirectUri: Uri.parse('${CloudSync.url}/auth/v1/callback'),
-              )
-            : null,
       );
       final token = credential.identityToken;
       if (token == null || token.isEmpty) {
@@ -297,6 +299,12 @@ class SupabaseAuthGateway implements AuthGateway {
     }
   }
 }
+
+/// Android Sign in with Apple returns to the app. Not `/auth/v1/callback`.
+const appleAndroidRedirect = 'com.ultraforge.licenselogger://login-callback';
+
+/// Android uses [appleAndroidRedirect]. Other platforms use the identity token.
+bool appleSignInUsesAppRedirect({required bool android}) => android;
 
 String _nonce([int length = 32]) {
   const chars =
