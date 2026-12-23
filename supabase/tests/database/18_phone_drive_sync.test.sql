@@ -344,6 +344,65 @@ select is(
   'pull includes the reject reason'
 );
 
+-- A lost response retries the original payload. Rejection must stay put.
+select lives_ok(
+  $$ select save_drive(jsonb_build_object(
+       'id', '71000000-0000-4000-8000-000000000020',
+       'student_id', '20000000-0000-4000-8000-000000000001',
+       'started_at', '2026-06-17T15:00:00Z',
+       'ended_at', '2026-06-17T16:00:00Z',
+       'tz', 'America/Chicago',
+       'source', 'gps',
+       'kind', 'practice',
+       'notes', 'Parked at school'
+     )) $$,
+  'a drive for the rejection retry saves'
+);
+reset role;
+select pg_temp.login('00000000-0000-4000-8000-000000000021');
+set local role authenticated;
+select lives_ok(
+  $$ select reject_drive('71000000-0000-4000-8000-000000000020', 'Wrong day') $$,
+  'a parent rejects the drive before the phone retries'
+);
+reset role;
+select pg_temp.login('00000000-0000-4000-8000-000000000011');
+set local role authenticated;
+create temp table rejected_spot (spot tid, reason text);
+insert into rejected_spot
+select ctid, reject_reason from drives where id = '71000000-0000-4000-8000-000000000020';
+select is(
+  (save_drive(jsonb_build_object(
+     'id', '71000000-0000-4000-8000-000000000020',
+     'student_id', '20000000-0000-4000-8000-000000000001',
+     'started_at', '2026-06-17T15:00:00Z',
+     'ended_at', '2026-06-17T16:00:00Z',
+     'tz', 'America/Chicago',
+     'source', 'gps',
+     'kind', 'practice',
+     'notes', 'Parked at school'
+   )) ->> 'status'),
+  'locked',
+  'a retry after rejection returns locked'
+);
+select is(
+  (select status from drives where id = '71000000-0000-4000-8000-000000000020'),
+  'rejected',
+  'a retry after rejection leaves the drive rejected'
+);
+select is(
+  (select reject_reason = (select reason from rejected_spot)
+     from drives where id = '71000000-0000-4000-8000-000000000020'),
+  true,
+  'a retry after rejection leaves the reject reason'
+);
+select is(
+  (select ctid = (select spot from rejected_spot)
+     from drives where id = '71000000-0000-4000-8000-000000000020'),
+  true,
+  'a retry after rejection does not write the row'
+);
+
 -- Keyset: two new rows that share a timestamp still page by id.
 select lives_ok(
   $$ select save_drive(jsonb_build_object(

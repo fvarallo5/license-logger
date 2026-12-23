@@ -468,7 +468,7 @@ class AppState extends ChangeNotifier {
       autoDetect.resumeAfterTrip();
     }
     lessons = lessons.where((l) => l.id != id).toList();
-    await _store.saveLessons(lessons);
+    await _store.deleteLesson(id);
     notifyListeners();
   }
 

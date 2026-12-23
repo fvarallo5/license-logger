@@ -51,6 +51,14 @@ class LessonStore {
     );
   }
 
+  /// Remove one drive. A full-list save must not do this: a pull may have
+  /// stored a drive the list does not know about yet.
+  Future<void> deleteLesson(String id) async {
+    final db = await database;
+    if (db == null) return;
+    await db.deleteDrive(id);
+  }
+
   Future<AppSettings> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_settingsKey);

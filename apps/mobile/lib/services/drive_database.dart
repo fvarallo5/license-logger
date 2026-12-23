@@ -195,6 +195,14 @@ class DriveDatabase {
     return lessons;
   }
 
+  /// Remove one drive and its outbox rows.
+  Future<void> deleteDrive(String id) async {
+    await _db.transaction((txn) async {
+      await txn.delete('outbox', where: 'drive_id = ?', whereArgs: [id]);
+      await txn.delete('drives', where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
   Future<StoredDrive?> stored(String id) async {
     final rows = await _db.query(
       'drives',
@@ -251,12 +259,9 @@ class DriveDatabase {
       final existing = {
         for (final row in existingRows) row['id'] as String: row,
       };
-      final keep = lessons.map((lesson) => lesson.id).toSet();
-      for (final id in existing.keys) {
-        if (keep.contains(id)) continue;
-        await txn.delete('outbox', where: 'drive_id = ?', whereArgs: [id]);
-        await txn.delete('drives', where: 'id = ?', whereArgs: [id]);
-      }
+      // Ids missing from this list stay. A pull can store a drive after the
+      // caller built the list, and the cursor will not return that drive.
+      // Removing one drive is deleteDrive.
 
       for (final lesson in lessons) {
         final prev = existing[lesson.id];

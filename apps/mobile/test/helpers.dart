@@ -40,6 +40,11 @@ class MemoryStore extends LessonStore {
   }
 
   @override
+  Future<void> deleteLesson(String id) async {
+    _lessons = _lessons.where((lesson) => lesson.id != id).toList();
+  }
+
+  @override
   Future<AppSettings> loadSettings() async => _settings;
 
   @override

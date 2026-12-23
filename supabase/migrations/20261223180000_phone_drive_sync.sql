@@ -15,7 +15,7 @@ alter table public.drives
   check (reject_reason is null or char_length(reject_reason) <= 500);
 
 comment on column public.drives.reject_reason is
-  'Why a family member sent this drive back. Set only by reject_drive. Cleared when the phone saves the drive again.';
+  'Why a family member sent this drive back. Set only by reject_drive. save_drive leaves a rejected drive unchanged.';
 
 -- Same credit rules as B10. App users cannot set reject_reason; reject_drive does.
 create or replace function private.drives_before_write()
@@ -108,8 +108,8 @@ create index drives_student_updated_idx
 
 -- ---------------------------------------------------------------------------
 -- save_drive: one id, one row. A second call with the same payload does not
--- write again. A changed payload updates an unlocked drive. A locked drive
--- returns {status: locked} and is left as it was.
+-- write again. A changed payload updates an unlocked pending drive. A signed,
+-- voided, or rejected drive returns {status: locked} and is left as it was.
 -- ---------------------------------------------------------------------------
 create or replace function public.save_drive(p jsonb)
 returns jsonb
@@ -230,7 +230,8 @@ begin
     if v_existing.student_id is distinct from v_student or v_existing.kind <> 'practice' then
       raise exception 'Drive belongs to another student' using errcode = '42501';
     end if;
-    if v_existing.locked_at is not null or v_existing.status in ('signed', 'voided') then
+    if v_existing.locked_at is not null
+       or v_existing.status in ('signed', 'voided', 'rejected') then
       return jsonb_build_object(
         'status', 'locked',
         'id', v_existing.id,
@@ -347,7 +348,7 @@ revoke all on function public.save_drive(jsonb) from public, anon;
 grant execute on function public.save_drive(jsonb) to authenticated;
 
 comment on function public.save_drive(jsonb) is
-  'Insert or update one practice drive by the phone''s id. A repeat of the same payload returns the saved row and does not write. A locked drive returns status locked.';
+  'Insert or update one practice drive by the phone''s id. A repeat of the same payload returns the saved row and does not write. A signed, voided, or rejected drive returns status locked and is left unchanged.';
 
 -- ---------------------------------------------------------------------------
 -- Pull drives changed since the phone's cursor. Keyset is (updated_at, id).

@@ -246,6 +246,62 @@ void main() {
       await harness.db.close();
     },
   );
+
+  test(
+    'a save of the pre-pull list keeps a server drive past the cursor',
+    () async {
+      final harness = await _open(dir);
+      final local = _done();
+      await harness.store.saveLessons([local]);
+      await harness.sync.bindStudent(_student);
+      final serverOnly = newDriveId();
+      harness.transport.page = [
+        {
+          'id': serverOnly,
+          'student_id': _student,
+          'status': 'pending',
+          'kind': 'practice',
+          'source': 'gps',
+          'started_at': '2026-06-16T18:00:00.000Z',
+          'ended_at': '2026-06-16T19:00:00.000Z',
+          'tz': 'America/Chicago',
+          'duration_minutes': 60,
+          'night_minutes': 0,
+          'distance_miles': 4,
+          'start_label': 'Home',
+          'end_label': 'School',
+          'notes': '',
+          'signer_name': null,
+          'reason': null,
+          'updated_at': '2026-06-16T19:05:00.000Z',
+        },
+      ];
+
+      await harness.sync.pull();
+      expect(await harness.db.meta(pullSinceMetaKey), isNotNull);
+      expect(await harness.db.meta(pullAfterIdMetaKey), serverOnly);
+
+      await harness.store.saveLessons([local]);
+      final lessons = await harness.store.loadLessons();
+      expect(lessons.map((row) => row.id), contains(serverOnly));
+      expect(lessons.map((row) => row.id), contains(local.id));
+      await harness.db.close();
+    },
+  );
+
+  test('deleting a drive removes that drive only', () async {
+    final harness = await _open(dir);
+    final first = _done(meet: 'Home');
+    final second = _done(meet: 'School lot');
+    await harness.store.saveLessons([first, second]);
+    await harness.store.deleteLesson(first.id);
+    final lessons = await harness.store.loadLessons();
+    expect(lessons.map((row) => row.id), contains(second.id));
+    expect(lessons.map((row) => row.id), isNot(contains(first.id)));
+    final pending = await harness.db.pendingOutbox(force: true, nowMs: 0);
+    expect(pending.where((item) => item.driveId == first.id), isEmpty);
+    await harness.db.close();
+  });
 }
 
 class _Harness {
