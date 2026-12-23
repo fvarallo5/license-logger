@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/lessons_screen.dart';
 import 'screens/license/license_hub_screen.dart';
+import 'screens/link_school_screen.dart';
 import 'screens/profile_screen.dart';
+import 'screens/sign_in_screen.dart';
 import 'screens/student/me_screen.dart';
 import 'state/app_state.dart';
 import 'widgets/bottom_bar.dart';
@@ -42,6 +44,12 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final state = context.watch<AppState>();
     if (!state.loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (state.account.cloudOn && !state.account.signedIn) {
+      return const SignInScreen();
+    }
+    if (state.account.needsLink) {
+      return const LinkSchoolScreen();
     }
     if (!state.settings.profileReady) {
       return const ProfileScreen();

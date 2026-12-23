@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../format.dart';
+import '../../screens/delete_account_screen.dart';
 import '../../screens/hours_screen.dart';
+import '../../screens/link_school_screen.dart';
 import '../../screens/profile_screen.dart';
 import '../../screens/settings_sheet.dart';
+import '../../screens/supervisors_sheet.dart';
 import '../../state/app_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/ll_widgets.dart';
@@ -19,6 +22,11 @@ class MeScreen extends StatelessWidget {
     final s = app.settings;
     final j = app.jurisdiction;
     final name = s.displayName.isEmpty ? 'Student' : s.displayName;
+    final self = app.account.self;
+    final schoolName = self?.schoolName;
+    final canNameSupervisor =
+        app.account.uploadTarget != null &&
+        (app.account.uploadTarget!.isSelf || app.account.uploadTarget!.canSign);
     return ListView(
       padding: const EdgeInsets.fromLTRB(LL.s4, 0, LL.s4, LL.s6),
       children: [
@@ -85,11 +93,15 @@ class MeScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Practicing with family',
+                          schoolName == null
+                              ? 'Practicing with family'
+                              : 'Linked to $schoolName',
                           style: llText(LL.fsMd, weight: FontWeight.w600),
                         ),
                         Text(
-                          'No driving school linked yet',
+                          schoolName == null
+                              ? 'No driving school linked yet'
+                              : 'Signed drives stay with the school',
                           style: llText(LL.fsXs + 1, color: LL.textMuted),
                         ),
                       ],
@@ -99,10 +111,27 @@ class MeScreen extends StatelessWidget {
               ),
               const SizedBox(height: LL.s3),
               Text(
-                'Everything works without a school: log drives, track your state’s hours, and copy a hours report. '
-                'Join-code school linking comes after TestFlight.',
+                schoolName == null
+                    ? 'Log drives and track your state’s hours on this phone. Join a school when you have a code. Drives already logged stay with you.'
+                    : 'Practice drives you log here upload to $schoolName.',
                 style: llText(LL.fsSm, color: LL.textMuted, height: 1.45),
               ),
+              if (app.account.signedIn &&
+                  self != null &&
+                  self.schoolId == null) ...[
+                const SizedBox(height: LL.s3),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const LinkSchoolScreen(joinOnly: true),
+                      ),
+                    ),
+                    child: const Text('Join a school'),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -124,6 +153,28 @@ class MeScreen extends StatelessWidget {
                 Icons.tune_rounded,
                 'GPS and auto-track',
                 onTap: () => showSettingsSheet(context),
+              ),
+              if (canNameSupervisor)
+                _Row(
+                  Icons.draw_outlined,
+                  'Supervisors',
+                  onTap: () =>
+                      showSupervisorsSheet(context, app.account.uploadTarget!),
+                ),
+              if (app.account.signedIn)
+                _Row(
+                  Icons.logout_rounded,
+                  'Sign out',
+                  onTap: () => app.signOutAccount(),
+                ),
+              _Row(
+                Icons.delete_outline_rounded,
+                'Delete account',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const DeleteAccountScreen(),
+                  ),
+                ),
                 last: true,
               ),
             ],

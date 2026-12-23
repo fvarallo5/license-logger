@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'services/auth_gateway.dart';
 import 'services/cloud_sync.dart';
 import 'package:provider/provider.dart';
 
+import 'services/supabase_auth.dart';
 import 'shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -18,6 +20,9 @@ class LicenseLoggerApp extends StatelessWidget {
   /// Tests pass a preloaded [AppState]. The live app creates one on launch.
   final AppState? state;
 
+  AuthGateway get _auth =>
+      CloudSync.enabled ? SupabaseAuthGateway() : const LocalAuthGateway();
+
   @override
   Widget build(BuildContext context) {
     final app = MaterialApp(
@@ -31,7 +36,7 @@ class LicenseLoggerApp extends StatelessWidget {
       return ChangeNotifierProvider<AppState>.value(value: state!, child: app);
     }
     return ChangeNotifierProvider(
-      create: (_) => AppState()..load(),
+      create: (_) => AppState(auth: _auth)..load(),
       child: app,
     );
   }

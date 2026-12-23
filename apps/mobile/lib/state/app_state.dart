@@ -6,10 +6,12 @@ import 'package:geolocator/geolocator.dart';
 
 import '../data/hours_calc.dart';
 import '../data/log_layouts.dart';
+import '../data/state_requirements.dart';
 import '../data/state_rules.dart';
 import '../models/geo_point.dart';
 import '../models/lesson.dart';
 import '../services/activity_recognition_service.dart';
+import '../services/auth_gateway.dart';
 import '../services/autodetect_service.dart';
 import '../services/battery_mode.dart';
 import '../services/battery_service.dart';
@@ -27,6 +29,7 @@ class AppState extends ChangeNotifier {
   AppState._({
     required this._store,
     required this._sync,
+    required this.auth,
     TripTracker? gps,
     ActivityRecognitionService? activity,
     IdleWakeService? idleWake,
@@ -58,6 +61,7 @@ class AppState extends ChangeNotifier {
   factory AppState({
     LessonStore? store,
     DriveSync? sync,
+    AuthGateway? auth,
     TripTracker? gps,
     ActivityRecognitionService? activity,
     IdleWakeService? idleWake,
@@ -68,6 +72,7 @@ class AppState extends ChangeNotifier {
     return AppState._(
       store: resolved,
       sync: store == null ? (sync ?? DriveSync(store: resolved)) : sync,
+      auth: auth ?? const LocalAuthGateway(),
       gps: gps,
       activity: activity,
       idleWake: idleWake,
@@ -78,6 +83,7 @@ class AppState extends ChangeNotifier {
 
   final LessonStore _store;
   final DriveSync? _sync;
+  final AuthGateway auth;
   final TripTracker gps;
   final ActivityRecognitionService activity;
   final IdleWakeService _idleWake;
@@ -96,6 +102,9 @@ class AppState extends ChangeNotifier {
   bool appInForeground = true;
   String? lastAutoDetectMessage;
   DriveKind nextKind = DriveKind.practice;
+  PhoneAccount account = const PhoneAccount(cloudOn: false);
+  String? accountError;
+  String? _uploadedFor;
 
   Timer? _tick;
   Timer? _syncTimer;
@@ -283,8 +292,191 @@ class AppState extends ChangeNotifier {
       error = 'Could not load lessons.';
     }
     _startSyncTimer();
+    await refreshAccount();
     loaded = true;
     notifyListeners();
+  }
+
+  /// Read the signed-in account and upload this phone's old drives once.
+  Future<void> refreshAccount() async {
+    if (!auth.cloudOn) {
+      account = const PhoneAccount(cloudOn: false);
+      return;
+    }
+    final user = auth.currentUser;
+    if (user == null) {
+      account = const PhoneAccount(cloudOn: true);
+      notifyListeners();
+      return;
+    }
+    try {
+      final type = await auth.accountType();
+      final students = await auth.myStudents();
+      account = PhoneAccount(
+        cloudOn: true,
+        user: user,
+        accountType: type,
+        students: students,
+      );
+      accountError = null;
+      final target = account.uploadTarget;
+      if (target != null) await uploadLocalDrives(target.id);
+    } catch (_) {
+      accountError = 'Could not load the account.';
+    }
+    notifyListeners();
+  }
+
+  /// Bind [studentId] and queue legacy drives through the outbox.
+  /// A second call for the same student does not queue them again.
+  Future<void> uploadLocalDrives(String studentId) async {
+    await _sync?.bindStudent(studentId);
+    if (_uploadedFor != studentId) {
+      await _store.queueLegacyUploads();
+      _uploadedFor = studentId;
+    }
+    await _sync?.flush(force: true);
+    try {
+      lessons = await _store.loadLessons();
+      live = lessons.where((lesson) => lesson.isOpen).firstOrNull;
+    } catch (_) {
+      error = 'Could not load lessons.';
+    }
+  }
+
+  Future<LinkOutcome> claimSchool(String rawCode) async {
+    final issue = schoolCodeIssue(rawCode);
+    if (issue != null) return LinkOutcome.error(issue);
+    try {
+      final code = normalizeSchoolCode(rawCode);
+      final result = await auth.claimStudent(code);
+      final status = result['status']?.toString();
+      if (status == 'ok') {
+        await refreshAccount();
+        return const LinkOutcome.ok();
+      }
+      if (status == 'has_independent_profile') {
+        return LinkOutcome.confirm(
+          schoolName: result['school_name']?.toString() ?? 'that school',
+          studentId: result['student_id']?.toString(),
+        );
+      }
+      if (status == 'rate_limited') {
+        return const LinkOutcome.error(
+          'Too many tries. Wait an hour and try again.',
+        );
+      }
+      return const LinkOutcome.error('That school code was not found.');
+    } catch (error) {
+      return LinkOutcome.error(error.toString());
+    }
+  }
+
+  Future<LinkOutcome> confirmJoinSchool(
+    String rawCode,
+    String studentId,
+  ) async {
+    final issue = schoolCodeIssue(rawCode);
+    if (issue != null) return LinkOutcome.error(issue);
+    try {
+      final result = await auth.joinSchool(
+        studentId,
+        normalizeSchoolCode(rawCode),
+      );
+      final status = result['status']?.toString();
+      if (status == 'ok' || status == 'already_linked') {
+        await refreshAccount();
+        return const LinkOutcome.ok();
+      }
+      if (status == 'needs_school_link') {
+        return const LinkOutcome.error(
+          'The school already has drives on that roster entry. Ask the desk to link your code.',
+        );
+      }
+      if (status == 'rate_limited') {
+        return const LinkOutcome.error(
+          'Too many tries. Wait an hour and try again.',
+        );
+      }
+      return const LinkOutcome.error('That school code was not found.');
+    } catch (error) {
+      return LinkOutcome.error(error.toString());
+    }
+  }
+
+  Future<LinkOutcome> startIndependent() async {
+    final first = settings.firstName.trim();
+    final last = settings.lastName.trim();
+    if (first.isEmpty) {
+      return const LinkOutcome.error('Add your name on the profile first.');
+    }
+    final stateCode = StateRequirement.byName(settings.stateName)?.abbr ?? 'TX';
+    try {
+      final result = await auth.createIndependent(
+        firstName: first,
+        lastName: last,
+        stateCode: stateCode,
+        birthday: settings.birthday,
+      );
+      final status = result['status']?.toString();
+      if (status == 'ok' || status == 'exists') {
+        await refreshAccount();
+        return const LinkOutcome.ok();
+      }
+      return const LinkOutcome.error(
+        'Could not start the independent profile.',
+      );
+    } catch (error) {
+      return LinkOutcome.error(error.toString());
+    }
+  }
+
+  Future<LinkOutcome> redeemFamilyCode(String code) async {
+    final trimmed = code.trim();
+    if (trimmed.isEmpty) {
+      return const LinkOutcome.error('Enter the family code.');
+    }
+    try {
+      final result = await auth.redeemFamily(trimmed);
+      final status = result['status']?.toString();
+      if (status == 'ok') {
+        await refreshAccount();
+        return const LinkOutcome.ok();
+      }
+      if (status == 'rate_limited') {
+        return const LinkOutcome.error(
+          'Too many tries. Wait an hour and try again.',
+        );
+      }
+      return const LinkOutcome.error('That family code was not found.');
+    } catch (error) {
+      return LinkOutcome.error(error.toString());
+    }
+  }
+
+  Future<void> signOutAccount() async {
+    await auth.signOut();
+    _uploadedFor = null;
+    account = PhoneAccount(cloudOn: auth.cloudOn);
+    notifyListeners();
+  }
+
+  /// Server deletion, then the phone copy. Null means it finished.
+  /// Without a session, local drives are left in place.
+  Future<String?> deleteAccount() async {
+    if (!auth.cloudOn || auth.currentUser == null) {
+      return 'Sign in to delete the account. Drives on this phone stay here.';
+    }
+    final failure = await auth.deleteAccount();
+    if (failure != null) return failure;
+    await auth.signOut();
+    await _store.wipeLocalDrives();
+    lessons = [];
+    live = null;
+    _uploadedFor = null;
+    account = PhoneAccount(cloudOn: auth.cloudOn);
+    notifyListeners();
+    return null;
   }
 
   /// Upload anything waiting, then pull drives and sign-off changes.

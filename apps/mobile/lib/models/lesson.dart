@@ -75,6 +75,7 @@ class Lesson {
   bool get isOpen => status == LessonStatus.inLesson && end == null;
 
   Lesson copyWith({
+    String? id,
     DateTime? end,
     int? durationSeconds,
     int? nightSeconds,
@@ -94,7 +95,7 @@ class Lesson {
     String? serverReason,
   }) {
     return Lesson(
-      id: id,
+      id: id ?? this.id,
       start: start,
       end: end ?? this.end,
       durationSeconds: durationSeconds ?? this.durationSeconds,

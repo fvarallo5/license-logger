@@ -17,6 +17,18 @@ class CloudSync {
     'LL_SUPABASE_ANON',
     defaultValue: '',
   );
+  static const googleWebClientId = String.fromEnvironment(
+    'LL_GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
+  );
+  static const googleIosClientId = String.fromEnvironment(
+    'LL_GOOGLE_IOS_CLIENT_ID',
+    defaultValue: '',
+  );
+  static const appleServiceId = String.fromEnvironment(
+    'LL_APPLE_SERVICE_ID',
+    defaultValue: '',
+  );
 
   bool get isReady =>
       enabled &&
