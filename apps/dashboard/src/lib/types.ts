@@ -113,6 +113,8 @@ export interface DriveListRow {
   locked_at: string | null;
   weather_minutes: number;
   skill_labels?: string[] | null;
+  /** True when the drive was entered by hand (`source = 'manual'`). */
+  manual?: boolean;
 }
 /** One linked student from `my_account_context().family`. */
 export interface FamilyLink {
@@ -148,6 +150,9 @@ export interface FamilyDrive {
   distance_miles: number | null;
   supervisor_name: string | null;
   skill_labels?: string[] | null;
+  source?: string;
+  /** True when the drive was entered by hand (`source = 'manual'`). */
+  manual?: boolean;
 }
 export interface Requirement {
   key?: string;

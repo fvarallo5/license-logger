@@ -56,39 +56,6 @@ class CloudSync {
     await client?.auth.signOut();
   }
 
-  /// Upload a finished practice drive payload (chunks optional). Soft-fails when offline/cloud off.
-  Future<String?> uploadDrive({
-    required String studentId,
-    required DateTime startedAt,
-    required DateTime endedAt,
-    required int durationMinutes,
-    required int nightMinutes,
-    required double distanceMiles,
-    String kind = 'practice',
-    String startLabel = '',
-    String endLabel = '',
-  }) async {
-    final c = client;
-    if (c == null || !isReady) return 'skipped';
-    try {
-      await c.from('drives').insert({
-        'student_id': studentId,
-        'kind': kind,
-        'started_at': startedAt.toUtc().toIso8601String(),
-        'ended_at': endedAt.toUtc().toIso8601String(),
-        'duration_minutes': durationMinutes,
-        'night_minutes': nightMinutes,
-        'distance_miles': distanceMiles,
-        'start_label': startLabel,
-        'end_label': endLabel,
-        'status': 'pending',
-      });
-      return null;
-    } catch (e) {
-      return e.toString();
-    }
-  }
-
   Future<Map<String, dynamic>?> ruleProgress(String studentId) async {
     final c = client;
     if (c == null || !isReady) return null;

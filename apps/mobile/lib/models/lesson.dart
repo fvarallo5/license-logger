@@ -23,6 +23,12 @@ class Lesson {
     this.autoEnded = false,
     this.kind = DriveKind.practice,
     this.route = const [],
+    this.endLabel = '',
+    this.serverStatus,
+    this.serverMinutes,
+    this.serverNightMinutes,
+    this.signerName,
+    this.serverReason,
   });
 
   final String id;
@@ -38,6 +44,15 @@ class Lesson {
   final bool autoEnded;
   final DriveKind kind;
   final List<GeoPoint> route;
+  final String endLabel;
+
+  /// Filled from the server on pull. Kept off [toJson] so a retry does not
+  /// treat a sign-off change as a new drive body.
+  final String? serverStatus;
+  final int? serverMinutes;
+  final int? serverNightMinutes;
+  final String? signerName;
+  final String? serverReason;
 
   bool get hasMapGeometry => route.length >= 2;
 
@@ -71,6 +86,12 @@ class Lesson {
     bool? autoEnded,
     DriveKind? kind,
     List<GeoPoint>? route,
+    String? endLabel,
+    String? serverStatus,
+    int? serverMinutes,
+    int? serverNightMinutes,
+    String? signerName,
+    String? serverReason,
   }) {
     return Lesson(
       id: id,
@@ -86,6 +107,12 @@ class Lesson {
       autoEnded: autoEnded ?? this.autoEnded,
       kind: kind ?? this.kind,
       route: route ?? this.route,
+      endLabel: endLabel ?? this.endLabel,
+      serverStatus: serverStatus ?? this.serverStatus,
+      serverMinutes: serverMinutes ?? this.serverMinutes,
+      serverNightMinutes: serverNightMinutes ?? this.serverNightMinutes,
+      signerName: signerName ?? this.signerName,
+      serverReason: serverReason ?? this.serverReason,
     );
   }
 
@@ -103,6 +130,7 @@ class Lesson {
     'autoEnded': autoEnded,
     'kind': kind.name,
     'route': route.map((p) => p.toJson()).toList(),
+    'endLabel': endLabel,
   };
 
   factory Lesson.fromJson(Map<String, dynamic> json) {
@@ -130,6 +158,7 @@ class Lesson {
               ?.map(GeoPoint.fromJson)
               .toList(growable: false) ??
           const [],
+      endLabel: json['endLabel'] as String? ?? '',
     );
   }
 }
