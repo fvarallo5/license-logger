@@ -1,4 +1,5 @@
-# Proves the desk, the local database, and the edge functions on every pull request and on main.
+# Proves the desk, the phone app, the local database, and the edge functions
+# on every pull request and on main.
 # Database job resets the local stack and runs pgTAP. Schedule seed uses start_at (B01).
 name: ci
 
@@ -26,6 +27,26 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://example.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+  # Phone app. Runs on every pull request, including desk-only changes.
+  # Flutter 3.47.9 is the stable SDK this repo's phone checks were written against.
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --set-exit-if-changed .
+      - run: flutter analyze
+      - run: flutter test
 
   database:
     name: database

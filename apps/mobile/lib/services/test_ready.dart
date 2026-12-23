@@ -45,8 +45,8 @@ class TestReady {
         subtitle: age == null
             ? 'Add your birthday'
             : age >= 16
-                ? 'You are $age'
-                : 'You are $age · most states test at 16',
+            ? 'You are $age'
+            : 'You are $age · most states test at 16',
         done: (age ?? 0) >= 16,
       ),
     );
@@ -124,7 +124,8 @@ class TestReady {
       ChecklistItem(
         id: 'docs',
         title: 'Pack your documents',
-        subtitle: req?.documents ?? 'Birth certificate, SSN, proof of residency',
+        subtitle:
+            req?.documents ?? 'Birth certificate, SSN, proof of residency',
         done: settings.documentsReady,
         toggleable: true,
       ),

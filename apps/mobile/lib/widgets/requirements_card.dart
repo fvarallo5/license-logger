@@ -33,11 +33,13 @@ class RequirementsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     final header = Row(
       children: [
         Expanded(
-          child: Text('${j.stateName} requirements', style: llText(LL.fsMd, weight: FontWeight.w600)),
+          child: Text(
+            '${j.stateName} requirements',
+            style: llText(LL.fsMd, weight: FontWeight.w600),
+          ),
         ),
         if (rule.isUnconfirmed)
           const LLBadge('Unconfirmed', kind: BadgeKind.warn)
@@ -66,7 +68,11 @@ class RequirementsCard extends StatelessWidget {
         ),
         const SizedBox(height: LL.s3),
         _row('Total hours', rule.isUnconfirmed ? 'Unconfirmed' : 'None', null),
-        _row(rule.nightLabel, rule.isUnconfirmed ? 'Unconfirmed' : 'None', null),
+        _row(
+          rule.nightLabel,
+          rule.isUnconfirmed ? 'Unconfirmed' : 'None',
+          null,
+        ),
         const SizedBox(height: LL.s3),
         const Divider(),
         const SizedBox(height: LL.s3),
@@ -86,7 +92,9 @@ class RequirementsCard extends StatelessWidget {
             Text(
               fmtCredit(sum.credited, rule, unit: false),
               style: llText(
-                compact ? LL.fs2xl : (rule.logUnit == 'minutes' ? LL.fs2xl : LL.fs3xl),
+                compact
+                    ? LL.fs2xl
+                    : (rule.logUnit == 'minutes' ? LL.fs2xl : LL.fs3xl),
                 weight: FontWeight.w700,
                 numeric: true,
                 height: 1,
@@ -95,12 +103,17 @@ class RequirementsCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'of ${fmtCredit(total, rule)}',
-              style: llText(compact ? LL.fsXs : LL.fsSm, weight: FontWeight.w500, color: LL.textMuted),
+              style: llText(
+                compact ? LL.fsXs : LL.fsSm,
+                weight: FontWeight.w500,
+                color: LL.textMuted,
+              ),
             ),
           ],
         ),
       );
-      String note(String field) => rule.isFieldUnconfirmed(field) ? 'unconfirmed' : 'not specified';
+      String note(String field) =>
+          rule.isFieldUnconfirmed(field) ? 'unconfirmed' : 'not specified';
       final mult = rule.instructorMultiplier;
       final bars = <Widget>[
         _Bar(
@@ -124,9 +137,12 @@ class RequirementsCard extends StatelessWidget {
           ),
         if (rule.lessonsCount)
           _Bar(
-            label: 'Instructor${mult != 1 ? ' ×${mult == mult.roundToDouble() ? mult.toInt() : mult}' : ''}',
+            label:
+                'Instructor${mult != 1 ? ' ×${mult == mult.roundToDouble() ? mult.toInt() : mult}' : ''}',
             value: sum.instructor,
-            max: rule.instructorMaxMinutes == null ? null : (rule.instructorMaxMinutes! * mult).round(),
+            max: rule.instructorMaxMinutes == null
+                ? null
+                : (rule.instructorMaxMinutes! * mult).round(),
             note: 'no cap listed',
             rule: rule,
             color: LL.success,
@@ -144,7 +160,10 @@ class RequirementsCard extends StatelessWidget {
       ];
       final barCol = Column(
         children: [
-          for (final (i, b) in bars.indexed) ...[if (i > 0) const SizedBox(height: LL.s3), b],
+          for (final (i, b) in bars.indexed) ...[
+            if (i > 0) const SizedBox(height: LL.s3),
+            b,
+          ],
         ],
       );
       body = [
@@ -186,7 +205,10 @@ class RequirementsCard extends StatelessWidget {
         children: [
           header,
           ...body,
-          if (showSupervisor) ...[const SizedBox(height: LL.s3), SupervisorReminder(rule: rule)],
+          if (showSupervisor) ...[
+            const SizedBox(height: LL.s3),
+            SupervisorReminder(rule: rule),
+          ],
           if (!compact) ...[
             const SizedBox(height: LL.s3),
             Text(
@@ -216,7 +238,10 @@ class RequirementsCard extends StatelessWidget {
         Expanded(
           child: Text(label, style: llText(LL.fsSm, weight: FontWeight.w500)),
         ),
-        LLBadge(value, kind: value == 'Unconfirmed' ? BadgeKind.warn : BadgeKind.neutral),
+        LLBadge(
+          value,
+          kind: value == 'Unconfirmed' ? BadgeKind.warn : BadgeKind.neutral,
+        ),
       ],
     ),
   );
@@ -226,7 +251,11 @@ class RequirementsCard extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: StatBlock(label: 'GPS miles', value: sum.miles.toStringAsFixed(0), unit: 'mi'),
+          child: StatBlock(
+            label: 'GPS miles',
+            value: sum.miles.toStringAsFixed(0),
+            unit: 'mi',
+          ),
         ),
         Expanded(
           child: StatBlock(label: 'Drives', value: '${sum.practiceCount}'),
@@ -250,15 +279,29 @@ class RequirementsCard extends StatelessWidget {
 
   List<Widget> _capChips(StateRuleSet rule, HoursSummary sum) => [
     if (rule.dailyCapMinutes != null)
-      LLChip('Max ${fmtCredit(rule.dailyCapMinutes!, rule)}/day counts', icon: Icons.today_outlined),
+      LLChip(
+        'Max ${fmtCredit(rule.dailyCapMinutes!, rule)}/day counts',
+        icon: Icons.today_outlined,
+      ),
     if (rule.weeklyCapMinutes != null)
-      LLChip('Max ${fmtCredit(rule.weeklyCapMinutes!, rule)}/week counts', icon: Icons.date_range_outlined),
+      LLChip(
+        'Max ${fmtCredit(rule.weeklyCapMinutes!, rule)}/week counts',
+        icon: Icons.date_range_outlined,
+      ),
     if (sum.pending > 0)
-      LLChip('${fmtCredit(sum.pending, rule)} waiting for sign-off', icon: Icons.hourglass_top_rounded),
-    if (sum.alternative != null) LLChip('Path: ${sum.alternative!.label}', icon: Icons.alt_route_rounded),
+      LLChip(
+        '${fmtCredit(sum.pending, rule)} waiting for sign-off',
+        icon: Icons.hourglass_top_rounded,
+      ),
+    if (sum.alternative != null)
+      LLChip('Path: ${sum.alternative!.label}', icon: Icons.alt_route_rounded),
     if (sum.trimmedByCap > 0)
-      LLChip('${fmtCredit(sum.trimmedByCap, rule)} over the cap', icon: Icons.content_cut_rounded),
-    if (rule.logUnit == 'minutes') const LLChip('State log uses minutes', icon: Icons.timer_outlined),
+      LLChip(
+        '${fmtCredit(sum.trimmedByCap, rule)} over the cap',
+        icon: Icons.content_cut_rounded,
+      ),
+    if (rule.logUnit == 'minutes')
+      const LLChip('State log uses minutes', icon: Icons.timer_outlined),
   ];
 }
 
@@ -275,7 +318,8 @@ class _Bar extends StatelessWidget {
   final String label;
   final int value;
   final int? max;
-  final String note; // shown when there is no target: "not specified" / "unconfirmed"
+  final String
+  note; // shown when there is no target: "not specified" / "unconfirmed"
   final StateRuleSet rule;
   final Color color;
   final IconData? icon;
@@ -307,17 +351,28 @@ class _Bar extends StatelessWidget {
                   children: [
                     TextSpan(
                       text: fmtCredit(value, rule, unit: false),
-                      style: llText(LL.fsSm, weight: FontWeight.w600, numeric: true),
+                      style: llText(
+                        LL.fsSm,
+                        weight: FontWeight.w600,
+                        numeric: true,
+                      ),
                     ),
                     TextSpan(
                       text: ' / ${fmtCredit(max!, rule)}',
-                      style: llText(LL.fsSm, color: LL.textMuted, numeric: true),
+                      style: llText(
+                        LL.fsSm,
+                        color: LL.textMuted,
+                        numeric: true,
+                      ),
                     ),
                   ],
                 ),
               )
             else
-              Text('${fmtCredit(value, rule)} · $note', style: llText(LL.fsXs + 1, color: LL.textMuted, numeric: true)),
+              Text(
+                '${fmtCredit(value, rule)} · $note',
+                style: llText(LL.fsXs + 1, color: LL.textMuted, numeric: true),
+              ),
           ],
         ),
         const SizedBox(height: 6),
@@ -341,13 +396,18 @@ class _StageRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(
-            st.met ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+            st.met
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
             size: 18,
             color: st.met ? LL.success : LL.borderStrong,
           ),
           const SizedBox(width: LL.s2),
           Expanded(
-            child: Text(st.stage.label, style: llText(LL.fsSm, weight: FontWeight.w500)),
+            child: Text(
+              st.stage.label,
+              style: llText(LL.fsSm, weight: FontWeight.w500),
+            ),
           ),
           Text(
             '${st.stage.counting == StageCounting.sincePreviousMilestone ? '+' : ''}'
@@ -390,7 +450,11 @@ class SupervisorReminder extends StatelessWidget {
                   ),
                   TextSpan(
                     text: supervisorText(rule),
-                    style: llText(LL.fsXs + 1, color: LL.textMuted, height: 1.4),
+                    style: llText(
+                      LL.fsXs + 1,
+                      color: LL.textMuted,
+                      height: 1.4,
+                    ),
                   ),
                 ],
               ),

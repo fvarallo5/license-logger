@@ -31,16 +31,19 @@ void main() {
     expect(AutoDetectService.estimateSpeedMps(p, null), 10);
   });
 
-  test('estimateSpeedMps derives speed when device reports 0 but position moved', () {
-    final t0 = DateTime.utc(2026, 7, 1, 12, 0, 0);
-    final t1 = t0.add(const Duration(seconds: 10));
-    // ~111 m north in 10s ≈ 11 m/s
-    final prev = _pos(lat: 0, lng: 0, time: t0, speed: 0);
-    final curr = _pos(lat: 0.001, lng: 0, time: t1, speed: 0);
-    final speed = AutoDetectService.estimateSpeedMps(curr, prev);
-    expect(speed, greaterThan(8));
-    expect(speed, lessThan(15));
-  });
+  test(
+    'estimateSpeedMps derives speed when device reports 0 but position moved',
+    () {
+      final t0 = DateTime.utc(2026, 7, 1, 12, 0, 0);
+      final t1 = t0.add(const Duration(seconds: 10));
+      // ~111 m north in 10s ≈ 11 m/s
+      final prev = _pos(lat: 0, lng: 0, time: t0, speed: 0);
+      final curr = _pos(lat: 0.001, lng: 0, time: t1, speed: 0);
+      final speed = AutoDetectService.estimateSpeedMps(curr, prev);
+      expect(speed, greaterThan(8));
+      expect(speed, lessThan(15));
+    },
+  );
 
   test('mpsToMph converts correctly', () {
     expect(AutoDetectService.mpsToMph(4.0), closeTo(8.95, 0.1));
@@ -51,13 +54,25 @@ void main() {
       onTripStarted: () async {},
       onTripEnded: () async {},
     );
-    expect(svc.debugStartConfirmSeconds, BatteryMode.balanced.startConfirmSeconds);
-    expect(svc.debugMinStartDistanceMeters, BatteryMode.balanced.minStartDistanceMeters);
+    expect(
+      svc.debugStartConfirmSeconds,
+      BatteryMode.balanced.startConfirmSeconds,
+    );
+    expect(
+      svc.debugMinStartDistanceMeters,
+      BatteryMode.balanced.minStartDistanceMeters,
+    );
     expect(svc.debugStitchHold, AutoDetectService.postTripCooldown);
     svc.setCarLinked(true);
-    expect(svc.debugStartConfirmSeconds, lessThan(BatteryMode.balanced.startConfirmSeconds));
+    expect(
+      svc.debugStartConfirmSeconds,
+      lessThan(BatteryMode.balanced.startConfirmSeconds),
+    );
     expect(svc.debugStartConfirmSeconds, greaterThanOrEqualTo(8));
-    expect(svc.debugMinStartDistanceMeters, lessThan(BatteryMode.balanced.minStartDistanceMeters));
+    expect(
+      svc.debugMinStartDistanceMeters,
+      lessThan(BatteryMode.balanced.minStartDistanceMeters),
+    );
     expect(svc.debugMinStartDistanceMeters, greaterThanOrEqualTo(30));
     expect(svc.debugStitchHold, const Duration(seconds: 45));
     svc.dispose();
@@ -76,107 +91,116 @@ void main() {
     expect(BatteryMode.batterySaver.idleParkSleepAfterSeconds, 60);
   });
 
-  test('native idle wake skips keep-awake and sleeps GPS without a dart peek', () async {
-    expect(BatteryMode.balanced.idleNativeSleepAfterSeconds, 25);
-    final svc = AutoDetectService(
-      onTripStarted: () async {},
-      onTripEnded: () async {},
-    );
-    svc.setNativeIdleWakeEnabled(true);
-    expect(svc.keepAwakeActive, isFalse);
-    svc.setCarLinked(true);
-    expect(svc.keepAwakeActive, isFalse);
+  test(
+    'native idle wake skips keep-awake and sleeps GPS without a dart peek',
+    () async {
+      expect(BatteryMode.balanced.idleNativeSleepAfterSeconds, 25);
+      final svc = AutoDetectService(
+        onTripStarted: () async {},
+        onTripEnded: () async {},
+      );
+      svc.setNativeIdleWakeEnabled(true);
+      expect(svc.keepAwakeActive, isFalse);
+      svc.setCarLinked(true);
+      expect(svc.keepAwakeActive, isFalse);
 
-    await svc.debugSleepNow();
-    expect(svc.gpsAsleep, isTrue);
-    expect(svc.debugHasIdleStream, isFalse);
-    expect(svc.statusLabel, contains('sleeping'));
+      await svc.debugSleepNow();
+      expect(svc.gpsAsleep, isTrue);
+      expect(svc.debugHasIdleStream, isFalse);
+      expect(svc.statusLabel, contains('sleeping'));
 
-    svc.setAppBackgrounded(true);
-    expect(svc.gpsAsleep, isTrue);
-    expect(svc.debugHasIdleStream, isFalse);
+      svc.setAppBackgrounded(true);
+      expect(svc.gpsAsleep, isTrue);
+      expect(svc.debugHasIdleStream, isFalse);
 
-    svc.wakeFromNative('significant_change');
-    expect(svc.gpsAsleep, isFalse);
-    expect(svc.powerStats.lastWakeReason, 'significant_change');
-    svc.dispose();
-  });
+      svc.wakeFromNative('significant_change');
+      expect(svc.gpsAsleep, isFalse);
+      expect(svc.powerStats.lastWakeReason, 'significant_change');
+      svc.dispose();
+    },
+  );
 
-  test('car unlink sleeps idle GPS when native wake is on and we look parked', () async {
-    final svc = AutoDetectService(
-      onTripStarted: () async {},
-      onTripEnded: () async {},
-    );
-    svc.setNativeIdleWakeEnabled(true);
-    svc.setCarLinked(true);
-    svc.debugMarkMonitoring();
-    final now = DateTime.now();
-    svc.debugHandleIdlePosition(
-      _pos(lat: 40.0, lng: -74.0, time: now, speed: 0.2),
-    );
-    expect(svc.gpsAsleep, isFalse);
-    svc.setCarLinked(false);
-    await Future<void>.delayed(Duration.zero);
-    expect(svc.gpsAsleep, isTrue);
-    expect(svc.debugHasIdleStream, isFalse);
-    svc.dispose();
-  });
+  test(
+    'car unlink sleeps idle GPS when native wake is on and we look parked',
+    () async {
+      final svc = AutoDetectService(
+        onTripStarted: () async {},
+        onTripEnded: () async {},
+      );
+      svc.setNativeIdleWakeEnabled(true);
+      svc.setCarLinked(true);
+      svc.debugMarkMonitoring();
+      final now = DateTime.now();
+      svc.debugHandleIdlePosition(
+        _pos(lat: 40.0, lng: -74.0, time: now, speed: 0.2),
+      );
+      expect(svc.gpsAsleep, isFalse);
+      svc.setCarLinked(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(svc.gpsAsleep, isTrue);
+      expect(svc.debugHasIdleStream, isFalse);
+      svc.dispose();
+    },
+  );
 
-  test('balanced park confirm is 120s and a crawl does not end the trip', () async {
-    expect(BatteryMode.balanced.stopConfirmSeconds, 120);
-    var ended = 0;
-    final svc = AutoDetectService(
-      onTripStarted: () async {},
-      onTripEnded: () async {
-        ended++;
-      },
-    );
-    svc.pauseForActiveTrip();
-    final armedAt = DateTime.now();
-    // ~4 mph: above the park crawl, under the old 4.5 mph cutoff.
-    svc.evaluateActiveTrip(
-      _pos(lat: 40.0, lng: -74.0, time: armedAt, speed: 1.8),
-      tripMiles: 2,
-    );
-    expect(
-      svc.tickParkWatchdog(
+  test(
+    'balanced park confirm is 120s and a crawl does not end the trip',
+    () async {
+      expect(BatteryMode.balanced.stopConfirmSeconds, 120);
+      var ended = 0;
+      final svc = AutoDetectService(
+        onTripStarted: () async {},
+        onTripEnded: () async {
+          ended++;
+        },
+      );
+      svc.pauseForActiveTrip();
+      final armedAt = DateTime.now();
+      // ~4 mph: above the park crawl, under the old 4.5 mph cutoff.
+      svc.evaluateActiveTrip(
+        _pos(lat: 40.0, lng: -74.0, time: armedAt, speed: 1.8),
         tripMiles: 2,
-        clock: armedAt.add(const Duration(minutes: 4)),
-      ),
-      isFalse,
-    );
-    expect(ended, 0);
+      );
+      expect(
+        svc.tickParkWatchdog(
+          tripMiles: 2,
+          clock: armedAt.add(const Duration(minutes: 4)),
+        ),
+        isFalse,
+      );
+      expect(ended, 0);
 
-    svc.evaluateActiveTrip(
-      _pos(lat: 40.0, lng: -74.0, time: armedAt, speed: 0.2),
-      tripMiles: 2,
-    );
-    expect(
-      svc.tickParkWatchdog(
+      svc.evaluateActiveTrip(
+        _pos(lat: 40.0, lng: -74.0, time: armedAt, speed: 0.2),
         tripMiles: 2,
-        clock: armedAt.add(const Duration(seconds: 119)),
-      ),
-      isFalse,
-    );
-    expect(
-      svc.tickParkWatchdog(
-        tripMiles: 2,
-        clock: armedAt.add(const Duration(seconds: 121)),
-      ),
-      isFalse,
-    );
-    expect(svc.debugPendingEnd, isTrue);
-    expect(ended, 0);
-    expect(
-      svc.tickParkWatchdog(
-        tripMiles: 2,
-        clock: armedAt.add(const Duration(seconds: 121 + 45)),
-      ),
-      isTrue,
-    );
-    expect(ended, 1);
-    svc.dispose();
-  });
+      );
+      expect(
+        svc.tickParkWatchdog(
+          tripMiles: 2,
+          clock: armedAt.add(const Duration(seconds: 119)),
+        ),
+        isFalse,
+      );
+      expect(
+        svc.tickParkWatchdog(
+          tripMiles: 2,
+          clock: armedAt.add(const Duration(seconds: 121)),
+        ),
+        isFalse,
+      );
+      expect(svc.debugPendingEnd, isTrue);
+      expect(ended, 0);
+      expect(
+        svc.tickParkWatchdog(
+          tripMiles: 2,
+          clock: armedAt.add(const Duration(seconds: 121 + 45)),
+        ),
+        isTrue,
+      );
+      expect(ended, 1);
+      svc.dispose();
+    },
+  );
 
   test('car-linked park still holds 45s before auto-end', () async {
     var ended = 0;
@@ -519,12 +543,20 @@ void main() {
       clock: t0,
     );
     expect(
-      svc.tickParkWatchdog(tripMiles: 2, clock: t0.add(const Duration(seconds: 121))),
+      svc.tickParkWatchdog(
+        tripMiles: 2,
+        clock: t0.add(const Duration(seconds: 121)),
+      ),
       isFalse,
     );
     expect(svc.debugPendingEnd, isTrue);
     svc.evaluateActiveTrip(
-      _pos(lat: 40.002, lng: -74.0, time: t0.add(const Duration(seconds: 130)), speed: 12),
+      _pos(
+        lat: 40.002,
+        lng: -74.0,
+        time: t0.add(const Duration(seconds: 130)),
+        speed: 12,
+      ),
       tripMiles: 2,
       clock: t0.add(const Duration(seconds: 130)),
     );

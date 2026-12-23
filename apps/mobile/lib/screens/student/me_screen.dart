@@ -33,7 +33,9 @@ class MeScreen extends StatelessWidget {
         const SizedBox(height: LL.s2),
         LLCard(
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ProfileScreen(editing: true)),
+            MaterialPageRoute(
+              builder: (_) => const ProfileScreen(editing: true),
+            ),
           ),
           child: Row(
             children: [
@@ -72,14 +74,20 @@ class MeScreen extends StatelessWidget {
                       color: LL.successSoft,
                       borderRadius: BorderRadius.circular(LL.rMd),
                     ),
-                    child: const Icon(Icons.family_restroom_rounded, color: LL.success),
+                    child: const Icon(
+                      Icons.family_restroom_rounded,
+                      color: LL.success,
+                    ),
                   ),
                   const SizedBox(width: LL.s3),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Practicing with family', style: llText(LL.fsMd, weight: FontWeight.w600)),
+                        Text(
+                          'Practicing with family',
+                          style: llText(LL.fsMd, weight: FontWeight.w600),
+                        ),
                         Text(
                           'No driving school linked yet',
                           style: llText(LL.fsXs + 1, color: LL.textMuted),
@@ -100,7 +108,10 @@ class MeScreen extends StatelessWidget {
         ),
         const SizedBox(height: LL.s3),
         LLCard(
-          padding: const EdgeInsets.symmetric(horizontal: LL.s4, vertical: LL.s1),
+          padding: const EdgeInsets.symmetric(
+            horizontal: LL.s4,
+            vertical: LL.s1,
+          ),
           child: Column(
             children: [
               _Row(Icons.badge_outlined, 'Account type', trailing: 'Student'),
@@ -124,7 +135,13 @@ class MeScreen extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.icon, this.label, {this.trailing, this.onTap, this.last = false});
+  const _Row(
+    this.icon,
+    this.label, {
+    this.trailing,
+    this.onTap,
+    this.last = false,
+  });
   final IconData icon;
   final String label;
   final String? trailing;
@@ -133,23 +150,30 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: onTap,
-        child: Container(
-          height: 52,
-          decoration: BoxDecoration(
-            border: last ? null : const Border(bottom: BorderSide(color: LL.border)),
+    onTap: onTap,
+    child: Container(
+      height: 52,
+      decoration: BoxDecoration(
+        border: last
+            ? null
+            : const Border(bottom: BorderSide(color: LL.border)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: LL.textMuted),
+          const SizedBox(width: LL.s3),
+          Expanded(
+            child: Text(
+              label,
+              style: llText(LL.fsSm + 1, weight: FontWeight.w500),
+            ),
           ),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: LL.textMuted),
-              const SizedBox(width: LL.s3),
-              Expanded(
-                child: Text(label, style: llText(LL.fsSm + 1, weight: FontWeight.w500)),
-              ),
-              if (trailing != null) Text(trailing!, style: llText(LL.fsSm, color: LL.textMuted)),
-              if (onTap != null) const Icon(Icons.chevron_right_rounded, color: LL.textMuted),
-            ],
-          ),
-        ),
-      );
+          if (trailing != null)
+            Text(trailing!, style: llText(LL.fsSm, color: LL.textMuted)),
+          if (onTap != null)
+            const Icon(Icons.chevron_right_rounded, color: LL.textMuted),
+        ],
+      ),
+    ),
+  );
 }

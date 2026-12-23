@@ -18,10 +18,8 @@ AppSettings sampleStudent({bool autoDetect = false}) {
 }
 
 class MemoryStore extends LessonStore {
-  MemoryStore({
-    List<Lesson>? lessons,
-    AppSettings? settings,
-  }) : _lessons = List.of(lessons ?? const []) {
+  MemoryStore({List<Lesson>? lessons, AppSettings? settings})
+    : _lessons = List.of(lessons ?? const []) {
     _settings = settings ?? sampleStudent();
   }
 

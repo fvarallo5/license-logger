@@ -34,14 +34,18 @@ enum StageCounting { cumulative, sincePreviousMilestone }
 
 T _enum<T extends Enum>(List<T> values, String? raw, T fallback) {
   if (raw == null) return fallback;
-  final camel = raw.replaceAllMapped(RegExp(r'_([a-z])'), (m) => m[1]!.toUpperCase());
+  final camel = raw.replaceAllMapped(
+    RegExp(r'_([a-z])'),
+    (m) => m[1]!.toUpperCase(),
+  );
   for (final v in values) {
     if (v.name == camel) return v;
   }
   return fallback;
 }
 
-DateTime? _date(Object? s) => s == null || s == '' ? null : DateTime.parse(s as String);
+DateTime? _date(Object? s) =>
+    s == null || s == '' ? null : DateTime.parse(s as String);
 int? _int(Object? v) => v == null ? null : (v as num).round();
 
 /// One entry of `stages` (IA, MI).
@@ -69,7 +73,11 @@ class RuleStage {
     totalMinutes: _int(j['total_minutes']),
     nightMinutes: _int(j['night_minutes']),
     weatherMinutes: _int(j['weather_minutes']),
-    counting: _enum(StageCounting.values, j['counting'] as String?, StageCounting.cumulative),
+    counting: _enum(
+      StageCounting.values,
+      j['counting'] as String?,
+      StageCounting.cumulative,
+    ),
     milestone: j['milestone'] as String?,
   );
 }
@@ -117,7 +125,8 @@ class StateForm {
   final FormType formType;
   final String formTypeDetail;
   final String? pdfUrl;
-  final String? pdfStatus; // verbatim link check, e.g. "verified (HTTP 200, %PDF)"
+  final String?
+  pdfStatus; // verbatim link check, e.g. "verified (HTTP 200, %PDF)"
   final bool isAlternate;
 
   bool get linkVerified => pdfStatus?.startsWith('verified') ?? false;
@@ -126,8 +135,15 @@ class StateForm {
 
 /// One entry of `links` (same shape as the state_resources RPC).
 class StateLink {
-  const StateLink({required this.kind, required this.label, required this.url, this.status, this.lastChecked});
-  final String kind; // form_pdf · alt_form_pdf · handbook · parent_guide · gdl_page · source_page
+  const StateLink({
+    required this.kind,
+    required this.label,
+    required this.url,
+    this.status,
+    this.lastChecked,
+  });
+  final String
+  kind; // form_pdf · alt_form_pdf · handbook · parent_guide · gdl_page · source_page
   final String label;
   final String url;
   final String? status; // verbatim verification text
@@ -215,7 +231,8 @@ class StateRuleSet {
   final String nightRule;
   final String? nightDefinition;
   final int? weatherMinutes;
-  final bool weatherCountsNight; // AK: "challenging conditions" = night OR bad weather
+  final bool
+  weatherCountsNight; // AK: "challenging conditions" = night OR bad weather
   final int? dailyCapMinutes;
   final int? weeklyCapMinutes;
   final String logUnit; // hours | minutes (display only)
@@ -266,20 +283,27 @@ class StateRuleSet {
   /// Synthetic "No rule on file" result when no version covers the permit date.
   final bool noRuleOnFile;
 
-  bool get isUnconfirmed => status == RuleStatus.unconfirmed || requirementKind == RequirementKind.unconfirmed;
+  bool get isUnconfirmed =>
+      status == RuleStatus.unconfirmed ||
+      requirementKind == RequirementKind.unconfirmed;
   bool get noMinimum => requirementKind == RequirementKind.none;
-  bool get certificationOnly => requirementKind == RequirementKind.certification;
+  bool get certificationOnly =>
+      requirementKind == RequirementKind.certification;
   bool get hasTarget => !isUnconfirmed && !noMinimum && totalMinutes != null;
   String get nightLabel => 'Night';
-  String get weatherLabel => weatherCountsNight ? 'Challenging conditions' : 'Bad weather';
+  String get weatherLabel =>
+      weatherCountsNight ? 'Challenging conditions' : 'Bad weather';
   String? get permitHold => appHints['permit_hold'] as String?;
   String? get driverEd => appHints['driver_ed'] as String?;
 
   /// The per-field caveat from `field_status` (e.g. "not specified", "unconfirmed: ...").
   String? caveat(String field) => fieldStatus[field];
-  bool isFieldUnconfirmed(String field) => isUnconfirmed || (caveat(field)?.startsWith('unconfirmed') ?? false);
+  bool isFieldUnconfirmed(String field) =>
+      isUnconfirmed || (caveat(field)?.startsWith('unconfirmed') ?? false);
 
-  bool appliesTo(DateTime d) => !d.isBefore(effectiveFrom) && (effectiveTo == null || d.isBefore(effectiveTo!));
+  bool appliesTo(DateTime d) =>
+      !d.isBefore(effectiveFrom) &&
+      (effectiveTo == null || d.isBefore(effectiveTo!));
 
   List<StateForm> get forms => [
     if (formName.isNotEmpty)
@@ -303,22 +327,24 @@ class StateRuleSet {
       ),
   ];
 
-  factory StateRuleSet.noRule(String code, String name, DateTime permit) => StateRuleSet(
-    stateCode: code,
-    version: 0,
-    jurisdictionName: name,
-    effectiveFrom: permit,
-    label: 'No rule on file',
-    status: RuleStatus.unconfirmed,
-    verified: false,
-    requirementKind: RequirementKind.unconfirmed,
-    nightRule: 'unspecified',
-    noRuleOnFile: true,
-  );
+  factory StateRuleSet.noRule(String code, String name, DateTime permit) =>
+      StateRuleSet(
+        stateCode: code,
+        version: 0,
+        jurisdictionName: name,
+        effectiveFrom: permit,
+        label: 'No rule on file',
+        status: RuleStatus.unconfirmed,
+        verified: false,
+        requirementKind: RequirementKind.unconfirmed,
+        nightRule: 'unspecified',
+        noRuleOnFile: true,
+      );
 
   factory StateRuleSet.fromJson(Map<String, dynamic> j) {
     Map<String, String> strMap(Object? m) => {
-      for (final e in (m as Map<String, dynamic>? ?? const {}).entries) e.key: '${e.value}',
+      for (final e in (m as Map<String, dynamic>? ?? const {}).entries)
+        e.key: '${e.value}',
     };
     return StateRuleSet(
       stateCode: j['state_code'] as String,
@@ -327,11 +353,19 @@ class StateRuleSet {
       effectiveFrom: DateTime.parse(j['effective_from'] as String),
       effectiveTo: _date(j['effective_to']),
       label: j['label'] as String,
-      status: _enum(RuleStatus.values, j['status'] as String?, RuleStatus.unconfirmed),
+      status: _enum(
+        RuleStatus.values,
+        j['status'] as String?,
+        RuleStatus.unconfirmed,
+      ),
       verified: j['verified'] as bool? ?? false,
       verifiedOn: _date(j['verified_on']),
       lastChecked: _date(j['last_checked']),
-      requirementKind: _enum(RequirementKind.values, j['requirement_kind'] as String?, RequirementKind.unconfirmed),
+      requirementKind: _enum(
+        RequirementKind.values,
+        j['requirement_kind'] as String?,
+        RequirementKind.unconfirmed,
+      ),
       totalMinutes: _int(j['total_minutes']),
       nightMinutes: _int(j['night_minutes']),
       nightRule: j['night_rule'] as String? ?? 'unspecified',
@@ -344,20 +378,38 @@ class StateRuleSet {
       lessonsCount: j['lessons_count'] as bool? ?? false,
       instructorMultiplier: j['instructor_multiplier'] as num? ?? 1,
       instructorMaxMinutes: _int(j['instructor_max_minutes']),
-      stages: [for (final s in (j['stages'] as List? ?? const [])) RuleStage.fromJson(s as Map<String, dynamic>)],
+      stages: [
+        for (final s in (j['stages'] as List? ?? const []))
+          RuleStage.fromJson(s as Map<String, dynamic>),
+      ],
       alternatives: [
-        for (final a in (j['alternatives'] as List? ?? const [])) RuleAlternative.fromJson(a as Map<String, dynamic>),
+        for (final a in (j['alternatives'] as List? ?? const []))
+          RuleAlternative.fromJson(a as Map<String, dynamic>),
       ],
       supervisorMinAge: _int(j['supervisor_min_age']),
       supervisorMinYearsLicensed: j['supervisor_min_years_licensed'] as num?,
       supervisorParentExempt: j['supervisor_parent_exempt'] as bool? ?? false,
       supervisorRule: j['supervisor_rule'] as String? ?? '',
-      notarization: _enum(Notarization.values, j['notarization'] as String?, Notarization.notStated),
+      notarization: _enum(
+        Notarization.values,
+        j['notarization'] as String?,
+        Notarization.notStated,
+      ),
       notarizationNote: j['notarization_note'] as String? ?? '',
-      digitalLog: _enum(DigitalLog.values, j['digital_log'] as String?, DigitalLog.notStated),
-      digitalLogApps: [for (final a in (j['digital_log_apps'] as List? ?? const [])) '$a'],
+      digitalLog: _enum(
+        DigitalLog.values,
+        j['digital_log'] as String?,
+        DigitalLog.notStated,
+      ),
+      digitalLogApps: [
+        for (final a in (j['digital_log_apps'] as List? ?? const [])) '$a',
+      ],
       digitalLogNote: j['digital_log_note'] as String? ?? '',
-      formType: _enum(FormType.values, j['form_type'] as String?, FormType.unconfirmed),
+      formType: _enum(
+        FormType.values,
+        j['form_type'] as String?,
+        FormType.unconfirmed,
+      ),
       formTypeDetail: j['form_type_detail'] as String? ?? '',
       formName: j['form_name'] as String? ?? '',
       formNumber: j['form_number'] as String? ?? '',
@@ -401,7 +453,8 @@ class Jurisdiction {
   bool get isUnconfirmed => latest.isUnconfirmed;
 
   /// Handbook, parent guide, GDL page, source page (form PDFs are shown with the forms).
-  List<StateLink> get resources => links.where((l) => !l.kind.contains('form')).toList();
+  List<StateLink> get resources =>
+      links.where((l) => !l.kind.contains('form')).toList();
 
   /// Contract rule (section 1): effective_from <= d < effective_to; newest effective_from, then
   /// highest version, wins. No match -> a "No rule on file" placeholder (e.g. SD permits before 2020-07-01).
@@ -412,7 +465,9 @@ class Jurisdiction {
         final c = b.effectiveFrom.compareTo(a.effectiveFrom);
         return c != 0 ? c : b.version.compareTo(a.version);
       });
-    return hits.isEmpty ? StateRuleSet.noRule(stateCode, jurisdictionName, d) : hits.first;
+    return hits.isEmpty
+        ? StateRuleSet.noRule(stateCode, jurisdictionName, d)
+        : hits.first;
   }
 
   factory Jurisdiction.fromJson(Map<String, dynamic> j) {
@@ -421,7 +476,10 @@ class Jurisdiction {
       stateCode: j['state_code'] as String,
       jurisdictionName: j['jurisdiction_name'] as String,
       lastChecked: checked,
-      ruleSets: [for (final r in j['rule_sets'] as List) StateRuleSet.fromJson(r as Map<String, dynamic>)],
+      ruleSets: [
+        for (final r in j['rule_sets'] as List)
+          StateRuleSet.fromJson(r as Map<String, dynamic>),
+      ],
       links: [
         for (final l in j['links'] as List)
           StateLink(
@@ -437,7 +495,8 @@ class Jurisdiction {
 }
 
 class StateRulesRepo {
-  StateRulesRepo(this.jurisdictions) : _byCode = {for (final j in jurisdictions) j.stateCode: j};
+  StateRulesRepo(this.jurisdictions)
+    : _byCode = {for (final j in jurisdictions) j.stateCode: j};
   final List<Jurisdiction> jurisdictions;
   final Map<String, Jurisdiction> _byCode;
 
@@ -451,7 +510,8 @@ class StateRulesRepo {
   factory StateRulesRepo.fromJsonString(String raw) {
     final j = jsonDecode(raw) as Map<String, dynamic>;
     return StateRulesRepo([
-      for (final x in j['jurisdictions'] as List) Jurisdiction.fromJson(x as Map<String, dynamic>),
+      for (final x in j['jurisdictions'] as List)
+        Jurisdiction.fromJson(x as Map<String, dynamic>),
     ]);
   }
 
@@ -465,7 +525,8 @@ class StateRulesRepo {
     final direct = _byCode[nameOrAbbr.trim().toUpperCase()];
     if (direct != null) return direct;
     for (final j in jurisdictions) {
-      if (j.stateCode.toLowerCase() == key || j.stateName.toLowerCase() == key) {
+      if (j.stateCode.toLowerCase() == key ||
+          j.stateName.toLowerCase() == key) {
         return j;
       }
     }

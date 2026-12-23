@@ -18,17 +18,22 @@ class Field {
 }
 
 class LayoutColumn {
-  const LayoutColumn({required this.label, required this.key, required this.w, this.group = ''});
+  const LayoutColumn({
+    required this.label,
+    required this.key,
+    required this.w,
+    this.group = '',
+  });
   final String label;
   final String key;
   final num w;
   final String group;
   factory LayoutColumn.fromJson(Map<String, dynamic> j) => LayoutColumn(
-        label: j['label'] as String? ?? '',
-        key: j['key'] as String? ?? '',
-        w: j['w'] as num? ?? 1,
-        group: j['group'] as String? ?? '',
-      );
+    label: j['label'] as String? ?? '',
+    key: j['key'] as String? ?? '',
+    w: j['w'] as num? ?? 1,
+    group: j['group'] as String? ?? '',
+  );
 }
 
 class Panel {
@@ -37,13 +42,13 @@ class Panel {
   final String? title;
   final List<LayoutColumn> columns;
   factory Panel.fromJson(Map<String, dynamic> j) => Panel(
-        filter: j['filter'] as String? ?? 'all',
-        title: j['title'] as String?,
-        columns: [
-          for (final c in (j['columns'] as List? ?? const []))
-            LayoutColumn.fromJson(Map<String, dynamic>.from(c as Map)),
-        ],
-      );
+    filter: j['filter'] as String? ?? 'all',
+    title: j['title'] as String?,
+    columns: [
+      for (final c in (j['columns'] as List? ?? const []))
+        LayoutColumn.fromJson(Map<String, dynamic>.from(c as Map)),
+    ],
+  );
 }
 
 class PageTotal {
@@ -51,9 +56,9 @@ class PageTotal {
   final String label;
   final List<String> sum;
   factory PageTotal.fromJson(Map<String, dynamic> j) => PageTotal(
-        label: j['label'] as String? ?? '',
-        sum: [for (final s in (j['sum'] as List? ?? const [])) s as String],
-      );
+    label: j['label'] as String? ?? '',
+    sum: [for (final s in (j['sum'] as List? ?? const [])) s as String],
+  );
 }
 
 class TableSpec {
@@ -72,30 +77,37 @@ class TableSpec {
   final PageTotal? pageTotal;
   final String? exampleRow;
   factory TableSpec.fromJson(Map<String, dynamic> j) => TableSpec(
-        panels: [
-          for (final p in (j['panels'] as List? ?? const []))
-            Panel.fromJson(Map<String, dynamic>.from(p as Map)),
-        ],
-        rows: (j['rows'] as num?)?.round() ?? 20,
-        rowsFirst: (j['rows_first'] as num?)?.round() ?? (j['rows'] as num?)?.round() ?? 20,
-        title: j['title'] as String?,
-        pageTotal: j['page_total'] == null
-            ? null
-            : PageTotal.fromJson(Map<String, dynamic>.from(j['page_total'] as Map)),
-        exampleRow: j['example_row'] as String?,
-      );
+    panels: [
+      for (final p in (j['panels'] as List? ?? const []))
+        Panel.fromJson(Map<String, dynamic>.from(p as Map)),
+    ],
+    rows: (j['rows'] as num?)?.round() ?? 20,
+    rowsFirst:
+        (j['rows_first'] as num?)?.round() ??
+        (j['rows'] as num?)?.round() ??
+        20,
+    title: j['title'] as String?,
+    pageTotal: j['page_total'] == null
+        ? null
+        : PageTotal.fromJson(Map<String, dynamic>.from(j['page_total'] as Map)),
+    exampleRow: j['example_row'] as String?,
+  );
 }
 
 class NotarySpec {
-  const NotarySpec({required this.title, required this.text, required this.lines});
+  const NotarySpec({
+    required this.title,
+    required this.text,
+    required this.lines,
+  });
   final String title;
   final String text;
   final List<String> lines;
   factory NotarySpec.fromJson(Map<String, dynamic> j) => NotarySpec(
-        title: j['title'] as String? ?? '',
-        text: j['text'] as String? ?? '',
-        lines: [for (final l in (j['lines'] as List? ?? const [])) l as String],
-      );
+    title: j['title'] as String? ?? '',
+    text: j['text'] as String? ?? '',
+    lines: [for (final l in (j['lines'] as List? ?? const [])) l as String],
+  );
 }
 
 class Certification {
@@ -116,37 +128,41 @@ class Certification {
   final NotarySpec? notary;
   final String? extraText;
   factory Certification.fromJson(Map<String, dynamic> j) => Certification(
-        title: j['title'] as String? ?? '',
-        text: j['text'] as String? ?? '',
-        fields: [
-          for (final f in (j['fields'] as List? ?? const []))
-            Field.fromJson(Map<String, dynamic>.from(f as Map)),
-        ],
-        totals: [
-          for (final f in (j['totals'] as List? ?? const []))
-            Field.fromJson(Map<String, dynamic>.from(f as Map)),
-        ],
-        signatures: [
-          for (final f in (j['signatures'] as List? ?? const []))
-            Field.fromJson(Map<String, dynamic>.from(f as Map)),
-        ],
-        notary: j['notary'] == null
-            ? null
-            : NotarySpec.fromJson(Map<String, dynamic>.from(j['notary'] as Map)),
-        extraText: j['extra_text'] as String?,
-      );
+    title: j['title'] as String? ?? '',
+    text: j['text'] as String? ?? '',
+    fields: [
+      for (final f in (j['fields'] as List? ?? const []))
+        Field.fromJson(Map<String, dynamic>.from(f as Map)),
+    ],
+    totals: [
+      for (final f in (j['totals'] as List? ?? const []))
+        Field.fromJson(Map<String, dynamic>.from(f as Map)),
+    ],
+    signatures: [
+      for (final f in (j['signatures'] as List? ?? const []))
+        Field.fromJson(Map<String, dynamic>.from(f as Map)),
+    ],
+    notary: j['notary'] == null
+        ? null
+        : NotarySpec.fromJson(Map<String, dynamic>.from(j['notary'] as Map)),
+    extraText: j['extra_text'] as String?,
+  );
 }
 
 class Acceptance {
-  const Acceptance({required this.mode, required this.basis, required this.source});
+  const Acceptance({
+    required this.mode,
+    required this.basis,
+    required this.source,
+  });
   final String mode;
   final String basis;
   final String source;
   factory Acceptance.fromJson(Map<String, dynamic> j) => Acceptance(
-        mode: j['mode'] as String? ?? 'check',
-        basis: j['basis'] as String? ?? '',
-        source: j['source'] as String? ?? '',
-      );
+    mode: j['mode'] as String? ?? 'check',
+    basis: j['basis'] as String? ?? '',
+    source: j['source'] as String? ?? '',
+  );
 }
 
 class FormSpec {
@@ -165,13 +181,16 @@ class FormSpec {
   final List<int> sourcePages;
   final String url;
   factory FormSpec.fromJson(Map<String, dynamic> j) => FormSpec(
-        name: j['name'] as String? ?? '',
-        number: j['number'] as String? ?? '',
-        revision: j['revision'] as String? ?? '',
-        sourcePdf: j['source_pdf'] as String? ?? '',
-        sourcePages: [for (final p in (j['source_pages'] as List? ?? const [])) (p as num).round()],
-        url: j['url'] as String? ?? '',
-      );
+    name: j['name'] as String? ?? '',
+    number: j['number'] as String? ?? '',
+    revision: j['revision'] as String? ?? '',
+    sourcePdf: j['source_pdf'] as String? ?? '',
+    sourcePages: [
+      for (final p in (j['source_pages'] as List? ?? const []))
+        (p as num).round(),
+    ],
+    url: j['url'] as String? ?? '',
+  );
 }
 
 class LayoutSpec {
@@ -219,44 +238,57 @@ class LayoutSpec {
   final Acceptance acceptance;
 
   factory LayoutSpec.fromJson(Map<String, dynamic> j) => LayoutSpec(
-        stateCode: j['state_code'] as String? ?? '',
-        stateName: j['state_name'] as String? ?? '',
-        kind: j['kind'] as String? ?? 'full_log',
-        form: FormSpec.fromJson(Map<String, dynamic>.from(j['form'] as Map? ?? const {})),
-        pageSize: [
-          for (final n in (j['page'] is Map ? (j['page'] as Map)['size'] as List? ?? const [612, 792] : const [612, 792]))
-            n as num,
-        ],
-        orientation: j['page'] is Map ? ((j['page'] as Map)['orientation'] as String? ?? 'portrait') : 'portrait',
-        title: j['title'] as String? ?? '',
-        subtitle: j['subtitle'] as String?,
-        headerFields: [
-          for (final f in (j['header_fields'] as List? ?? const []))
-            Field.fromJson(Map<String, dynamic>.from(f as Map)),
-        ],
-        amountFormat: j['amount_format'] as String? ?? 'hr_min',
-        dateFormat: j['date_format'] as String? ?? 'm/d/yy',
-        tables: [
-          for (final t in (j['tables'] as List? ?? const []))
-            TableSpec.fromJson(Map<String, dynamic>.from(t as Map)),
-        ],
-        summary: [
-          for (final f in (j['summary'] as List? ?? const []))
-            Field.fromJson(Map<String, dynamic>.from(f as Map)),
-        ],
-        certification: j['certification'] == null
-            ? null
-            : Certification.fromJson(Map<String, dynamic>.from(j['certification'] as Map)),
-        certPosition: j['cert_position'] as String? ?? 'after_log',
-        legend: j['legend'] as String?,
-        abbrev: {
-          for (final e in (j['abbrev'] as Map? ?? const {}).entries)
-            e.key as String: e.value as String,
-        },
-        unfillable: [for (final s in (j['unfillable'] as List? ?? const [])) s as String],
-        notes: [for (final s in (j['notes'] as List? ?? const [])) s as String],
-        acceptance: Acceptance.fromJson(Map<String, dynamic>.from(j['acceptance'] as Map? ?? const {})),
-      );
+    stateCode: j['state_code'] as String? ?? '',
+    stateName: j['state_name'] as String? ?? '',
+    kind: j['kind'] as String? ?? 'full_log',
+    form: FormSpec.fromJson(
+      Map<String, dynamic>.from(j['form'] as Map? ?? const {}),
+    ),
+    pageSize: [
+      for (final n
+          in (j['page'] is Map
+              ? (j['page'] as Map)['size'] as List? ?? const [612, 792]
+              : const [612, 792]))
+        n as num,
+    ],
+    orientation: j['page'] is Map
+        ? ((j['page'] as Map)['orientation'] as String? ?? 'portrait')
+        : 'portrait',
+    title: j['title'] as String? ?? '',
+    subtitle: j['subtitle'] as String?,
+    headerFields: [
+      for (final f in (j['header_fields'] as List? ?? const []))
+        Field.fromJson(Map<String, dynamic>.from(f as Map)),
+    ],
+    amountFormat: j['amount_format'] as String? ?? 'hr_min',
+    dateFormat: j['date_format'] as String? ?? 'm/d/yy',
+    tables: [
+      for (final t in (j['tables'] as List? ?? const []))
+        TableSpec.fromJson(Map<String, dynamic>.from(t as Map)),
+    ],
+    summary: [
+      for (final f in (j['summary'] as List? ?? const []))
+        Field.fromJson(Map<String, dynamic>.from(f as Map)),
+    ],
+    certification: j['certification'] == null
+        ? null
+        : Certification.fromJson(
+            Map<String, dynamic>.from(j['certification'] as Map),
+          ),
+    certPosition: j['cert_position'] as String? ?? 'after_log',
+    legend: j['legend'] as String?,
+    abbrev: {
+      for (final e in (j['abbrev'] as Map? ?? const {}).entries)
+        e.key as String: e.value as String,
+    },
+    unfillable: [
+      for (final s in (j['unfillable'] as List? ?? const [])) s as String,
+    ],
+    notes: [for (final s in (j['notes'] as List? ?? const [])) s as String],
+    acceptance: Acceptance.fromJson(
+      Map<String, dynamic>.from(j['acceptance'] as Map? ?? const {}),
+    ),
+  );
 }
 
 class GenericState {
@@ -273,14 +305,16 @@ class GenericState {
   final String detail;
   final Acceptance? acceptance;
   factory GenericState.fromJson(Map<String, dynamic> j) => GenericState(
-        stateName: j['state_name'] as String? ?? '',
-        reason: j['reason'] as String? ?? 'no_form',
-        form: j['form'] as String? ?? '',
-        detail: j['detail'] as String? ?? '',
-        acceptance: j['acceptance'] == null
-            ? null
-            : Acceptance.fromJson(Map<String, dynamic>.from(j['acceptance'] as Map)),
-      );
+    stateName: j['state_name'] as String? ?? '',
+    reason: j['reason'] as String? ?? 'no_form',
+    form: j['form'] as String? ?? '',
+    detail: j['detail'] as String? ?? '',
+    acceptance: j['acceptance'] == null
+        ? null
+        : Acceptance.fromJson(
+            Map<String, dynamic>.from(j['acceptance'] as Map),
+          ),
+  );
 }
 
 class Layouts {
@@ -302,18 +336,23 @@ class Layouts {
   factory Layouts.fromJson(Map<String, dynamic> j) {
     final states = <String, LayoutSpec>{};
     for (final e in (j['states'] as Map).entries) {
-      states[e.key as String] = LayoutSpec.fromJson(Map<String, dynamic>.from(e.value as Map));
+      states[e.key as String] = LayoutSpec.fromJson(
+        Map<String, dynamic>.from(e.value as Map),
+      );
     }
     final genericStates = <String, GenericState>{};
     for (final e in (j['generic_states'] as Map? ?? const {}).entries) {
-      genericStates[e.key as String] =
-          GenericState.fromJson(Map<String, dynamic>.from(e.value as Map));
+      genericStates[e.key as String] = GenericState.fromJson(
+        Map<String, dynamic>.from(e.value as Map),
+      );
     }
     return Layouts(
       schema: j['schema'] as String? ?? '',
       sha256: j['sha256'] as String? ?? '',
       states: states,
-      generic: LayoutSpec.fromJson(Map<String, dynamic>.from(j['generic'] as Map)),
+      generic: LayoutSpec.fromJson(
+        Map<String, dynamic>.from(j['generic'] as Map),
+      ),
       genericStates: genericStates,
     );
   }
@@ -343,6 +382,7 @@ class LogDriveInput {
     this.conditions = const [],
     this.location = '',
     this.notes = '',
+    this.miles = 0,
   });
   final String date;
   final String start;
@@ -359,22 +399,28 @@ class LogDriveInput {
   final String location;
   final String notes;
 
+  /// Distance for this drive. Recorded only; it does not change credited hours.
+  final double miles;
+
   factory LogDriveInput.fromJson(Map<String, dynamic> j) => LogDriveInput(
-        date: j['date'] as String? ?? '',
-        start: j['start'] as String? ?? '',
-        end: j['end'] as String? ?? '',
-        minutes: (j['minutes'] as num?)?.round() ?? 0,
-        nightMinutes: (j['night_minutes'] as num?)?.round() ?? 0,
-        weatherMinutes: (j['weather_minutes'] as num?)?.round() ?? 0,
-        weather: j['weather'] as String? ?? '',
-        roadway: j['roadway'] as String? ?? '',
-        supervisor: j['supervisor'] as String? ?? '',
-        initials: j['initials'] as String? ?? '',
-        skills: [for (final s in (j['skills'] as List? ?? const [])) s as String],
-        conditions: [for (final s in (j['conditions'] as List? ?? const [])) s as String],
-        location: j['location'] as String? ?? '',
-        notes: j['notes'] as String? ?? '',
-      );
+    date: j['date'] as String? ?? '',
+    start: j['start'] as String? ?? '',
+    end: j['end'] as String? ?? '',
+    minutes: (j['minutes'] as num?)?.round() ?? 0,
+    nightMinutes: (j['night_minutes'] as num?)?.round() ?? 0,
+    weatherMinutes: (j['weather_minutes'] as num?)?.round() ?? 0,
+    weather: j['weather'] as String? ?? '',
+    roadway: j['roadway'] as String? ?? '',
+    supervisor: j['supervisor'] as String? ?? '',
+    initials: j['initials'] as String? ?? '',
+    skills: [for (final s in (j['skills'] as List? ?? const [])) s as String],
+    conditions: [
+      for (final s in (j['conditions'] as List? ?? const [])) s as String,
+    ],
+    location: j['location'] as String? ?? '',
+    notes: j['notes'] as String? ?? '',
+    miles: (j['miles'] as num?)?.toDouble() ?? 0,
+  );
 }
 
 class LogStudent {
@@ -393,39 +439,48 @@ class LogStudent {
   final String permitIssued;
   final String school;
   factory LogStudent.fromJson(Map<String, dynamic> j) => LogStudent(
-        first: j['first'] as String? ?? '',
-        last: j['last'] as String? ?? '',
-        permitNumber: j['permit_number'] as String? ?? '',
-        birthday: j['birthday'] as String? ?? '',
-        permitIssued: j['permit_issued'] as String? ?? '',
-        school: j['school'] as String? ?? '',
-      );
+    first: j['first'] as String? ?? '',
+    last: j['last'] as String? ?? '',
+    permitNumber: j['permit_number'] as String? ?? '',
+    birthday: j['birthday'] as String? ?? '',
+    permitIssued: j['permit_issued'] as String? ?? '',
+    school: j['school'] as String? ?? '',
+  );
 }
 
 class LogTotals {
-  const LogTotals({required this.total, required this.day, required this.night, required this.weather});
+  const LogTotals({
+    required this.total,
+    required this.day,
+    required this.night,
+    required this.weather,
+  });
   final int total;
   final int day;
   final int night;
   final int weather;
   factory LogTotals.fromJson(Map<String, dynamic> j) => LogTotals(
-        total: (j['total'] as num?)?.round() ?? 0,
-        day: (j['day'] as num?)?.round() ?? 0,
-        night: (j['night'] as num?)?.round() ?? 0,
-        weather: (j['weather'] as num?)?.round() ?? 0,
-      );
+    total: (j['total'] as num?)?.round() ?? 0,
+    day: (j['day'] as num?)?.round() ?? 0,
+    night: (j['night'] as num?)?.round() ?? 0,
+    weather: (j['weather'] as num?)?.round() ?? 0,
+  );
 }
 
 class LogExcluded {
-  const LogExcluded({this.unsignedDrives = 0, this.unsignedMinutes = 0, this.lessons = 0});
+  const LogExcluded({
+    this.unsignedDrives = 0,
+    this.unsignedMinutes = 0,
+    this.lessons = 0,
+  });
   final int unsignedDrives;
   final int unsignedMinutes;
   final int lessons;
   factory LogExcluded.fromJson(Map<String, dynamic> j) => LogExcluded(
-        unsignedDrives: (j['unsigned_drives'] as num?)?.round() ?? 0,
-        unsignedMinutes: (j['unsigned_minutes'] as num?)?.round() ?? 0,
-        lessons: (j['lessons'] as num?)?.round() ?? 0,
-      );
+    unsignedDrives: (j['unsigned_drives'] as num?)?.round() ?? 0,
+    unsignedMinutes: (j['unsigned_minutes'] as num?)?.round() ?? 0,
+    lessons: (j['lessons'] as num?)?.round() ?? 0,
+  );
 }
 
 class LogInput {
@@ -447,17 +502,23 @@ class LogInput {
   final LogExcluded excluded;
 
   factory LogInput.fromJson(Map<String, dynamic> j) => LogInput(
-        stateCode: j['state_code'] as String? ?? '',
-        stateName: j['state_name'] as String?,
-        student: LogStudent.fromJson(Map<String, dynamic>.from(j['student'] as Map)),
-        mainSupervisor: j['main_supervisor'] as String? ?? '',
-        drives: [
-          for (final d in (j['drives'] as List? ?? const []))
-            LogDriveInput.fromJson(Map<String, dynamic>.from(d as Map)),
-        ],
-        totals: LogTotals.fromJson(Map<String, dynamic>.from(j['totals'] as Map? ?? const {})),
-        excluded: LogExcluded.fromJson(Map<String, dynamic>.from(j['excluded'] as Map? ?? const {})),
-      );
+    stateCode: j['state_code'] as String? ?? '',
+    stateName: j['state_name'] as String?,
+    student: LogStudent.fromJson(
+      Map<String, dynamic>.from(j['student'] as Map),
+    ),
+    mainSupervisor: j['main_supervisor'] as String? ?? '',
+    drives: [
+      for (final d in (j['drives'] as List? ?? const []))
+        LogDriveInput.fromJson(Map<String, dynamic>.from(d as Map)),
+    ],
+    totals: LogTotals.fromJson(
+      Map<String, dynamic>.from(j['totals'] as Map? ?? const {}),
+    ),
+    excluded: LogExcluded.fromJson(
+      Map<String, dynamic>.from(j['excluded'] as Map? ?? const {}),
+    ),
+  );
 }
 
 class Item {
@@ -468,24 +529,38 @@ class Item {
 }
 
 class LogColumn {
-  const LogColumn({required this.label, required this.group, required this.w, required this.key});
+  const LogColumn({
+    required this.label,
+    required this.group,
+    required this.w,
+    required this.key,
+  });
   final String label;
   final String group;
   final num w;
   final String key;
-  Map<String, dynamic> toJson() => {'label': label, 'group': group, 'w': w, 'key': key};
+  Map<String, dynamic> toJson() => {
+    'label': label,
+    'group': group,
+    'w': w,
+    'key': key,
+  };
 }
 
 class LogPanel {
-  const LogPanel({required this.title, required this.columns, required this.rows});
+  const LogPanel({
+    required this.title,
+    required this.columns,
+    required this.rows,
+  });
   final String title;
   final List<LogColumn> columns;
   final List<List<String>> rows;
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'columns': [for (final c in columns) c.toJson()],
-        'rows': rows,
-      };
+    'title': title,
+    'columns': [for (final c in columns) c.toJson()],
+    'rows': rows,
+  };
 }
 
 class LogTable {
@@ -500,11 +575,13 @@ class LogTable {
   final List<LogPanel> panels;
   final ({String label, List<List<String>> cells})? total;
   Map<String, dynamic> toJson() => {
-        'title': title,
-        'row_count': rowCount,
-        'total': total == null ? null : {'label': total!.label, 'cells': total!.cells},
-        'panels': [for (final p in panels) p.toJson()],
-      };
+    'title': title,
+    'row_count': rowCount,
+    'total': total == null
+        ? null
+        : {'label': total!.label, 'cells': total!.cells},
+    'panels': [for (final p in panels) p.toJson()],
+  };
 }
 
 sealed class LogBlock {
@@ -519,7 +596,10 @@ class FieldsBlock extends LogBlock {
   @override
   String get type => 'fields';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'items': [for (final i in items) i.toJson()]};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'items': [for (final i in items) i.toJson()],
+  };
 }
 
 class TableBlock extends LogBlock {
@@ -537,7 +617,10 @@ class TotalsBlock extends LogBlock {
   @override
   String get type => 'totals';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'items': [for (final i in items) i.toJson()]};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'items': [for (final i in items) i.toJson()],
+  };
 }
 
 class TextBlock extends LogBlock {
@@ -556,18 +639,30 @@ class SignaturesBlock extends LogBlock {
   @override
   String get type => 'signatures';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'items': [for (final i in items) i.toJson()]};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'items': [for (final i in items) i.toJson()],
+  };
 }
 
 class NotaryBlock extends LogBlock {
-  const NotaryBlock({required this.title, required this.text, required this.lines});
+  const NotaryBlock({
+    required this.title,
+    required this.text,
+    required this.lines,
+  });
   final String title;
   final String text;
   final List<String> lines;
   @override
   String get type => 'notary';
   @override
-  Map<String, dynamic> toJson() => {'type': type, 'title': title, 'text': text, 'lines': lines};
+  Map<String, dynamic> toJson() => {
+    'type': type,
+    'title': title,
+    'text': text,
+    'lines': lines,
+  };
 }
 
 class ComputedBlock extends LogBlock {
@@ -578,10 +673,10 @@ class ComputedBlock extends LogBlock {
   String get type => 'computed';
   @override
   Map<String, dynamic> toJson() => {
-        'type': type,
-        'title': title,
-        'items': [for (final i in items) i.toJson()],
-      };
+    'type': type,
+    'title': title,
+    'items': [for (final i in items) i.toJson()],
+  };
 }
 
 class LogPage {
@@ -589,9 +684,9 @@ class LogPage {
   final String label;
   final List<LogBlock> blocks;
   Map<String, dynamic> toJson() => {
-        'label': label,
-        'blocks': [for (final b in blocks) b.toJson()],
-      };
+    'label': label,
+    'blocks': [for (final b in blocks) b.toJson()],
+  };
 }
 
 class LogDocument {
@@ -631,22 +726,22 @@ class LogDocument {
   final List<LogPage> pages;
 
   Map<String, dynamic> toJson() => {
-        'schema': schema,
-        'state_code': stateCode,
-        'state_name': stateName,
-        'kind': kind,
-        'title': title,
-        'subtitle': subtitle,
-        'form_label': formLabel,
-        'source_pdf': sourcePdf,
-        'page': {'width': pageWidth, 'height': pageHeight},
-        'disclaimer': disclaimer,
-        'disclaimer_mode': disclaimerMode,
-        'footer': footer,
-        'notes': notes,
-        'unfillable': unfillable,
-        'pages': [for (final p in pages) p.toJson()],
-      };
+    'schema': schema,
+    'state_code': stateCode,
+    'state_name': stateName,
+    'kind': kind,
+    'title': title,
+    'subtitle': subtitle,
+    'form_label': formLabel,
+    'source_pdf': sourcePdf,
+    'page': {'width': pageWidth, 'height': pageHeight},
+    'disclaimer': disclaimer,
+    'disclaimer_mode': disclaimerMode,
+    'footer': footer,
+    'notes': notes,
+    'unfillable': unfillable,
+    'pages': [for (final p in pages) p.toJson()],
+  };
 }
 
 String pad2(int n) => n < 10 ? '0$n' : '$n';
@@ -741,18 +836,23 @@ List<_RowItem> _itemsFor(List<LogDriveInput> drives, String filter) {
   for (final d in drives) {
     final s = toMin(d.start);
     final total = d.minutes < 0 ? 0 : d.minutes;
-    final night = ((d.nightMinutes < 0 ? 0 : d.nightMinutes).clamp(0, total)).toInt();
+    final night = ((d.nightMinutes < 0 ? 0 : d.nightMinutes).clamp(
+      0,
+      total,
+    )).toInt();
     final day = total - night;
     if (filter == 'all') {
-      out.add(_RowItem(
-        d: d,
-        start: s,
-        end: s + total,
-        day: day,
-        night: night,
-        weather: d.weatherMinutes.clamp(0, total).toInt(),
-        filter: filter,
-      ));
+      out.add(
+        _RowItem(
+          d: d,
+          start: s,
+          end: s + total,
+          day: day,
+          night: night,
+          weather: d.weatherMinutes.clamp(0, total).toInt(),
+          filter: filter,
+        ),
+      );
       continue;
     }
     if (filter == 'none') continue;
@@ -760,10 +860,30 @@ List<_RowItem> _itemsFor(List<LogDriveInput> drives, String filter) {
     final dayStart = nightFirst ? s + night : s;
     final nightStart = nightFirst ? s : s + day;
     if (filter == 'day' && day > 0) {
-      out.add(_RowItem(d: d, start: dayStart, end: dayStart + day, day: day, night: 0, weather: 0, filter: filter));
+      out.add(
+        _RowItem(
+          d: d,
+          start: dayStart,
+          end: dayStart + day,
+          day: day,
+          night: 0,
+          weather: 0,
+          filter: filter,
+        ),
+      );
     }
     if (filter == 'night' && night > 0) {
-      out.add(_RowItem(d: d, start: nightStart, end: nightStart + night, day: 0, night: night, weather: 0, filter: filter));
+      out.add(
+        _RowItem(
+          d: d,
+          start: nightStart,
+          end: nightStart + night,
+          day: 0,
+          night: night,
+          weather: 0,
+          filter: filter,
+        ),
+      );
     }
   }
   return out;
@@ -779,7 +899,10 @@ String abbreviate(List<String> skills, Map<String, String> map) {
   return out.join(', ');
 }
 
-({LayoutSpec spec, GenericState? generic}) resolveSpec(Layouts layouts, String state) {
+({LayoutSpec spec, GenericState? generic}) resolveSpec(
+  Layouts layouts,
+  String state,
+) {
   final s = layouts.states[state];
   if (s != null) return (spec: s, generic: null);
   return (spec: layouts.generic, generic: layouts.genericStates[state]);
@@ -795,7 +918,8 @@ String abbreviate(List<String> skills, Map<String, String> map) {
     final g = generic;
     if (g == null) {
       return (
-        text: 'LicenseLogger generic layout. Check what your licensing office accepts.',
+        text:
+            'LicenseLogger generic layout. Check what your licensing office accepts.',
         mode: 'generic',
       );
     }
@@ -820,7 +944,9 @@ String abbreviate(List<String> skills, Map<String, String> map) {
     return (
       text:
           'LicenseLogger generic layout: $stateName has no official log form${g.form.isNotEmpty ? ' (${g.form})' : ''}.$extra',
-      mode: acc != null && acc.mode == 'accepted' ? 'generic_accepted' : 'generic_no_form',
+      mode: acc != null && acc.mode == 'accepted'
+          ? 'generic_accepted'
+          : 'generic_no_form',
     );
   }
   final form =
@@ -841,7 +967,8 @@ String abbreviate(List<String> skills, Map<String, String> map) {
     );
   }
   return (
-    text: 'Prepared with LicenseLogger from the official $form; check your state accepts this copy.',
+    text:
+        'Prepared with LicenseLogger from the official $form; check your state accepts this copy.',
     mode: 'check',
   );
 }
@@ -851,8 +978,9 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
   final spec = resolved.spec;
   final generic = resolved.generic;
   final isGeneric = !layouts.states.containsKey(input.stateCode);
-  final stateName =
-      isGeneric ? (generic?.stateName ?? input.stateName ?? input.stateCode) : spec.stateName;
+  final stateName = isGeneric
+      ? (generic?.stateName ?? input.stateName ?? input.stateCode)
+      : spec.stateName;
   String fmt(int m) => fmtAmount(m, spec.amountFormat);
   String cellAmt(int m) => m > 0 ? fmt(m) : '';
   final st = input.student;
@@ -907,14 +1035,16 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
     }
   }
 
-  List<Item> items(List<Field> fs) => [for (final f in fs) Item(f.label, value(f.value))];
-  String fill(String s) =>
-      s.replaceAllMapped(RegExp(r'\{([a-z_]+)\}'), (m) {
-        final v = value(m[1]!);
-        return v.isEmpty ? '________' : v;
-      });
+  List<Item> items(List<Field> fs) => [
+    for (final f in fs) Item(f.label, value(f.value)),
+  ];
+  String fill(String s) => s.replaceAllMapped(RegExp(r'\{([a-z_]+)\}'), (m) {
+    final v = value(m[1]!);
+    return v.isEmpty ? '________' : v;
+  });
 
-  final drives = [...input.drives]..sort((a, b) => (a.date + a.start).compareTo(b.date + b.start));
+  final drives = [...input.drives]
+    ..sort((a, b) => (a.date + a.start).compareTo(b.date + b.start));
   String cell(String key, _RowItem it, int cum) {
     final d = it.d;
     switch (key) {
@@ -948,8 +1078,8 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
         return it.night == 0
             ? 'Day'
             : it.day == 0
-                ? 'Night'
-                : 'Day + Night';
+            ? 'Night'
+            : 'Day + Night';
       case 'cumulative':
         return fmt(cum);
       case 'weather':
@@ -1005,7 +1135,8 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
     var more = true;
     while (more) {
       final cap = page == 0 ? tb.rowsFirst : tb.rows;
-      final built = <({Panel panel, List<List<String>> rows, Map<String, int> sums})>[];
+      final built =
+          <({Panel panel, List<List<String>> rows, Map<String, int> sums})>[];
       for (final p in tb.panels) {
         final s = streams[p.filter]!;
         final rows = <List<String>>[];
@@ -1028,7 +1159,9 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
                 for (final b in built)
                   [
                     for (final c in b.panel.columns)
-                      tb.pageTotal!.sum.contains(c.key) ? fmt(b.sums[c.key] ?? 0) : '',
+                      tb.pageTotal!.sum.contains(c.key)
+                          ? fmt(b.sums[c.key] ?? 0)
+                          : '',
                   ],
               ],
             );
@@ -1044,7 +1177,12 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
                   title: b.panel.title ?? '',
                   columns: [
                     for (final c in b.panel.columns)
-                      LogColumn(label: c.label, group: c.group, w: c.w, key: c.key),
+                      LogColumn(
+                        label: c.label,
+                        group: c.group,
+                        w: c.w,
+                        key: c.key,
+                      ),
                   ],
                   rows: b.rows,
                 ),
@@ -1064,16 +1202,28 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
     if (c.fields.isNotEmpty) certBlocks.add(FieldsBlock(items(c.fields)));
     if (c.totals.isNotEmpty) certBlocks.add(TotalsBlock(items(c.totals)));
     if (c.text.isNotEmpty) certBlocks.add(TextBlock('cert', fill(c.text)));
-    if ((c.extraText ?? '').isNotEmpty) certBlocks.add(TextBlock('cert', fill(c.extraText!)));
-    if (c.signatures.isNotEmpty) certBlocks.add(SignaturesBlock(items(c.signatures)));
+    if ((c.extraText ?? '').isNotEmpty) {
+      certBlocks.add(TextBlock('cert', fill(c.extraText!)));
+    }
+    if (c.signatures.isNotEmpty) {
+      certBlocks.add(SignaturesBlock(items(c.signatures)));
+    }
     if (c.notary != null) {
-      certBlocks.add(NotaryBlock(title: c.notary!.title, text: fill(c.notary!.text), lines: c.notary!.lines));
+      certBlocks.add(
+        NotaryBlock(
+          title: c.notary!.title,
+          text: fill(c.notary!.text),
+          lines: c.notary!.lines,
+        ),
+      );
     }
   }
-  final summaryBlocks =
-      spec.summary.isNotEmpty ? <LogBlock>[TotalsBlock(items(spec.summary))] : <LogBlock>[];
-  final legendBlocks =
-      spec.legend != null && spec.legend!.isNotEmpty ? <LogBlock>[TextBlock('legend', spec.legend!)] : <LogBlock>[];
+  final summaryBlocks = spec.summary.isNotEmpty
+      ? <LogBlock>[TotalsBlock(items(spec.summary))]
+      : <LogBlock>[];
+  final legendBlocks = spec.legend != null && spec.legend!.isNotEmpty
+      ? <LogBlock>[TextBlock('legend', spec.legend!)]
+      : <LogBlock>[];
   final computedItems = <Item>[
     Item('Credited total', fmt(t.total)),
     Item('Day', fmt(t.day)),
@@ -1081,13 +1231,19 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
     if (t.weather > 0) Item('Bad weather', fmt(t.weather)),
     Item('Signed drives listed', '${drives.length}'),
     if (input.excluded.unsignedDrives > 0)
-      Item('Not listed: unsigned', '${input.excluded.unsignedDrives} (${fmt(input.excluded.unsignedMinutes)})'),
-    if (input.excluded.lessons > 0) Item('Not listed: school lessons', '${input.excluded.lessons}'),
+      Item(
+        'Not listed: unsigned',
+        '${input.excluded.unsignedDrives} (${fmt(input.excluded.unsignedMinutes)})',
+      ),
+    if (input.excluded.lessons > 0)
+      Item('Not listed: school lessons', '${input.excluded.lessons}'),
   ];
-  const computedTitle = 'Computed by LicenseLogger (not part of the official form)';
+  const computedTitle =
+      'Computed by LicenseLogger (not part of the official form)';
   final computed = ComputedBlock(computedTitle, computedItems);
-  final header =
-      spec.headerFields.isNotEmpty ? <LogBlock>[FieldsBlock(items(spec.headerFields))] : <LogBlock>[];
+  final header = spec.headerFields.isNotEmpty
+      ? <LogBlock>[FieldsBlock(items(spec.headerFields))]
+      : <LogBlock>[];
 
   final pages = <List<LogBlock>>[];
   if (spec.kind == 'certification') {
@@ -1105,7 +1261,12 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
                   title: p.title ?? '',
                   columns: [
                     for (final c in p.columns)
-                      LogColumn(label: c.label, group: c.group, w: c.w, key: c.key),
+                      LogColumn(
+                        label: c.label,
+                        group: c.group,
+                        w: c.w,
+                        key: c.key,
+                      ),
                   ],
                   rows: const [],
                 ),
@@ -1127,7 +1288,10 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
         rows.add([for (final c in cols) cell(c.key, it, cum)]);
       }
       pages.add([
-        const TextBlock('heading', 'Supporting drive record (LicenseLogger; not part of the official form)'),
+        const TextBlock(
+          'heading',
+          'Supporting drive record (LicenseLogger; not part of the official form)',
+        ),
         TableBlock(
           LogTable(
             title: '',
@@ -1137,7 +1301,8 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
               LogPanel(
                 title: '',
                 columns: [
-                  for (final c in cols) LogColumn(label: c.label, group: '', w: c.w, key: c.key),
+                  for (final c in cols)
+                    LogColumn(label: c.label, group: '', w: c.w, key: c.key),
                 ],
                 rows: rows,
               ),
@@ -1184,7 +1349,9 @@ LogDocument buildLogDocument(Layouts layouts, LogInput input) {
     disclaimer: d.text,
     disclaimerMode: d.mode,
     footer: '$name - prepared with LicenseLogger',
-    notes: isGeneric && generic != null ? [generic.detail, ...spec.notes] : spec.notes,
+    notes: isGeneric && generic != null
+        ? [generic.detail, ...spec.notes]
+        : spec.notes,
     unfillable: spec.unfillable,
     pages: [
       for (var i = 0; i < pages.length; i++)

@@ -26,9 +26,9 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
       await fn();
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not share: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not share: $e')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -41,14 +41,20 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
     final layouts = app.layouts;
     if (layouts == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Generate my log'), backgroundColor: Colors.transparent),
+        appBar: AppBar(
+          title: const Text('Generate my log'),
+          backgroundColor: Colors.transparent,
+        ),
         body: const Center(child: Text('Could not load log layouts.')),
       );
     }
     final input = logInputFromApp(app);
     if (input.stateCode.isEmpty) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Generate my log'), backgroundColor: Colors.transparent),
+        appBar: AppBar(
+          title: const Text('Generate my log'),
+          backgroundColor: Colors.transparent,
+        ),
         body: const Center(child: Text('Pick your state in profile first.')),
       );
     }
@@ -63,7 +69,10 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
         backgroundColor: Colors.transparent,
         title: Column(
           children: [
-            Text('Generate my log', style: llText(LL.fsLg, weight: FontWeight.w600)),
+            Text(
+              'Generate my log',
+              style: llText(LL.fsLg, weight: FontWeight.w600),
+            ),
             Text(
               doc.formLabel.isNotEmpty ? doc.formLabel : doc.stateName,
               style: llText(LL.fsSm, color: LL.textMuted),
@@ -79,7 +88,9 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  transfer ? Icons.description_rounded : Icons.description_outlined,
+                  transfer
+                      ? Icons.description_rounded
+                      : Icons.description_outlined,
                   color: LL.primary,
                   size: 22,
                 ),
@@ -88,9 +99,19 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(banner, style: llText(LL.fsSm, weight: FontWeight.w600)),
+                      Text(
+                        banner,
+                        style: llText(LL.fsSm, weight: FontWeight.w600),
+                      ),
                       const SizedBox(height: 4),
-                      Text(doc.disclaimer, style: llText(LL.fsSm, color: LL.textMuted, height: 1.4)),
+                      Text(
+                        doc.disclaimer,
+                        style: llText(
+                          LL.fsSm,
+                          color: LL.textMuted,
+                          height: 1.4,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -120,16 +141,33 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
               children: [
                 Text(
                   '${doc.stateName.toUpperCase()}${doc.formLabel.isNotEmpty ? '  |  ${doc.formLabel}' : ''}',
-                  style: llText(LL.fsXs, color: LL.textMuted, letterSpacing: 0.4),
+                  style: llText(
+                    LL.fsXs,
+                    color: LL.textMuted,
+                    letterSpacing: 0.4,
+                  ),
                 ),
                 if (doc.subtitle.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(doc.subtitle, style: llText(LL.fsXs, weight: FontWeight.w600, color: LL.textMuted)),
+                  Text(
+                    doc.subtitle,
+                    style: llText(
+                      LL.fsXs,
+                      weight: FontWeight.w600,
+                      color: LL.textMuted,
+                    ),
+                  ),
                 ],
                 const SizedBox(height: 4),
-                Text(doc.title, style: llText(LL.fsMd, weight: FontWeight.w700, height: 1.2)),
+                Text(
+                  doc.title,
+                  style: llText(LL.fsMd, weight: FontWeight.w700, height: 1.2),
+                ),
                 const SizedBox(height: 4),
-                Text(doc.disclaimer, style: llText(11, color: LL.primary, height: 1.35)),
+                Text(
+                  doc.disclaimer,
+                  style: llText(11, color: LL.primary, height: 1.35),
+                ),
                 const SizedBox(height: LL.s3),
                 for (final b in page.blocks) _BlockView(block: b),
                 const SizedBox(height: LL.s2),
@@ -155,8 +193,7 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
                 children: [
                   Text('NOTES ON THIS COPY', style: llLabel()),
                   const SizedBox(height: LL.s2),
-                  for (final u in doc.unfillable)
-                    _NoteLine('Left blank: $u'),
+                  for (final u in doc.unfillable) _NoteLine('Left blank: $u'),
                   for (final n in doc.notes) _NoteLine(n),
                 ],
               ),
@@ -177,7 +214,9 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
                     kind: BtnKind.secondary,
                     icon: Icons.table_chart_outlined,
                     expand: true,
-                    onPressed: _busy ? null : () => _run(() => shareLogCsv(input, doc)),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(() => shareLogCsv(input, doc)),
                   ),
                 ),
                 const SizedBox(width: LL.s3),
@@ -187,7 +226,11 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
                     'Export PDF',
                     icon: Icons.picture_as_pdf_outlined,
                     expand: true,
-                    onPressed: _busy ? null : () => _run(() => shareLogPdf(doc)),
+                    onPressed: _busy
+                        ? null
+                        : () => _run(
+                            () => shareLogPdf(doc, drives: input.drives),
+                          ),
                   ),
                 ),
               ],
@@ -200,7 +243,11 @@ class _GenerateLogScreenState extends State<GenerateLogScreen> {
 }
 
 class _PageChip extends StatelessWidget {
-  const _PageChip({required this.label, required this.selected, required this.onTap});
+  const _PageChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
   final String label;
   final bool selected;
   final VoidCallback onTap;
@@ -209,7 +256,9 @@ class _PageChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? LL.accent : LL.surface,
-      shape: StadiumBorder(side: BorderSide(color: selected ? LL.accent : LL.border)),
+      shape: StadiumBorder(
+        side: BorderSide(color: selected ? LL.accent : LL.border),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -266,15 +315,25 @@ class _BlockView extends StatelessWidget {
             children: [
               for (final it in items)
                 ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 140, maxWidth: 280),
+                  constraints: const BoxConstraints(
+                    minWidth: 140,
+                    maxWidth: 280,
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('${it.label} ', style: llText(11, color: LL.textMuted)),
+                      Text(
+                        '${it.label} ',
+                        style: llText(11, color: LL.textMuted),
+                      ),
                       Flexible(
                         child: Text(
                           it.value.isEmpty ? '________' : it.value,
-                          style: llText(11, weight: FontWeight.w600, color: LL.primary),
+                          style: llText(
+                            11,
+                            weight: FontWeight.w600,
+                            color: LL.primary,
+                          ),
                         ),
                       ),
                     ],
@@ -295,11 +354,28 @@ class _BlockView extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 4),
                   child: Row(
                     children: [
-                      Expanded(child: Text(it.label, style: llText(12, weight: FontWeight.w600))),
+                      Expanded(
+                        child: Text(
+                          it.label,
+                          style: llText(12, weight: FontWeight.w600),
+                        ),
+                      ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(border: Border.all(color: LL.borderStrong)),
-                        child: Text(it.value, style: llText(12, weight: FontWeight.w700, color: LL.primary)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          border: Border.all(color: LL.borderStrong),
+                        ),
+                        child: Text(
+                          it.value,
+                          style: llText(
+                            12,
+                            weight: FontWeight.w700,
+                            color: LL.primary,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -317,7 +393,10 @@ class _BlockView extends StatelessWidget {
         if (style == 'legend') {
           return Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(text, style: llText(11, color: LL.textMuted, height: 1.35)),
+            child: Text(
+              text,
+              style: llText(11, color: LL.textMuted, height: 1.35),
+            ),
           );
         }
         return Padding(
@@ -345,11 +424,18 @@ class _BlockView extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 2),
                         child: Text(
                           it.value,
-                          style: llText(12, weight: FontWeight.w600, color: LL.primary),
+                          style: llText(
+                            12,
+                            weight: FontWeight.w600,
+                            color: LL.primary,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 2),
-                      Text(it.label, style: llText(10, color: LL.textMuted, height: 1.25)),
+                      Text(
+                        it.label,
+                        style: llText(10, color: LL.textMuted, height: 1.25),
+                      ),
                     ],
                   ),
                 ),
@@ -361,11 +447,14 @@ class _BlockView extends StatelessWidget {
           width: double.infinity,
           margin: const EdgeInsets.only(bottom: 8),
           padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(border: Border.all(color: LL.text, width: 1.2)),
+          decoration: BoxDecoration(
+            border: Border.all(color: LL.text, width: 1.2),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (title.isNotEmpty) Text(title, style: llText(12, weight: FontWeight.w700)),
+              if (title.isNotEmpty)
+                Text(title, style: llText(12, weight: FontWeight.w700)),
               if (text.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(text, style: llText(11, height: 1.35)),
@@ -398,12 +487,19 @@ class _BlockView extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: const Color(0xFFF2F7FF),
-            border: Border.all(color: LL.primary, width: 1, strokeAlign: BorderSide.strokeAlignInside),
+            border: Border.all(
+              color: LL.primary,
+              width: 1,
+              strokeAlign: BorderSide.strokeAlignInside,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: llText(12, weight: FontWeight.w700, color: LL.primary)),
+              Text(
+                title,
+                style: llText(12, weight: FontWeight.w700, color: LL.primary),
+              ),
               const SizedBox(height: 4),
               Text(
                 items.map((i) => '${i.label}: ${i.value}').join('  |  '),
@@ -430,7 +526,10 @@ class _TablePreview extends StatelessWidget {
           if (table.title.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
-              child: Text(table.title, style: llText(LL.fsSm, weight: FontWeight.w700)),
+              child: Text(
+                table.title,
+                style: llText(LL.fsSm, weight: FontWeight.w700),
+              ),
             ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -439,7 +538,11 @@ class _TablePreview extends StatelessWidget {
               children: [
                 for (var i = 0; i < table.panels.length; i++) ...[
                   if (i > 0) const SizedBox(width: 10),
-                  _PanelTable(table: table, panel: table.panels[i], panelIndex: i),
+                  _PanelTable(
+                    table: table,
+                    panel: table.panels[i],
+                    panelIndex: i,
+                  ),
                 ],
               ],
             ),
@@ -451,7 +554,11 @@ class _TablePreview extends StatelessWidget {
 }
 
 class _PanelTable extends StatelessWidget {
-  const _PanelTable({required this.table, required this.panel, required this.panelIndex});
+  const _PanelTable({
+    required this.table,
+    required this.panel,
+    required this.panelIndex,
+  });
   final LogTable table;
   final LogPanel panel;
   final int panelIndex;
@@ -462,7 +569,9 @@ class _PanelTable extends StatelessWidget {
     final filled = panel.rows.length;
     final blank = (table.rowCount - filled).clamp(0, table.rowCount);
     final totalCells =
-        table.total != null && panelIndex < table.total!.cells.length ? table.total!.cells[panelIndex] : const <String>[];
+        table.total != null && panelIndex < table.total!.cells.length
+        ? table.total!.cells[panelIndex]
+        : const <String>[];
 
     TextStyle head = llText(9, weight: FontWeight.w700, height: 1.15);
     TextStyle cell = llText(10, color: LL.primary, height: 1.2);
@@ -491,7 +600,10 @@ class _PanelTable extends StatelessWidget {
         if (panel.title.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(panel.title, style: llText(11, weight: FontWeight.w700)),
+            child: Text(
+              panel.title,
+              style: llText(11, weight: FontWeight.w700),
+            ),
           ),
         Table(
           defaultColumnWidth: const IntrinsicColumnWidth(),
@@ -502,7 +614,9 @@ class _PanelTable extends StatelessWidget {
                   for (var i = 0; i < panel.columns.length; i++)
                     box(
                       Text(
-                        i == 0 || panel.columns[i].group != panel.columns[i - 1].group
+                        i == 0 ||
+                                panel.columns[i].group !=
+                                    panel.columns[i - 1].group
                             ? panel.columns[i].group
                             : '',
                         style: head,
@@ -538,8 +652,14 @@ class _PanelTable extends StatelessWidget {
                   for (var i = 0; i < panel.columns.length; i++)
                     box(
                       Text(
-                        i == 0 ? table.total!.label : (i < totalCells.length ? totalCells[i] : ''),
-                        style: llText(10, weight: FontWeight.w700, color: i == 0 ? LL.text : LL.primary),
+                        i == 0
+                            ? table.total!.label
+                            : (i < totalCells.length ? totalCells[i] : ''),
+                        style: llText(
+                          10,
+                          weight: FontWeight.w700,
+                          color: i == 0 ? LL.text : LL.primary,
+                        ),
                       ),
                       bg: LL.surface2,
                       last: i == panel.columns.length - 1,

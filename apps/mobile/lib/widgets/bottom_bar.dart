@@ -2,7 +2,12 @@ import 'package:flutter/material.dart';
 
 /// Bottom tab bar shared by the Student and Family shells.
 class LLBottomBar extends StatelessWidget {
-  const LLBottomBar({super.key, required this.index, required this.onTap, required this.items});
+  const LLBottomBar({
+    super.key,
+    required this.index,
+    required this.onTap,
+    required this.items,
+  });
   final int index;
   final ValueChanged<int> onTap;
   final List<(IconData, IconData, String)> items;
@@ -17,7 +22,12 @@ class LLBottomBar extends StatelessWidget {
         selectedIndex: index,
         onDestinationSelected: onTap,
         destinations: [
-          for (final (o, s, l) in items) NavigationDestination(icon: Icon(o), selectedIcon: Icon(s), label: l),
+          for (final (o, s, l) in items)
+            NavigationDestination(
+              icon: Icon(o),
+              selectedIcon: Icon(s),
+              label: l,
+            ),
         ],
       ),
     );

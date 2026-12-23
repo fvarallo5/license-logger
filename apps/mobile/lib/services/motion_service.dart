@@ -39,7 +39,9 @@ class MotionService extends ChangeNotifier {
   MotionService({this.useNative = true});
 
   static const _method = MethodChannel('com.ultraforge.licenselogger/motion');
-  static const _events = EventChannel('com.ultraforge.licenselogger/motion_events');
+  static const _events = EventChannel(
+    'com.ultraforge.licenselogger/motion_events',
+  );
 
   final bool useNative;
   final latch = VehicleLatch();

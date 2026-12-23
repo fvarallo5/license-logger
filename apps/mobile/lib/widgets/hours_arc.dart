@@ -24,7 +24,9 @@ class HoursArc extends StatelessWidget {
   Widget build(BuildContext context) {
     final clamped = hours.clamp(0, goal);
     final t = goal <= 0 ? 0.0 : clamped / goal;
-    final nightT = nightGoal <= 0 ? 0.0 : nightHours.clamp(0, nightGoal) / nightGoal;
+    final nightT = nightGoal <= 0
+        ? 0.0
+        : nightHours.clamp(0, nightGoal) / nightGoal;
     final hoursLabel = clamped == clamped.roundToDouble()
         ? clamped.toStringAsFixed(0)
         : clamped.toStringAsFixed(1);
@@ -122,11 +124,7 @@ class HoursArc extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w900,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: fg),
       ),
     );
   }

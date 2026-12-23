@@ -1,10 +1,32 @@
 import 'package:intl/intl.dart';
 
 const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _wdLong = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const _mo = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _wdLong = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+const _mo = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
-String fmtDate(DateTime d) => '${_wd[d.weekday - 1]}, ${_mo[d.month - 1]} ${d.day}';
+String fmtDate(DateTime d) =>
+    '${_wd[d.weekday - 1]}, ${_mo[d.month - 1]} ${d.day}';
 String fmtDateLong(DateTime d) => '${_mo[d.month - 1]} ${d.day}, ${d.year}';
 String fmtWeekday(DateTime d) => _wdLong[d.weekday - 1];
 String fmtWd(DateTime d) => _wd[d.weekday - 1];

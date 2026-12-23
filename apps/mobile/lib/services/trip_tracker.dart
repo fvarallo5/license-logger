@@ -38,6 +38,7 @@ class TripTracker {
   bool _background = false;
   bool _autoStarted = false;
   bool _paused = false;
+
   /// Tighter GPS while confirming a park so background auto-end still gets samples.
   bool _parkSampling = false;
   BatteryMode _batteryMode = BatteryMode.balanced;
@@ -45,6 +46,7 @@ class TripTracker {
   double? _lastHeadingDeg;
   DateTime? _lastPersistAt;
   DateTime? _startedAt;
+
   /// Bumps on start/stop so in-flight SharedPreferences writes can't revive a stopped trip.
   int _sessionEpoch = 0;
   final _restart = StreamRestartScheduler();
@@ -64,30 +66,30 @@ class TripTracker {
   double get currentMiles => _miles;
   int get positionCount => _positions.length;
   List<GeoPoint> get currentRoute => List.unmodifiable(
-        _positions.map((p) => GeoPoint(p.latitude, p.longitude)),
-      );
+    _positions.map((p) => GeoPoint(p.latitude, p.longitude)),
+  );
   BatteryMode get batteryMode => _batteryMode;
   DateTime? get startedAt => _startedAt;
   GpsSampleBand get sampleBand => _sampleBand;
 
   Future<String?> requestForegroundPermission() async {
     try {
-    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-    if (!serviceEnabled) {
-      return 'Please turn on Location Services';
-    }
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        return 'Please turn on Location Services';
+      }
 
-    var permission = await Geolocator.checkPermission();
-    if (permission == LocationPermission.denied) {
-      permission = await Geolocator.requestPermission();
-    }
-    if (permission == LocationPermission.denied) {
-      return 'Location permission denied';
-    }
-    if (permission == LocationPermission.deniedForever) {
-      return 'Location permission permanently denied. Enable in Settings.';
-    }
-    return null;
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied) {
+        return 'Location permission denied';
+      }
+      if (permission == LocationPermission.deniedForever) {
+        return 'Location permission permanently denied. Enable in Settings.';
+      }
+      return null;
     } catch (e) {
       if (e.toString().contains('MissingPluginException')) return null;
       return 'Location is unavailable.';
@@ -111,38 +113,38 @@ class TripTracker {
 
   Future<String?> requestBackgroundPermission() async {
     try {
-    final foregroundError = await requestForegroundPermission();
-    if (foregroundError != null) return foregroundError;
+      final foregroundError = await requestForegroundPermission();
+      if (foregroundError != null) return foregroundError;
 
-    if (Platform.isAndroid) {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.whileInUse) {
-        permission = await Geolocator.requestPermission();
+      if (Platform.isAndroid) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.whileInUse) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.always) return null;
+        return 'Background location is required for auto-track. Enable "Allow all the time" in Settings.';
       }
-      if (permission == LocationPermission.always) return null;
-      return 'Background location is required for auto-track. Enable "Allow all the time" in Settings.';
-    }
 
-    if (Platform.isIOS) {
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
+      if (Platform.isIOS) {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          return 'Location permission is required for background tracking.';
+        }
+        if (permission != LocationPermission.always) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.always) return null;
+        if (permission == LocationPermission.whileInUse) {
+          return 'Background tracking requires Always location. Enable it in Settings → LicenseLogger → Location → Always.';
+        }
         return 'Location permission is required for background tracking.';
       }
-      if (permission != LocationPermission.always) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.always) return null;
-      if (permission == LocationPermission.whileInUse) {
-        return 'Background tracking requires Always location. Enable it in Settings → LicenseLogger → Location → Always.';
-      }
-      return 'Location permission is required for background tracking.';
-    }
 
-    return null;
+      return null;
     } catch (e) {
       if (e.toString().contains('MissingPluginException')) return null;
       return 'Location is unavailable.';
@@ -239,24 +241,25 @@ class TripTracker {
 
     final settings = _buildSettings(background: background);
     try {
-    _subscription = Geolocator.getPositionStream(locationSettings: settings).listen(
-      (position) {
-        lastStreamError = null;
-        _restart.reset();
-        _onPosition(position);
-        onPosition?.call(position);
-      },
-      onError: (Object e) {
-        lastStreamError = e.toString();
-        _scheduleStreamRestart(background: background);
-      },
-      onDone: () {
-        if (_tracking) {
-          _scheduleStreamRestart(background: background);
-        }
-      },
-      cancelOnError: false,
-    );
+      _subscription = Geolocator.getPositionStream(locationSettings: settings)
+          .listen(
+            (position) {
+              lastStreamError = null;
+              _restart.reset();
+              _onPosition(position);
+              onPosition?.call(position);
+            },
+            onError: (Object e) {
+              lastStreamError = e.toString();
+              _scheduleStreamRestart(background: background);
+            },
+            onDone: () {
+              if (_tracking) {
+                _scheduleStreamRestart(background: background);
+              }
+            },
+            cancelOnError: false,
+          );
     } catch (e) {
       lastStreamError = e.toString();
     }
@@ -273,8 +276,7 @@ class TripTracker {
     final base = _batteryMode.activeLocationSettings;
 
     final filter = _activeDistanceFilter(base.distanceFilter);
-    final accuracy =
-        _parkSampling ? LocationAccuracy.medium : base.accuracy;
+    final accuracy = _parkSampling ? LocationAccuracy.medium : base.accuracy;
     final interval = _activeIntervalSeconds();
 
     if (Platform.isAndroid) {
@@ -365,8 +367,7 @@ class TripTracker {
         position.latitude,
         position.longitude,
       );
-      final dtMs =
-          position.timestamp.difference(last.timestamp).inMilliseconds;
+      final dtMs = position.timestamp.difference(last.timestamp).inMilliseconds;
 
       if (!shouldAcceptSegment(
         meters: meters,
@@ -455,7 +456,10 @@ class TripTracker {
       final speed = meters / (dtMs / 1000.0);
       if (speed > maxSpeedMps && meters > 80) return false;
       // Cellular / tunnel gap: keep the chord if implied speed is still driving.
-      if (dtMs >= 20000 && meters >= 40 && speed >= 4.0 && speed <= maxSpeedMps) {
+      if (dtMs >= 20000 &&
+          meters >= 40 &&
+          speed >= 4.0 &&
+          speed <= maxSpeedMps) {
         return true;
       }
     } else if (meters > 200) {

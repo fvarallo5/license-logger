@@ -31,6 +31,7 @@ class AutoDetectService extends ChangeNotifier {
 
   final Future<void> Function() onTripStarted;
   final Future<void> Function() onTripEnded;
+
   /// Idle GPS is running (locked-safe). Used to clear a stuck Live Activity.
   final void Function()? onIdleFix;
 
@@ -88,10 +89,13 @@ class AutoDetectService extends ChangeNotifier {
   double _stopDistanceMeters = 0;
   Position? _activeAnchor;
   double _activeDistanceMeters = 0;
+
   /// Last time we saw non-parked motion (for park watchdog when GPS goes quiet).
   DateTime? _lastMovingAt;
+
   /// Last sample looked parked (watchdog must not end highway trips on GPS silence).
   bool _lastSampleLookedParked = false;
+
   /// Wall-clock of last usable fix while trip-active (silence failsafe).
   DateTime? _lastAcceptedFixAt;
   BatteryMode _mode = BatteryMode.balanced;
@@ -108,15 +112,19 @@ class AutoDetectService extends ChangeNotifier {
   String? _pendingEndReason;
   DateTime? _lastHighSpeedAt;
   bool _appBackgrounded = false;
+
   /// Idle GPS often sleeps before the first drive of a session (cold start).
   bool _hadAutoTripThisSession = false;
+
   /// Real Bluetooth / CarPlay / Android Auto (never inferred from GPS speed).
   /// Linked: quicker start. Still linked: long park + long stitch.
   /// Radio dropped this trip: 12s stitch.
   bool carLinked = false;
   bool _sawCarLinkThisTrip = false;
+
   /// Native significant-change / motion can restart GPS while locked.
   bool nativeIdleWakeEnabled = false;
+
   /// Idle high-accuracy stream is off; cheap sensors own the wake.
   bool gpsAsleep = false;
   final GpsPowerStats powerStats = GpsPowerStats();
@@ -209,10 +217,7 @@ class AutoDetectService extends ChangeNotifier {
     if (!_monitoring || _tripActive) return;
     if (_subscription != null) return;
     unawaited(_restartStream());
-    _setPhase(
-      AutoDetectPhase.watching,
-      detail: 'Woke · $reason',
-    );
+    _setPhase(AutoDetectPhase.watching, detail: 'Woke · $reason');
   }
 
   bool get isMonitoring => _monitoring;
@@ -221,8 +226,7 @@ class AutoDetectService extends ChangeNotifier {
   /// Tighten GPS while parked so auto-end still gets background samples.
   bool get wantsParkSampling =>
       _tripActive &&
-      (_phase == AutoDetectPhase.confirmingStop ||
-          _lastSampleLookedParked);
+      (_phase == AutoDetectPhase.confirmingStop || _lastSampleLookedParked);
 
   /// Keep the GPS stream up even if a power gate flickers off.
   bool get holdWatchDespiteGate =>
@@ -250,7 +254,9 @@ class AutoDetectService extends ChangeNotifier {
     }
   }
 
-  Future<void> startMonitoring({BatteryMode mode = BatteryMode.balanced}) async {
+  Future<void> startMonitoring({
+    BatteryMode mode = BatteryMode.balanced,
+  }) async {
     _mode = mode;
     if (_monitoring) {
       if (_subscription == null && !_tripActive) {
@@ -287,23 +293,24 @@ class AutoDetectService extends ChangeNotifier {
     gpsAsleep = false;
     powerStats.markStreamOn();
     try {
-    _subscription = Geolocator.getPositionStream(
-      locationSettings: _idleLocationSettings(),
-    ).listen(
-      (position) {
-        _restart.reset();
-        _onPosition(position);
-      },
-      onError: (Object e) {
-        _statusDetail = 'Location error — retrying…';
-        notifyListeners();
-        _scheduleIdleStreamRestart();
-      },
-      onDone: () {
-        if (_monitoring && !_tripActive) _scheduleIdleStreamRestart();
-      },
-      cancelOnError: false,
-    );
+      _subscription =
+          Geolocator.getPositionStream(
+            locationSettings: _idleLocationSettings(),
+          ).listen(
+            (position) {
+              _restart.reset();
+              _onPosition(position);
+            },
+            onError: (Object e) {
+              _statusDetail = 'Location error — retrying…';
+              notifyListeners();
+              _scheduleIdleStreamRestart();
+            },
+            onDone: () {
+              if (_monitoring && !_tripActive) _scheduleIdleStreamRestart();
+            },
+            cancelOnError: false,
+          );
     } catch (e) {
       _statusDetail = 'Location error — retrying…';
       _scheduleIdleStreamRestart();
@@ -326,13 +333,15 @@ class AutoDetectService extends ChangeNotifier {
   /// Background-capable settings so watching continues when the app is not open.
   LocationSettings _idleLocationSettings() {
     final base = _mode.idleLocationSettings;
-    final confirming = _confirmSampling ||
-        _phase == AutoDetectPhase.confirmingStart;
-    final filter =
-        confirming ? _mode.confirmDistanceFilter : base.distanceFilter;
+    final confirming =
+        _confirmSampling || _phase == AutoDetectPhase.confirmingStart;
+    final filter = confirming
+        ? _mode.confirmDistanceFilter
+        : base.distanceFilter;
     // Confirming a start never pauses. After a trip (and while locked) don't
     // let iOS auto-pause — it often won't resume until TrekTrack is opened.
-    final pauseWhenStill = !confirming &&
+    final pauseWhenStill =
+        !confirming &&
         _mode.idlePauseLocationUpdatesAutomatically &&
         !_keepGpsAwake;
 
@@ -416,10 +425,7 @@ class AutoDetectService extends ChangeNotifier {
     _resetStopWindow();
     _resetActiveDistance();
     if (_monitoring) {
-      _setPhase(
-        AutoDetectPhase.watching,
-        detail: detail ?? 'Start skipped',
-      );
+      _setPhase(AutoDetectPhase.watching, detail: detail ?? 'Start skipped');
     } else {
       _setPhase(AutoDetectPhase.off);
     }
@@ -451,7 +457,10 @@ class AutoDetectService extends ChangeNotifier {
     _resetStopWindow();
     _resetActiveDistance();
     if (_monitoring) {
-      _setPhase(AutoDetectPhase.watching, detail: 'Cooldown before next auto-start');
+      _setPhase(
+        AutoDetectPhase.watching,
+        detail: 'Cooldown before next auto-start',
+      );
       if (nativeIdleWakeEnabled && !carLinked) {
         unawaited(_sleepIdleGps());
       } else {
@@ -539,7 +548,8 @@ class AutoDetectService extends ChangeNotifier {
     final now = DateTime.now();
     if (_cooldownUntil != null && now.isBefore(_cooldownUntil!)) {
       _lastPosition = position;
-      _statusDetail = 'Cooldown ${(_cooldownUntil!.difference(now).inSeconds)}s';
+      _statusDetail =
+          'Cooldown ${(_cooldownUntil!.difference(now).inSeconds)}s';
       notifyListeners();
       return;
     }
@@ -807,12 +817,7 @@ class AutoDetectService extends ChangeNotifier {
       return;
     }
 
-    if (_tryWalkToEnd(
-      walking: walking,
-      parked: true,
-      mature: true,
-      now: now,
-    )) {
+    if (_tryWalkToEnd(walking: walking, parked: true, mature: true, now: now)) {
       _lastPosition = position;
       return;
     }
@@ -842,10 +847,12 @@ class AutoDetectService extends ChangeNotifier {
     if (lastFix != null) {
       final silenceSec = now.difference(lastFix).inSeconds;
       final soft = _mode.gpsSilenceFailsafeSeconds;
-      final lastSlow = _lastSpeedMps == null ||
+      final lastSlow =
+          _lastSpeedMps == null ||
           _lastSpeedMps! <= _mode.stopSpeedMps ||
           _lastSampleLookedParked;
-      final recentlyFast = _lastHighSpeedAt != null &&
+      final recentlyFast =
+          _lastHighSpeedAt != null &&
           now.difference(_lastHighSpeedAt!) <
               Duration(seconds: _mode.gpsSilenceFailsafeSeconds + 60);
       // Cellular dropouts look like GPS silence while still rolling.
@@ -881,12 +888,7 @@ class AutoDetectService extends ChangeNotifier {
     // Strict park watchdog: last sample was crawl/stopped.
     if (!_lastSampleLookedParked) return false;
 
-    if (_tryWalkToEnd(
-      walking: walking,
-      parked: true,
-      mature: true,
-      now: now,
-    )) {
+    if (_tryWalkToEnd(walking: walking, parked: true, mature: true, now: now)) {
       return true;
     }
 
@@ -947,8 +949,7 @@ class AutoDetectService extends ChangeNotifier {
     final started = _pendingEndSince;
     if (started == null || _endInFlight || !_tripActive) return false;
     if (now.difference(started) < _stitchHold) {
-      final left =
-          _stitchHold.inSeconds - now.difference(started).inSeconds;
+      final left = _stitchHold.inSeconds - now.difference(started).inSeconds;
       _setPhase(
         AutoDetectPhase.confirmingStop,
         detail: 'Holding ${math.max(0, left)}s · stitch if you keep moving',
@@ -1061,7 +1062,9 @@ class AutoDetectService extends ChangeNotifier {
       current.latitude,
       current.longitude,
     );
-    final dtMs = current.timestamp.difference(previous.timestamp).inMilliseconds;
+    final dtMs = current.timestamp
+        .difference(previous.timestamp)
+        .inMilliseconds;
     if (dtMs <= 0) return reported >= 0 ? reported : 0;
     final derived = meters / (dtMs / 1000.0);
     if (derived > 90) return reported >= 0 ? reported : 0; // teleport

@@ -9,8 +9,12 @@ import 'package:flutter/services.dart';
 /// iOS: significant-change (cell / Wi-Fi). Android: network location with a
 /// large displacement. Car-link and Core Motion stay on their own channels.
 class IdleWakeService {
-  static const _method = MethodChannel('com.ultraforge.licenselogger/idle_wake');
-  static const _events = EventChannel('com.ultraforge.licenselogger/idle_wake_events');
+  static const _method = MethodChannel(
+    'com.ultraforge.licenselogger/idle_wake',
+  );
+  static const _events = EventChannel(
+    'com.ultraforge.licenselogger/idle_wake_events',
+  );
 
   void Function(String reason)? onWake;
 

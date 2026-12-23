@@ -66,11 +66,18 @@ class SettingsSheet extends StatelessWidget {
             const SizedBox(height: 8),
             SegmentedButton<LessonSeat>(
               segments: const [
-                ButtonSegment(value: LessonSeat.student, label: Text('Permit driver')),
-                ButtonSegment(value: LessonSeat.instructor, label: Text('Instructor')),
+                ButtonSegment(
+                  value: LessonSeat.student,
+                  label: Text('Permit driver'),
+                ),
+                ButtonSegment(
+                  value: LessonSeat.instructor,
+                  label: Text('Instructor'),
+                ),
               ],
               selected: {s.seat},
-              onSelectionChanged: (set) => state.updateSettings(s.copyWith(seat: set.first)),
+              onSelectionChanged: (set) =>
+                  state.updateSettings(s.copyWith(seat: set.first)),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -98,7 +105,9 @@ class SettingsSheet extends StatelessWidget {
                     : 'Needed so auto-track can sleep GPS until you drive',
               ),
               trailing: Icon(
-                state.activity.hasPermission ? Icons.check_circle_outline : Icons.chevron_right,
+                state.activity.hasPermission
+                    ? Icons.check_circle_outline
+                    : Icons.chevron_right,
               ),
               onTap: () => state.requestMotionPermission(),
             ),
@@ -107,9 +116,18 @@ class SettingsSheet extends StatelessWidget {
             const SizedBox(height: 8),
             SegmentedButton<BatteryMode>(
               segments: const [
-                ButtonSegment(value: BatteryMode.batterySaver, label: Text('Saver')),
-                ButtonSegment(value: BatteryMode.balanced, label: Text('Balanced')),
-                ButtonSegment(value: BatteryMode.accuracy, label: Text('Accuracy')),
+                ButtonSegment(
+                  value: BatteryMode.batterySaver,
+                  label: Text('Saver'),
+                ),
+                ButtonSegment(
+                  value: BatteryMode.balanced,
+                  label: Text('Balanced'),
+                ),
+                ButtonSegment(
+                  value: BatteryMode.accuracy,
+                  label: Text('Accuracy'),
+                ),
               ],
               selected: {state.battery.mode},
               onSelectionChanged: (set) => state.setBatteryMode(set.first),
@@ -129,8 +147,14 @@ class SettingsSheet extends StatelessWidget {
               title: const Text('Hour goal'),
               trailing: Text('${s.hourGoal.toStringAsFixed(0)} h'),
               onTap: () async {
-                final next = await _pickNumber(context, s.hourGoal, 'Hour goal');
-                if (next != null) state.updateSettings(s.copyWith(hourGoal: next));
+                final next = await _pickNumber(
+                  context,
+                  s.hourGoal,
+                  'Hour goal',
+                );
+                if (next != null) {
+                  state.updateSettings(s.copyWith(hourGoal: next));
+                }
               },
             ),
             ListTile(
@@ -138,8 +162,14 @@ class SettingsSheet extends StatelessWidget {
               title: const Text('Night hour goal'),
               trailing: Text('${s.nightGoal.toStringAsFixed(0)} h'),
               onTap: () async {
-                final next = await _pickNumber(context, s.nightGoal, 'Night goal');
-                if (next != null) state.updateSettings(s.copyWith(nightGoal: next));
+                final next = await _pickNumber(
+                  context,
+                  s.nightGoal,
+                  'Night goal',
+                );
+                if (next != null) {
+                  state.updateSettings(s.copyWith(nightGoal: next));
+                }
               },
             ),
             ListTile(
@@ -149,10 +179,17 @@ class SettingsSheet extends StatelessWidget {
               onTap: () async {
                 final picked = await showTimePicker(
                   context: context,
-                  initialTime: TimeOfDay(hour: s.nightStartsMinutes ~/ 60, minute: s.nightStartsMinutes % 60),
+                  initialTime: TimeOfDay(
+                    hour: s.nightStartsMinutes ~/ 60,
+                    minute: s.nightStartsMinutes % 60,
+                  ),
                 );
                 if (picked != null) {
-                  state.updateSettings(s.copyWith(nightStartsMinutes: picked.hour * 60 + picked.minute));
+                  state.updateSettings(
+                    s.copyWith(
+                      nightStartsMinutes: picked.hour * 60 + picked.minute,
+                    ),
+                  );
                 }
               },
             ),
@@ -163,10 +200,17 @@ class SettingsSheet extends StatelessWidget {
               onTap: () async {
                 final picked = await showTimePicker(
                   context: context,
-                  initialTime: TimeOfDay(hour: s.nightEndsMinutes ~/ 60, minute: s.nightEndsMinutes % 60),
+                  initialTime: TimeOfDay(
+                    hour: s.nightEndsMinutes ~/ 60,
+                    minute: s.nightEndsMinutes % 60,
+                  ),
                 );
                 if (picked != null) {
-                  state.updateSettings(s.copyWith(nightEndsMinutes: picked.hour * 60 + picked.minute));
+                  state.updateSettings(
+                    s.copyWith(
+                      nightEndsMinutes: picked.hour * 60 + picked.minute,
+                    ),
+                  );
                 }
               },
             ),
@@ -190,7 +234,11 @@ class SettingsSheet extends StatelessWidget {
   }
 }
 
-Future<double?> _pickNumber(BuildContext context, double current, String label) async {
+Future<double?> _pickNumber(
+  BuildContext context,
+  double current,
+  String label,
+) async {
   final controller = TextEditingController(text: current.toStringAsFixed(0));
   return showDialog<double>(
     context: context,
@@ -202,9 +250,13 @@ Future<double?> _pickNumber(BuildContext context, double current, String label) 
         autofocus: true,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, double.tryParse(controller.text.trim())),
+          onPressed: () =>
+              Navigator.pop(context, double.tryParse(controller.text.trim())),
           child: const Text('Save'),
         ),
       ],

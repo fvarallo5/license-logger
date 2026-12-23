@@ -16,7 +16,10 @@ class TrackScreen extends StatelessWidget {
     final state = context.watch<AppState>();
     final live = state.live;
     final scheme = Theme.of(context).colorScheme;
-    final mapped = state.lessons.where((l) => l.hasMapGeometry).take(8).toList();
+    final mapped = state.lessons
+        .where((l) => l.hasMapGeometry)
+        .take(8)
+        .toList();
     return Scaffold(
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -52,21 +55,25 @@ class TrackScreen extends StatelessWidget {
                     live == null
                         ? 'Ready to log hours'
                         : live.kind == DriveKind.instruction
-                            ? 'Logging instruction'
-                            : 'Logging a practice drive',
+                        ? 'Logging instruction'
+                        : 'Logging a practice drive',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
                     live == null ? '0:00' : formatDuration(state.liveElapsed),
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     live == null
                         ? formatMiles(0)
                         : '${formatMiles(state.liveMiles)} · ${formatHours(state.liveCreditedHours)} counts',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -74,13 +81,21 @@ class TrackScreen extends StatelessWidget {
                         ? 'Hours are the time on the clock. Miles are recorded with the drive.'
                         : 'Miles are recorded. Hours follow the clock.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
                   ),
                   const SizedBox(height: 14),
                   SegmentedButton<DriveKind>(
                     segments: const [
-                      ButtonSegment(value: DriveKind.practice, label: Text('Practice')),
-                      ButtonSegment(value: DriveKind.instruction, label: Text('Instruction')),
+                      ButtonSegment(
+                        value: DriveKind.practice,
+                        label: Text('Practice'),
+                      ),
+                      ButtonSegment(
+                        value: DriveKind.instruction,
+                        label: Text('Instruction'),
+                      ),
                     ],
                     selected: {live?.kind ?? state.nextKind},
                     onSelectionChanged: live != null
@@ -93,9 +108,13 @@ class TrackScreen extends StatelessWidget {
                     height: 52,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: live == null ? AppColors.primary : scheme.error,
+                        backgroundColor: live == null
+                            ? AppColors.primary
+                            : scheme.error,
                       ),
-                      onPressed: live == null ? () => state.startLesson() : () => state.endLesson(),
+                      onPressed: live == null
+                          ? () => state.startLesson()
+                          : () => state.endLesson(),
                       child: Text(live == null ? 'Start drive' : 'End drive'),
                     ),
                   ),
@@ -130,4 +149,3 @@ class TrackScreen extends StatelessWidget {
     );
   }
 }
-

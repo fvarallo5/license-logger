@@ -72,20 +72,44 @@ class LL {
   static const green = success;
   static const yellow = accent;
 
-  static const s1 = 4.0, s2 = 8.0, s3 = 12.0, s4 = 16.0, s5 = 24.0, s6 = 32.0, s7 = 48.0;
+  static const s1 = 4.0,
+      s2 = 8.0,
+      s3 = 12.0,
+      s4 = 16.0,
+      s5 = 24.0,
+      s6 = 32.0,
+      s7 = 48.0;
   static const rSm = 8.0, rMd = 12.0, rLg = 18.0, rPill = 999.0;
-  static const fsXs = 12.0, fsSm = 14.0, fsMd = 16.0, fsLg = 18.0, fsXl = 22.0, fs2xl = 28.0, fs3xl = 40.0;
+  static const fsXs = 12.0,
+      fsSm = 14.0,
+      fsMd = 16.0,
+      fsLg = 18.0,
+      fsXl = 22.0,
+      fs2xl = 28.0,
+      fs3xl = 40.0;
   static const sans = 'Geist';
   static const mono = 'GeistMono';
 
-  static const shadowSm = [BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1))];
+  static const shadowSm = [
+    BoxShadow(color: Color(0x0F000000), blurRadius: 2, offset: Offset(0, 1)),
+  ];
   static const shadowMd = [
     BoxShadow(color: Color(0x0D000000), blurRadius: 2, offset: Offset(0, 1)),
-    BoxShadow(color: Color(0x24132033), blurRadius: 24, spreadRadius: -8, offset: Offset(0, 8)),
+    BoxShadow(
+      color: Color(0x24132033),
+      blurRadius: 24,
+      spreadRadius: -8,
+      offset: Offset(0, 8),
+    ),
   ];
   static const glowPrimary = [
     BoxShadow(color: Color(0x591156C1), spreadRadius: 1),
-    BoxShadow(color: Color(0x731156C1), blurRadius: 32, spreadRadius: -8, offset: Offset(0, 8)),
+    BoxShadow(
+      color: Color(0x731156C1),
+      blurRadius: 32,
+      spreadRadius: -8,
+      offset: Offset(0, 8),
+    ),
   ];
 
   static const durFast = Duration(milliseconds: 120);
@@ -114,8 +138,12 @@ TextStyle llText(
   );
 }
 
-TextStyle llLabel({Color color = LL.textMuted}) =>
-    llText(LL.fsXs, weight: FontWeight.w600, color: color, letterSpacing: 0.06 * LL.fsXs);
+TextStyle llLabel({Color color = LL.textMuted}) => llText(
+  LL.fsXs,
+  weight: FontWeight.w600,
+  color: color,
+  letterSpacing: 0.06 * LL.fsXs,
+);
 
 class AppRadii {
   static const md = 14.0;
@@ -125,75 +153,77 @@ class AppRadii {
 
 class AppTheme {
   static ThemeData light() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.light,
-    ).copyWith(
-      primary: AppColors.primary,
-      onPrimary: AppColors.onPrimary,
-      secondary: AppColors.accent,
-      onSecondary: AppColors.text,
-      tertiary: AppColors.success,
-      surface: AppColors.bg,
-      onSurface: AppColors.text,
-      onSurfaceVariant: AppColors.textMuted,
-      outline: AppColors.border,
-      outlineVariant: AppColors.border,
-      error: AppColors.danger,
-      surfaceContainerLowest: AppColors.surface,
-      surfaceContainerHighest: const Color(0xFFE4EAF1),
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          secondary: AppColors.accent,
+          onSecondary: AppColors.text,
+          tertiary: AppColors.success,
+          surface: AppColors.bg,
+          onSurface: AppColors.text,
+          onSurfaceVariant: AppColors.textMuted,
+          outline: AppColors.border,
+          outlineVariant: AppColors.border,
+          error: AppColors.danger,
+          surfaceContainerLowest: AppColors.surface,
+          surfaceContainerHighest: const Color(0xFFE4EAF1),
+        );
     return _base(scheme, Brightness.light);
   }
 
   static ThemeData dark() {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.dark,
-    ).copyWith(
-      primary: AppColors.primaryDark,
-      onPrimary: AppColors.onPrimaryDark,
-      secondary: AppColors.accentDark,
-      onSecondary: AppColors.text,
-      tertiary: AppColors.successDark,
-      surface: AppColors.bgDark,
-      onSurface: AppColors.textDark,
-      onSurfaceVariant: AppColors.textMutedDark,
-      outline: AppColors.borderDark,
-      outlineVariant: AppColors.borderDark,
-      error: const Color(0xFFFA6863),
-      surfaceContainerLowest: AppColors.surfaceDark,
-      surfaceContainerHighest: AppColors.borderDark,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          brightness: Brightness.dark,
+        ).copyWith(
+          primary: AppColors.primaryDark,
+          onPrimary: AppColors.onPrimaryDark,
+          secondary: AppColors.accentDark,
+          onSecondary: AppColors.text,
+          tertiary: AppColors.successDark,
+          surface: AppColors.bgDark,
+          onSurface: AppColors.textDark,
+          onSurfaceVariant: AppColors.textMutedDark,
+          outline: AppColors.borderDark,
+          outlineVariant: AppColors.borderDark,
+          error: const Color(0xFFFA6863),
+          surfaceContainerLowest: AppColors.surfaceDark,
+          surfaceContainerHighest: AppColors.borderDark,
+        );
     return _base(scheme, Brightness.dark);
   }
 
   static ThemeData _base(ColorScheme scheme, Brightness brightness) {
-    final text = (brightness == Brightness.dark
-            ? Typography.whiteMountainView
-            : Typography.blackMountainView)
-        .apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    );
+    final text =
+        (brightness == Brightness.dark
+                ? Typography.whiteMountainView
+                : Typography.blackMountainView)
+            .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     return ThemeData(
       colorScheme: scheme,
       useMaterial3: true,
       brightness: brightness,
       fontFamily: LL.sans,
       scaffoldBackgroundColor: scheme.surface,
-      textTheme: text.apply(fontFamily: LL.sans).copyWith(
-        titleLarge: text.titleLarge?.copyWith(
-          fontFamily: LL.sans,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.6,
-        ),
-        headlineSmall: text.headlineSmall?.copyWith(
-          fontFamily: LL.sans,
-          fontWeight: FontWeight.w700,
-          letterSpacing: -0.8,
-        ),
-      ),
+      textTheme: text
+          .apply(fontFamily: LL.sans)
+          .copyWith(
+            titleLarge: text.titleLarge?.copyWith(
+              fontFamily: LL.sans,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+            ),
+            headlineSmall: text.headlineSmall?.copyWith(
+              fontFamily: LL.sans,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.8,
+            ),
+          ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: LL.surface.withValues(alpha: 0.94),
         surfaceTintColor: Colors.transparent,
@@ -221,7 +251,9 @@ class AppTheme {
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

@@ -6,9 +6,27 @@ void main() {
     final latch = VehicleLatch(hold: const Duration(seconds: 45));
     final t0 = DateTime(2026, 1, 1, 12);
     expect(latch.apply(rawInVehicle: true, now: t0), isTrue);
-    expect(latch.apply(rawInVehicle: false, now: t0.add(const Duration(seconds: 10))), isTrue);
-    expect(latch.apply(rawInVehicle: false, now: t0.add(const Duration(seconds: 54))), isTrue);
-    expect(latch.apply(rawInVehicle: false, now: t0.add(const Duration(seconds: 55))), isFalse);
+    expect(
+      latch.apply(
+        rawInVehicle: false,
+        now: t0.add(const Duration(seconds: 10)),
+      ),
+      isTrue,
+    );
+    expect(
+      latch.apply(
+        rawInVehicle: false,
+        now: t0.add(const Duration(seconds: 54)),
+      ),
+      isTrue,
+    );
+    expect(
+      latch.apply(
+        rawInVehicle: false,
+        now: t0.add(const Duration(seconds: 55)),
+      ),
+      isFalse,
+    );
   });
 
   test('automotive sample re-arms the latch', () {
@@ -16,8 +34,17 @@ void main() {
     final t0 = DateTime(2026, 1, 1, 12);
     latch.apply(rawInVehicle: true, now: t0);
     latch.apply(rawInVehicle: false, now: t0.add(const Duration(seconds: 40)));
-    expect(latch.apply(rawInVehicle: true, now: t0.add(const Duration(seconds: 41))), isTrue);
-    expect(latch.apply(rawInVehicle: false, now: t0.add(const Duration(seconds: 50))), isTrue);
+    expect(
+      latch.apply(rawInVehicle: true, now: t0.add(const Duration(seconds: 41))),
+      isTrue,
+    );
+    expect(
+      latch.apply(
+        rawInVehicle: false,
+        now: t0.add(const Duration(seconds: 50)),
+      ),
+      isTrue,
+    );
   });
 
   test('native map sets in-vehicle through the latch', () async {
