@@ -49,6 +49,9 @@ class AppState extends ChangeNotifier {
     this.activity.addListener(_onPowerGateChanged);
     created.addListener(_safeNotify);
     this.gps.onPosition = _onGpsPosition;
+    _sessionSub = auth.sessionChanges.listen((user) {
+      if (user != null) unawaited(refreshAccount());
+    }, onError: (_) {});
     _idleWake.onWake = (reason) {
       if (this.activity.inVehicle) created.wakeFromNative('motion');
       created.wakeFromNative(reason);
@@ -108,6 +111,7 @@ class AppState extends ChangeNotifier {
 
   Timer? _tick;
   Timer? _syncTimer;
+  StreamSubscription<AuthUser?>? _sessionSub;
   bool _stopInFlight = false;
 
   NightClock get clock => NightClock.fromSettings(settings);
@@ -783,6 +787,7 @@ class AppState extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(_sessionSub?.cancel());
     activity.removeListener(_onPowerGateChanged);
     autoDetect.removeListener(_safeNotify);
     _tick?.cancel();

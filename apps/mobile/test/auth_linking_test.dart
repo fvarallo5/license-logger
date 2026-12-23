@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -20,6 +21,34 @@ import 'helpers.dart';
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+  });
+
+  test('Android Apple waits until a session exists', () async {
+    final opened = waitForAppleSession(
+      opened: true,
+      sessionReady: false,
+      sessionArrived: Stream.fromIterable([false, true]),
+    );
+    await opened;
+    await waitForAppleSession(
+      opened: true,
+      sessionReady: true,
+      sessionArrived: const Stream.empty(),
+    );
+    await expectLater(
+      waitForAppleSession(
+        opened: false,
+        sessionReady: false,
+        sessionArrived: const Stream.empty(),
+      ),
+      throwsA(
+        isA<Exception>().having(
+          (error) => error.toString(),
+          'message',
+          contains('could not open'),
+        ),
+      ),
+    );
   });
 
   test('Android Sign in with Apple returns to the app scheme', () {
@@ -72,6 +101,44 @@ void main() {
     expect(find.text('Sign in with Apple'), findsOneWidget);
     state.dispose();
   });
+
+  testWidgets(
+    'Apple launch returns before a user exists, then the session leaves Sign in',
+    (tester) async {
+      final auth = FakeAuth()..appleLaunchesBeforeSession = true;
+      final state = AppState(
+        store: MemoryStore(settings: sampleStudent()),
+        gps: FakeTripTracker(),
+        auth: auth,
+      );
+      await loadForWidget(state);
+      await tester.pumpWidget(LicenseLoggerApp(state: state));
+      expect(find.text('Sign in with Apple'), findsOneWidget);
+
+      await tester.tap(find.text('Sign in with Apple'));
+      await tester.pump();
+      expect(auth.user, isNull);
+      expect(find.text('Sign in with Apple'), findsOneWidget);
+
+      auth.students = [
+        const PhoneStudent(
+          id: 'student-1',
+          firstName: 'Ava',
+          lastName: 'Lopez',
+          relation: 'self',
+          canSign: false,
+          schoolId: 'school-1',
+          schoolName: 'Green Light',
+        ),
+      ];
+      auth.arrive(const AuthUser(id: 'user-1', email: 'ava@example.com'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Sign in with Apple'), findsNothing);
+      expect(find.text('Home'), findsOneWidget);
+      state.dispose();
+    },
+  );
 
   testWidgets(
     'starting independent leaves the link screen and keeps the student',
@@ -254,12 +321,23 @@ class FakeAuth implements AuthGateway {
   Map<String, dynamic> claimResult = const {'status': 'invalid'};
   String? joinedCode;
   int deletes = 0;
+  bool appleLaunchesBeforeSession = false;
+  final _sessions = StreamController<AuthUser?>.broadcast();
 
   @override
   bool get cloudOn => true;
 
   @override
   AuthUser? get currentUser => user;
+
+  @override
+  Stream<AuthUser?> get sessionChanges => _sessions.stream;
+
+  /// The browser has come back and a session now exists.
+  void arrive(AuthUser next) {
+    user = next;
+    _sessions.add(next);
+  }
 
   @override
   Future<String?> signInWithPassword(String email, String password) async {
@@ -274,6 +352,7 @@ class FakeAuth implements AuthGateway {
   @override
   Future<String?> signInWithApple() async {
     calls.add('apple');
+    if (appleLaunchesBeforeSession) return null;
     return 'Apple check only';
   }
 

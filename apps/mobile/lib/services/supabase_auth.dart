@@ -32,6 +32,22 @@ class SupabaseAuthGateway implements AuthGateway {
   }
 
   @override
+  Stream<AuthUser?> get sessionChanges {
+    final client = _client;
+    if (client == null) return const Stream.empty();
+    return client.auth.onAuthStateChange
+        .where(
+          (state) =>
+              state.event == AuthChangeEvent.signedIn &&
+              state.session?.user != null,
+        )
+        .map((state) {
+          final user = state.session!.user;
+          return AuthUser(id: user.id, email: user.email);
+        });
+  }
+
+  @override
   Future<String?> signInWithPassword(String email, String password) {
     return _auth(() async {
       final client = _needClient();
@@ -63,13 +79,20 @@ class SupabaseAuthGateway implements AuthGateway {
       // /auth/v1/callback does not return the identity token to the app.
       // The app scheme is the redirect already allowed in config.toml.
       if (appleSignInUsesAppRedirect(android: !kIsWeb && Platform.isAndroid)) {
-        final opened = await _needClient().auth.signInWithOAuth(
+        final client = _needClient();
+        final opened = await client.auth.signInWithOAuth(
           OAuthProvider.apple,
           redirectTo: appleAndroidRedirect,
         );
-        if (!opened) {
-          throw const AuthException('Apple sign-in could not open.');
-        }
+        // signInWithOAuth returns when the browser opens. The session
+        // arrives later on onAuthStateChange.
+        await waitForAppleSession(
+          opened: opened,
+          sessionReady: client.auth.currentSession != null,
+          sessionArrived: client.auth.onAuthStateChange.map(
+            (state) => state.session != null,
+          ),
+        );
         return;
       }
       final rawNonce = _nonce();
@@ -302,6 +325,22 @@ class SupabaseAuthGateway implements AuthGateway {
 
 /// Android Sign in with Apple returns to the app. Not `/auth/v1/callback`.
 const appleAndroidRedirect = 'com.ultraforge.licenselogger://login-callback';
+
+/// Finish Android Apple only once a session exists.
+///
+/// [opened] is the browser launch. [sessionReady] is a session that is already
+/// on the client. Otherwise this waits until [sessionArrived] says one exists.
+Future<void> waitForAppleSession({
+  required bool opened,
+  required bool sessionReady,
+  required Stream<bool> sessionArrived,
+}) async {
+  if (!opened) {
+    throw const AuthException('Apple sign-in could not open.');
+  }
+  if (sessionReady) return;
+  await sessionArrived.firstWhere((ready) => ready);
+}
 
 /// Android uses [appleAndroidRedirect]. Other platforms use the identity token.
 bool appleSignInUsesAppRedirect({required bool android}) => android;

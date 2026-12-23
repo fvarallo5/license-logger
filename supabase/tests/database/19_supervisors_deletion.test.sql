@@ -423,6 +423,11 @@ select is(
   'skills on the signed drive stay'
 );
 select is(
+  (select added_by from drive_skills where drive_id = '71000000-0000-4000-8000-0000000000a1'),
+  null,
+  'the kept skill no longer points at the deleted sign-in'
+);
+select is(
   (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a2'),
   0,
   'the unsigned drive is deleted'
@@ -444,6 +449,18 @@ select is(
   0,
   'family links for the deleted student are removed'
 );
+-- A stored apply can still leave the user columns set. The retry must clear
+-- them. The guards are off only so this test can put the columns back.
+alter table public.drives disable trigger drives_before_write;
+alter table public.drive_skills disable trigger drive_skills_guard;
+update public.drives
+   set created_by = '00000000-0000-4000-8000-0000000000a1'
+ where id = '71000000-0000-4000-8000-0000000000a1';
+update public.drive_skills
+   set added_by = '00000000-0000-4000-8000-0000000000a1'
+ where drive_id = '71000000-0000-4000-8000-0000000000a1';
+alter table public.drives enable trigger drives_before_write;
+alter table public.drive_skills enable trigger drive_skills_guard;
 select is(
   (apply_account_deletion('00000000-0000-4000-8000-0000000000a1') ->> 'applied'),
   'true',
@@ -453,6 +470,45 @@ select is(
   (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a1'),
   1,
   'applying again does not remove the signed drive'
+);
+select is(
+  (select created_by from drives where id = '71000000-0000-4000-8000-0000000000a1'),
+  null,
+  'applying again clears created_by'
+);
+select is(
+  (select added_by from drive_skills where drive_id = '71000000-0000-4000-8000-0000000000a1'),
+  null,
+  'applying again clears added_by'
+);
+select is(
+  (select count(*)::int from drive_skills where drive_id = '71000000-0000-4000-8000-0000000000a1'),
+  1,
+  'applying again keeps the skill row'
+);
+select lives_ok(
+  $$ delete from auth.users where id = '00000000-0000-4000-8000-0000000000a1' $$,
+  'removing Nia sign-in leaves the signed drive'
+);
+select is(
+  (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a1'),
+  1,
+  'Nia signed drive stays after the sign-in is removed'
+);
+select is(
+  (select count(*)::int from drive_skills where drive_id = '71000000-0000-4000-8000-0000000000a1'),
+  1,
+  'Nia skill row stays after the sign-in is removed'
+);
+select is(
+  (select created_by from drives where id = '71000000-0000-4000-8000-0000000000a1'),
+  null,
+  'Nia created_by stays null after the sign-in is removed'
+);
+select is(
+  (select added_by from drive_skills where drive_id = '71000000-0000-4000-8000-0000000000a1'),
+  null,
+  'Nia added_by stays null after the sign-in is removed'
 );
 select finish_account_deletion('00000000-0000-4000-8000-0000000000a1');
 select ok(
@@ -703,6 +759,25 @@ select ok(
   (select supervisor_name is not null and char_length(supervisor_name) > 0
      from drive_signoffs where drive_id = '71000000-0000-4000-8000-0000000000a5'),
   'the signature keeps a name'
+);
+select is(
+  (select created_by from drives where id = '71000000-0000-4000-8000-0000000000a5'),
+  null,
+  'Fran created_by is cleared on the drive she logged'
+);
+select lives_ok(
+  $$ delete from auth.users where id = '00000000-0000-4000-8000-0000000000a3' $$,
+  'removing Fran sign-in leaves the signed drive'
+);
+select is(
+  (select count(*)::int from drives where id = '71000000-0000-4000-8000-0000000000a5'),
+  1,
+  'Fran signed drive stays after the sign-in is removed'
+);
+select is(
+  (select created_by from drives where id = '71000000-0000-4000-8000-0000000000a5'),
+  null,
+  'Fran created_by stays null after the sign-in is removed'
 );
 
 -- ---------------------------------------------------------------- staff

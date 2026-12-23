@@ -60,6 +60,17 @@ begin
     if tg_op = 'DELETE' and pg_trigger_depth() > 1 then
       return old;
     end if;
+    -- Account deletion nulls added_by while the flag is on. The auth user
+    -- is removed later, and ON DELETE SET NULL would update this locked row.
+    if tg_op = 'UPDATE'
+       and current_setting('ll.account_deletion', true) = 'on'
+       and new.added_by is null
+       and new.drive_id is not distinct from old.drive_id
+       and new.skill_id is not distinct from old.skill_id
+       and new.created_at is not distinct from old.created_at
+    then
+      return new;
+    end if;
     raise exception 'This drive is signed and locked' using errcode = '42501';
   end if;
   if tg_op <> 'DELETE' and current_user in ('authenticated', 'anon') then
@@ -418,6 +429,15 @@ begin
     select 1 from private.account_deletions d
      where d.user_id = p_user_id and d.summary ->> 'applied' = 'true'
   ) then
+    -- A retry still has to clear these. The stored summary is returned
+    -- either way, and the auth delete runs in a later transaction.
+    perform set_config('ll.account_deletion', 'on', true);
+    update public.drives
+       set created_by = null
+     where created_by = p_user_id;
+    update public.drive_skills
+       set added_by = null
+     where added_by = p_user_id;
     return (select d.summary from private.account_deletions d where d.user_id = p_user_id);
   end if;
 
@@ -533,10 +553,6 @@ begin
              select 1 from public.drive_signoffs g where g.supervisor_id = sp.id
            );
         delete from public.family_links f where f.student_id = learner.id;
-        update public.drives d
-           set created_by = null
-         where d.student_id = learner.id
-           and d.created_by = p_user_id;
         update public.students
            set user_id = null
          where id = learner.id;
@@ -555,6 +571,14 @@ begin
     delete from public.device_push_tokens where user_id = p_user_id;
     delete from public.school_members where user_id = p_user_id;
     delete from public.profiles where id = p_user_id;
+    -- Every row this user still owns, including a drive logged for someone
+    -- else. ON DELETE SET NULL runs later, with the flag off.
+    update public.drives
+       set created_by = null
+     where created_by = p_user_id;
+    update public.drive_skills
+       set added_by = null
+     where added_by = p_user_id;
   end if;
 
   return jsonb_build_object(

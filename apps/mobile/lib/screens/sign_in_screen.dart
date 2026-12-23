@@ -31,7 +31,11 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     final error = await call();
     if (!mounted) return;
-    if (error == null) await context.read<AppState>().refreshAccount();
+    // Android Apple can return before currentUser exists. The session event
+    // calls refreshAccount once the user is actually signed in.
+    if (error == null && context.read<AppState>().auth.currentUser != null) {
+      await context.read<AppState>().refreshAccount();
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;

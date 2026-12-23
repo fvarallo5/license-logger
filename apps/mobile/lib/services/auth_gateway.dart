@@ -159,6 +159,10 @@ abstract class AuthGateway {
 
   AuthUser? get currentUser;
 
+  /// A sign-in session arrived. Android Sign in with Apple opens the browser
+  /// and the session shows up here, after that launch has already returned.
+  Stream<AuthUser?> get sessionChanges;
+
   Future<String?> signInWithPassword(String email, String password);
 
   Future<String?> signUpWithPassword(String email, String password);
@@ -212,6 +216,9 @@ class LocalAuthGateway implements AuthGateway {
 
   @override
   AuthUser? get currentUser => null;
+
+  @override
+  Stream<AuthUser?> get sessionChanges => const Stream.empty();
 
   @override
   Future<String?> signInWithPassword(String email, String password) async =>
