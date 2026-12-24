@@ -396,6 +396,57 @@ void main() {
       await harness.db.close();
     },
   );
+
+  test(
+    'a queued sign-off stays queued when the same drive is saved again',
+    () async {
+      final harness = await _open(dir);
+      final lesson = _done();
+      final points = const [GeoPoint(38, -122), GeoPoint(38.01, -122.01)];
+      await harness.store.saveLessons(
+        [lesson],
+        fullRoutes: {lesson.id: points},
+      );
+      expect((await harness.db.stored(lesson.id))!.syncState, 'queued');
+
+      const skill = '8c5af339-51aa-5b6f-b23d-eb6193ce0aba';
+      await harness.sync.queueSignoff(
+        driveId: lesson.id,
+        skillIds: const [skill],
+        sign: {
+          'drive_id': lesson.id,
+          'method': 'on_device',
+          'supervisor_id': '40000000-0000-4000-8000-000000000001',
+          'initials': 'AL',
+          'signer_name': 'Ana Lopez',
+        },
+      );
+
+      await harness.store.saveLessons(
+        [lesson],
+        fullRoutes: {lesson.id: points},
+      );
+      expect((await harness.db.stored(lesson.id))!.syncState, 'queued');
+
+      final pending = await harness.db.pendingOutbox(force: true, nowMs: 0);
+      final mine = pending.where((item) => item.driveId == lesson.id);
+      expect(mine.map((item) => item.op), containsAll(['skills', 'sign']));
+      final skills = mine.firstWhere((item) => item.op == 'skills');
+      final sign = mine.firstWhere((item) => item.op == 'sign');
+      expect(skills.state, 'queued');
+      expect(sign.state, 'queued');
+      expect(skills.chunkNo, skillsOutboxChunk);
+      expect(sign.chunkNo, signOutboxChunk);
+      expect(jsonDecode(skills.payload)['skill_ids'], [skill]);
+      expect(jsonDecode(sign.payload)['method'], 'on_device');
+      expect(
+        mine.where((item) => item.op == 'chunk'),
+        isNotEmpty,
+        reason: 'two route points still queue a route chunk',
+      );
+      await harness.db.close();
+    },
+  );
 }
 
 class _Harness {

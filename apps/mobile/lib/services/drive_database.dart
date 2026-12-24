@@ -439,9 +439,11 @@ class DriveDatabase {
           );
         } else {
           final marks = List.filled(keepChunks.length, '?').join(', ');
+          // Skills (100000) and sign (100001) share this table. Drop only
+          // route chunks that are no longer in the path.
           await txn.delete(
             'outbox',
-            where: 'drive_id = ? and chunk_no not in ($marks)',
+            where: "drive_id = ? and op = 'chunk' and chunk_no not in ($marks)",
             whereArgs: [lesson.id, ...keepChunks],
           );
         }
