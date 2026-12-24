@@ -29,6 +29,10 @@ class Lesson {
     this.serverNightMinutes,
     this.signerName,
     this.serverReason,
+    this.skillIds = const [],
+    this.skillLabels = const [],
+    this.signoffMethod,
+    this.familyRequested = false,
   });
 
   final String id;
@@ -46,13 +50,22 @@ class Lesson {
   final List<GeoPoint> route;
   final String endLabel;
 
-  /// Filled from the server on pull. Kept off [toJson] so a retry does not
-  /// treat a sign-off change as a new drive body.
+  /// Filled from the server on pull, or from a signature made on this phone.
+  /// [saveDriveBody] does not read these, so a signature does not re-upload
+  /// the drive as a new body.
   final String? serverStatus;
   final int? serverMinutes;
   final int? serverNightMinutes;
   final String? signerName;
   final String? serverReason;
+  final List<String> skillIds;
+  final List<String> skillLabels;
+
+  /// `on_device`, `family_account`, or `instructor` once a signature exists.
+  final String? signoffMethod;
+
+  /// The student asked a family account to approve. The drive stays unsigned.
+  final bool familyRequested;
 
   bool get hasMapGeometry => route.length >= 2;
 
@@ -74,6 +87,17 @@ class Lesson {
 
   bool get isOpen => status == LessonStatus.inLesson && end == null;
 
+  /// A practice drive counts only after sign_drive. Instruction logged on the
+  /// phone is school time and is not waiting on this either/or signature.
+  bool get isSigned => serverStatus == 'signed';
+
+  bool get isPending =>
+      !isOpen &&
+      kind == DriveKind.practice &&
+      !isSigned &&
+      serverStatus != 'rejected' &&
+      serverStatus != 'voided';
+
   Lesson copyWith({
     String? id,
     DateTime? end,
@@ -93,6 +117,10 @@ class Lesson {
     int? serverNightMinutes,
     String? signerName,
     String? serverReason,
+    List<String>? skillIds,
+    List<String>? skillLabels,
+    String? signoffMethod,
+    bool? familyRequested,
   }) {
     return Lesson(
       id: id ?? this.id,
@@ -114,6 +142,10 @@ class Lesson {
       serverNightMinutes: serverNightMinutes ?? this.serverNightMinutes,
       signerName: signerName ?? this.signerName,
       serverReason: serverReason ?? this.serverReason,
+      skillIds: skillIds ?? this.skillIds,
+      skillLabels: skillLabels ?? this.skillLabels,
+      signoffMethod: signoffMethod ?? this.signoffMethod,
+      familyRequested: familyRequested ?? this.familyRequested,
     );
   }
 
@@ -132,6 +164,12 @@ class Lesson {
     'kind': kind.name,
     'route': route.map((p) => p.toJson()).toList(),
     'endLabel': endLabel,
+    'skillIds': skillIds,
+    'skillLabels': skillLabels,
+    'signoffMethod': signoffMethod,
+    'signerName': signerName,
+    'serverStatus': serverStatus,
+    'familyRequested': familyRequested,
   };
 
   factory Lesson.fromJson(Map<String, dynamic> json) {
@@ -160,8 +198,19 @@ class Lesson {
               .toList(growable: false) ??
           const [],
       endLabel: json['endLabel'] as String? ?? '',
+      serverStatus: json['serverStatus'] as String?,
+      signerName: json['signerName'] as String?,
+      skillIds: _stringList(json['skillIds']),
+      skillLabels: _stringList(json['skillLabels']),
+      signoffMethod: json['signoffMethod'] as String?,
+      familyRequested: json['familyRequested'] == true,
     );
   }
+}
+
+List<String> _stringList(Object? raw) {
+  if (raw is! List) return const [];
+  return raw.map((item) => item.toString()).toList(growable: false);
 }
 
 class AppSettings {

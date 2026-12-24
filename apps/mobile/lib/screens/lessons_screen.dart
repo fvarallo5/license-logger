@@ -6,6 +6,8 @@ import '../models/lesson.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/drives_map.dart';
+import '../services/drive_signoff.dart';
+import 'end_of_drive_screen.dart';
 import 'log_lesson_sheet.dart';
 
 class LessonsScreen extends StatelessWidget {
@@ -56,6 +58,16 @@ class LessonsScreen extends StatelessWidget {
               for (final lesson in rows)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
+                  onTap: lesson.isOpen
+                      ? null
+                      : () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  EndOfDriveScreen(driveId: lesson.id),
+                            ),
+                          );
+                        },
                   leading: CircleAvatar(
                     radius: 14,
                     backgroundColor: lesson.kind == DriveKind.instruction
@@ -89,9 +101,12 @@ class LessonsScreen extends StatelessWidget {
                       ),
                       if (lesson.meet.isNotEmpty) lesson.meet,
                       if (lesson.autoStarted) 'auto',
+                      if (!lesson.isOpen) driveStatusLabel(lesson),
+                      if (lesson.skillLabels.isNotEmpty)
+                        lesson.skillLabels.join(', '),
                     ].join(' · '),
                   ),
-                  trailing: lesson.isOpen
+                  trailing: lesson.isOpen || lesson.isSigned
                       ? null
                       : IconButton(
                           icon: const Icon(Icons.delete_outline),

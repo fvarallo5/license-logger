@@ -6,6 +6,7 @@ import 'package:license_logger/models/geo_point.dart';
 import 'package:license_logger/models/lesson.dart';
 import 'package:license_logger/services/drive_database.dart';
 import 'package:license_logger/services/drive_id.dart';
+import 'package:license_logger/services/drive_signoff.dart';
 import 'package:license_logger/services/drive_sync.dart';
 import 'package:license_logger/services/lesson_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -198,6 +199,8 @@ void main() {
           'end_label': '',
           'notes': '',
           'signer_name': 'Ana Lopez',
+          'signoff_method': 'family_account',
+          'skill_labels': ['Lane changes'],
           'reason': null,
           'updated_at': '2026-06-15T21:00:00.000Z',
         },
@@ -226,6 +229,8 @@ void main() {
       final signed = await harness.db.stored(lesson.id);
       expect(signed!.serverStatus, 'signed');
       expect(signed.signerName, 'Ana Lopez');
+      expect(signed.lesson.signoffMethod, 'family_account');
+      expect(signed.lesson.skillLabels, ['Lane changes']);
       expect(signed.source, 'manual');
       final remote = await harness.db.stored(serverOnly);
       expect(remote!.serverStatus, 'rejected');
@@ -340,6 +345,108 @@ void main() {
     expect(harness.transport.drives, hasLength(1));
     await harness.db.close();
   });
+
+  test(
+    'skills upload before the signature, and a second signature is refused',
+    () async {
+      final harness = await _open(dir);
+      final lesson = _done();
+      await harness.store.saveLessons([lesson]);
+      await harness.sync.bindStudent(_student);
+      await harness.sync.flush(force: true);
+
+      const skill = '8c5af339-51aa-5b6f-b23d-eb6193ce0aba';
+      await harness.sync.queueSignoff(
+        driveId: lesson.id,
+        skillIds: const [skill],
+        sign: {
+          'drive_id': lesson.id,
+          'method': 'on_device',
+          'supervisor_id': '40000000-0000-4000-8000-000000000001',
+          'initials': 'AL',
+          'signer_name': 'Ana Lopez',
+        },
+      );
+      await harness.sync.flush(force: true);
+      expect(harness.transport.events, ['skills', 'sign']);
+      expect(harness.transport.skillCalls.single['skill_ids'], [skill]);
+      final signed = await harness.db.stored(lesson.id);
+      expect(signed!.serverStatus, 'signed');
+      expect(signed.lesson.signoffMethod, 'on_device');
+      expect(signed.signerName, 'Ana Lopez');
+
+      await harness.sync.queueSignoff(
+        driveId: lesson.id,
+        skillIds: const [skill],
+        sign: {
+          'drive_id': lesson.id,
+          'method': 'family_account',
+          'supervisor_id': null,
+          'initials': null,
+          'signer_name': 'Family member',
+        },
+      );
+      await harness.sync.flush(force: true);
+      expect(harness.transport.signCalls, hasLength(2));
+      expect(harness.transport.signCalls.last['method'], 'family_account');
+      final kept = await harness.db.stored(lesson.id);
+      expect(kept!.serverStatus, 'signed');
+      expect(kept.lesson.signoffMethod, 'on_device');
+      expect(kept.signerName, 'Ana Lopez');
+      await harness.db.close();
+    },
+  );
+
+  test(
+    'a queued sign-off stays queued when the same drive is saved again',
+    () async {
+      final harness = await _open(dir);
+      final lesson = _done();
+      final points = const [GeoPoint(38, -122), GeoPoint(38.01, -122.01)];
+      await harness.store.saveLessons(
+        [lesson],
+        fullRoutes: {lesson.id: points},
+      );
+      expect((await harness.db.stored(lesson.id))!.syncState, 'queued');
+
+      const skill = '8c5af339-51aa-5b6f-b23d-eb6193ce0aba';
+      await harness.sync.queueSignoff(
+        driveId: lesson.id,
+        skillIds: const [skill],
+        sign: {
+          'drive_id': lesson.id,
+          'method': 'on_device',
+          'supervisor_id': '40000000-0000-4000-8000-000000000001',
+          'initials': 'AL',
+          'signer_name': 'Ana Lopez',
+        },
+      );
+
+      await harness.store.saveLessons(
+        [lesson],
+        fullRoutes: {lesson.id: points},
+      );
+      expect((await harness.db.stored(lesson.id))!.syncState, 'queued');
+
+      final pending = await harness.db.pendingOutbox(force: true, nowMs: 0);
+      final mine = pending.where((item) => item.driveId == lesson.id);
+      expect(mine.map((item) => item.op), containsAll(['skills', 'sign']));
+      final skills = mine.firstWhere((item) => item.op == 'skills');
+      final sign = mine.firstWhere((item) => item.op == 'sign');
+      expect(skills.state, 'queued');
+      expect(sign.state, 'queued');
+      expect(skills.chunkNo, skillsOutboxChunk);
+      expect(sign.chunkNo, signOutboxChunk);
+      expect(jsonDecode(skills.payload)['skill_ids'], [skill]);
+      expect(jsonDecode(sign.payload)['method'], 'on_device');
+      expect(
+        mine.where((item) => item.op == 'chunk'),
+        isNotEmpty,
+        reason: 'two route points still queue a route chunk',
+      );
+      await harness.db.close();
+    },
+  );
 }
 
 class _Harness {
@@ -393,6 +500,9 @@ class FakeDriveTransport implements DriveTransport {
   int saveCalls = 0;
   final Map<String, Map<String, dynamic>> drives = {};
   final List<Map<String, dynamic>> chunks = [];
+  final List<Map<String, dynamic>> skillCalls = [];
+  final List<Map<String, dynamic>> signCalls = [];
+  final List<String> events = [];
   List<Map<String, dynamic>> page = [];
 
   @override
@@ -441,4 +551,32 @@ class FakeDriveTransport implements DriveTransport {
   }) async {
     return page;
   }
+
+  @override
+  Future<void> setDriveSkills(String driveId, List<String> skillIds) async {
+    events.add('skills');
+    skillCalls.add({'drive_id': driveId, 'skill_ids': skillIds});
+    final existing = drives[driveId];
+    if (existing != null && existing['drive_status'] == 'signed') {
+      throw DriveSyncException('42501', 'This drive is signed and locked');
+    }
+  }
+
+  @override
+  Future<void> signDrive(Map<String, dynamic> payload) async {
+    events.add('sign');
+    signCalls.add(payload);
+    final id = payload['drive_id'] as String;
+    final existing = drives[id];
+    if (existing != null && existing['drive_status'] == 'signed') {
+      throw DriveSyncException(
+        '22023',
+        'Only finished, unsigned drives can be signed (status is signed)',
+      );
+    }
+    drives[id] = {...?existing, 'drive_status': 'signed', 'locked': true};
+  }
+
+  @override
+  Future<List<DriveSkill>> skillProgress(String studentId) async => const [];
 }

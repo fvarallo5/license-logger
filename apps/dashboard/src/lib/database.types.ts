@@ -2822,6 +2822,7 @@ export type Database = {
           notes: string;
           reason: string;
           signer_name: string;
+          signoff_method: string;
           skill_labels: string[];
           source: string;
           start_label: string;

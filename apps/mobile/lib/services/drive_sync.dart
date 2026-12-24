@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'cloud_sync.dart';
 import 'drive_database.dart';
+import 'drive_signoff.dart';
 import 'lesson_store.dart';
 
 /// A save or chunk the server refused for good. The phone stops retrying it.
@@ -42,6 +43,12 @@ abstract class DriveTransport {
     required String? afterId,
     int limit = 200,
   });
+
+  Future<void> setDriveSkills(String driveId, List<String> skillIds);
+
+  Future<void> signDrive(Map<String, dynamic> payload);
+
+  Future<List<DriveSkill>> skillProgress(String studentId);
 }
 
 class CloudDriveTransport implements DriveTransport {
@@ -133,6 +140,72 @@ class CloudDriveTransport implements DriveTransport {
       throw DriveSyncException(null, error.toString(), network: true);
     }
   }
+
+  @override
+  Future<void> setDriveSkills(String driveId, List<String> skillIds) async {
+    try {
+      await _client.rpc(
+        'set_drive_skills',
+        params: {'p_drive_id': driveId, 'p_skill_ids': skillIds},
+      );
+    } on PostgrestException catch (error) {
+      throw DriveSyncException(error.code, error.message);
+    } on DriveSyncException {
+      rethrow;
+    } catch (error) {
+      throw DriveSyncException(null, error.toString(), network: true);
+    }
+  }
+
+  @override
+  Future<void> signDrive(Map<String, dynamic> payload) async {
+    try {
+      await _client.rpc(
+        'sign_drive',
+        params: {
+          'p_drive_id': payload['drive_id'],
+          'p_method': payload['method'],
+          'p_supervisor_id': payload['supervisor_id'],
+          'p_initials': payload['initials'],
+          'p_device': {'platform': 'phone'},
+        },
+      );
+    } on PostgrestException catch (error) {
+      throw DriveSyncException(error.code, error.message);
+    } on DriveSyncException {
+      rethrow;
+    } catch (error) {
+      throw DriveSyncException(null, error.toString(), network: true);
+    }
+  }
+
+  @override
+  Future<List<DriveSkill>> skillProgress(String studentId) async {
+    try {
+      final raw = await _client.rpc(
+        'student_skill_progress',
+        params: {'p_student_id': studentId},
+      );
+      if (raw is! List) return const [];
+      return raw
+          .whereType<Map>()
+          .map((row) {
+            final map = Map<String, dynamic>.from(row);
+            return DriveSkill(
+              id: map['skill_id'].toString(),
+              label: map['label']?.toString() ?? '',
+            );
+          })
+          .where((skill) => skill.label.isNotEmpty)
+          .toList();
+    } on PostgrestException catch (error) {
+      throw DriveSyncException(error.code, error.message);
+    } on DriveSyncException {
+      rethrow;
+    } catch (error) {
+      throw DriveSyncException(null, error.toString(), network: true);
+    }
+  }
 }
 
 /// Uploads the outbox, then can pull drives changed on the web.
@@ -170,7 +243,7 @@ class DriveSync {
       nowMs: now().millisecondsSinceEpoch,
     );
     for (final item in items) {
-      if (item.op == 'chunk' && !await db.saveDone(item.driveId)) continue;
+      if (item.op != 'save' && !await db.saveDone(item.driveId)) continue;
       try {
         if (item.op == 'save') {
           final payload = Map<String, dynamic>.from(
@@ -190,6 +263,32 @@ class DriveSync {
             reason: result.body['reason']?.toString(),
             uploaded: true,
           );
+        } else if (item.op == 'skills') {
+          final payload = Map<String, dynamic>.from(
+            jsonDecode(item.payload) as Map,
+          );
+          final ids = _stringList(payload['skill_ids']);
+          await _transport.setDriveSkills(item.driveId, ids);
+          await db.markOutboxDone(item.id);
+          await db.refreshUploadState(item.driveId);
+        } else if (item.op == 'sign') {
+          final payload = Map<String, dynamic>.from(
+            jsonDecode(item.payload) as Map,
+          );
+          await _transport.signDrive(payload);
+          await db.markOutboxDone(item.id);
+          final stored = await db.stored(item.driveId);
+          await db.noteServerResult(
+            driveId: item.driveId,
+            serverStatus: 'signed',
+            serverMinutes: stored?.serverMinutes,
+            serverNightMinutes: stored?.serverNightMinutes,
+            signerName:
+                payload['signer_name']?.toString() ?? stored?.signerName,
+            reason: stored?.reason,
+            uploaded: true,
+            signoffMethod: payload['method']?.toString(),
+          );
         } else {
           final payload = Map<String, dynamic>.from(
             jsonDecode(item.payload) as Map,
@@ -199,6 +298,21 @@ class DriveSync {
           await db.refreshUploadState(item.driveId);
         }
       } on DriveSyncException catch (error) {
+        if (item.op == 'sign' && error.code == '22023') {
+          await db.markOutboxStopped(item.id, error.message);
+          continue;
+        }
+        if (item.op == 'skills' &&
+            error.code == '42501' &&
+            error.message.contains('signed and locked')) {
+          await db.markOutboxDone(item.id);
+          continue;
+        }
+        if (item.op == 'skills' && _terminalCodes.contains(error.code)) {
+          await db.markOutboxStopped(item.id, error.message);
+          await db.stopQueuedOp(item.driveId, 'sign', error.message);
+          continue;
+        }
         if (_terminalCodes.contains(error.code)) {
           await db.stopDrive(item.driveId, '${error.code}: ${error.message}');
           continue;
@@ -213,6 +327,28 @@ class DriveSync {
         return;
       }
     }
+  }
+
+  /// Queue skills, then an optional signature, after the drive save.
+  Future<void> queueSignoff({
+    required String driveId,
+    required List<String> skillIds,
+    Map<String, dynamic>? sign,
+  }) async {
+    final db = await store.database;
+    if (db == null) return;
+    await db.enqueueOp(
+      driveId,
+      'skills',
+      skillsOutboxChunk,
+      jsonEncode({'drive_id': driveId, 'skill_ids': skillIds}),
+    );
+    if (sign == null) return;
+    await db.enqueueOp(driveId, 'sign', signOutboxChunk, jsonEncode(sign));
+  }
+
+  Future<List<DriveSkill>> skillProgress(String studentId) {
+    return _transport.skillProgress(studentId);
   }
 
   /// Pull drives and sign-off changes newer than the last cursor.
@@ -271,4 +407,11 @@ int? _asInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value.toString());
+}
+
+List<String> _stringList(Object? raw) {
+  if (raw is List) {
+    return raw.map((item) => item.toString()).toList(growable: false);
+  }
+  return const [];
 }

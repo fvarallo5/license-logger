@@ -16,6 +16,7 @@ import '../services/autodetect_service.dart';
 import '../services/battery_mode.dart';
 import '../services/battery_service.dart';
 import '../services/drive_id.dart';
+import '../services/drive_signoff.dart';
 import '../services/drive_sync.dart';
 import '../services/hour_credit.dart';
 import '../services/idle_wake_service.dart';
@@ -108,6 +109,9 @@ class AppState extends ChangeNotifier {
   PhoneAccount account = const PhoneAccount(cloudOn: false);
   String? accountError;
   String? _uploadedFor;
+  String? wrapUpDriveId;
+  List<DriveSkill> skillChoices = List.of(builtinSkills);
+  List<SupervisorPerson> supervisorChoices = const [];
 
   Timer? _tick;
   Timer? _syncTimer;
@@ -138,17 +142,30 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _countsWhenDone(Lesson lesson) =>
+      lesson.kind == DriveKind.instruction || lesson.isSigned;
+
+  /// Signed practice plus instruction. A finished drive with no signature
+  /// stays out until sign_drive locks it.
   double get totalHours =>
       lessons
-          .where((l) => l.status == LessonStatus.done)
+          .where((l) => l.status == LessonStatus.done && _countsWhenDone(l))
           .fold(0.0, (s, l) => s + l.hours) +
       (live == null ? 0 : liveCreditedHours);
 
   double get totalNightHours =>
       lessons
-          .where((l) => l.status == LessonStatus.done)
+          .where((l) => l.status == LessonStatus.done && _countsWhenDone(l))
           .fold(0.0, (s, l) => s + l.nightHours) +
       (live == null ? 0 : liveCreditedNightSeconds / 3600);
+
+  double get pendingHours =>
+      lessons.where((l) => l.isPending).fold(0.0, (s, l) => s + l.hours);
+
+  bool get canApproveAsFamily {
+    final target = account.uploadTarget;
+    return target != null && !target.isSelf && target.canSign;
+  }
 
   String get initials {
     final f = settings.firstName.trim();
@@ -184,7 +201,7 @@ class AppState extends ChangeNotifier {
           nightMinutes: (night / 60).round(),
           miles: isLive ? liveMiles : lesson.miles,
           isLesson: lesson.kind == DriveKind.instruction,
-          signed: true,
+          signed: isLive || _countsWhenDone(lesson),
         ),
       );
     }
@@ -616,6 +633,7 @@ class AppState extends ChangeNotifier {
     );
     lessons = lessons.map((l) => l.id == done.id ? done : l).toList();
     await _store.saveLessons(lessons, fullRoutes: {done.id: fullRoute});
+    if (done.kind == DriveKind.practice) wrapUpDriveId = done.id;
     unawaited(_sync?.flush());
     autoDetect.resumeAfterTrip();
     error = null;
@@ -650,13 +668,195 @@ class AppState extends ChangeNotifier {
     );
     lessons = [lesson, ...lessons]..sort((a, b) => b.start.compareTo(a.start));
     await _store.saveLessons(lessons, manualIds: {lesson.id});
+    if (lesson.kind == DriveKind.practice) wrapUpDriveId = lesson.id;
     unawaited(_sync?.flush());
     error = null;
     notifyListeners();
     return true;
   }
 
+  void clearWrapUp() {
+    if (wrapUpDriveId == null) return;
+    wrapUpDriveId = null;
+    notifyListeners();
+  }
+
+  Future<void> loadSignoffOptions() async {
+    skillChoices = List.of(builtinSkills);
+    final student = account.uploadTarget ?? account.self;
+    if (student == null) {
+      supervisorChoices = const [];
+      notifyListeners();
+      return;
+    }
+    try {
+      final remote = await _sync?.skillProgress(student.id);
+      if (remote != null && remote.isNotEmpty) skillChoices = remote;
+      supervisorChoices = await auth.mySupervisors(student.id);
+    } catch (_) {
+      supervisorChoices = const [];
+    }
+    notifyListeners();
+  }
+
+  /// Save the skills, then sign once or leave the drive for the family.
+  /// A drive that is already signed is left as it is.
+  Future<SignoffResult> submitSignoff({
+    required String driveId,
+    required List<String> skillIds,
+    required List<String> skillLabels,
+    required SignoffPath path,
+    String? supervisorId,
+    String? supervisorName,
+    String? initials,
+  }) async {
+    final index = lessons.indexWhere((lesson) => lesson.id == driveId);
+    if (index < 0) {
+      return const SignoffResult(status: 'error', message: 'Drive not found');
+    }
+    final current = lessons[index];
+    if (current.isSigned) return SignoffResult.already(current);
+    if (current.kind != DriveKind.practice) {
+      return const SignoffResult(
+        status: 'error',
+        message: 'School lessons are signed by the instructor',
+      );
+    }
+
+    var next = current.copyWith(
+      skillIds: skillIds,
+      skillLabels: skillLabels,
+      familyRequested: path == SignoffPath.familySend,
+    );
+    if (path == SignoffPath.initials) {
+      final initialsError = validateInitials(initials ?? '');
+      if (initialsError != null) {
+        return SignoffResult(status: 'error', message: initialsError);
+      }
+      final named = supervisorChoices.where(
+        (person) => person.id == supervisorId,
+      );
+      final picked = named.isEmpty ? null : named.first;
+      final name = (picked?.name ?? supervisorName ?? '').trim();
+      if (supervisorChoices.isNotEmpty && picked == null) {
+        return const SignoffResult(
+          status: 'error',
+          message: 'Pick a supervisor who can sign',
+        );
+      }
+      if (name.isEmpty) {
+        return const SignoffResult(
+          status: 'error',
+          message: 'Supervisor name is required',
+        );
+      }
+      if (_sync == null) {
+        next = next.copyWith(
+          serverStatus: 'signed',
+          signoffMethod: 'on_device',
+          signerName: name,
+        );
+      }
+      supervisorName = name;
+      supervisorId = picked?.id ?? supervisorId;
+      initials = initials!.trim().toUpperCase();
+    } else if (path == SignoffPath.familyApprove) {
+      if (!canApproveAsFamily) {
+        _replaceLesson(index, next);
+        await _store.saveLessons(lessons);
+        return const SignoffResult(
+          status: 'error',
+          message: 'Only a linked family member can sign',
+        );
+      }
+      if (_sync == null) {
+        next = next.copyWith(
+          serverStatus: 'signed',
+          signoffMethod: 'family_account',
+          signerName: 'Family member',
+          familyRequested: false,
+        );
+      }
+    }
+
+    _replaceLesson(index, next);
+    await _store.saveLessons(lessons);
+
+    if (_sync == null || next.isSigned) {
+      notifyListeners();
+      if (next.isSigned) {
+        return SignoffResult(
+          status: 'signed',
+          method: next.signoffMethod,
+          signerName: next.signerName,
+        );
+      }
+      return const SignoffResult(status: 'pending');
+    }
+
+    final sign = path == SignoffPath.familySend
+        ? null
+        : {
+            'drive_id': driveId,
+            'method': path == SignoffPath.initials
+                ? 'on_device'
+                : 'family_account',
+            'supervisor_id': path == SignoffPath.initials ? supervisorId : null,
+            'initials': path == SignoffPath.initials ? initials : null,
+            'signer_name': path == SignoffPath.initials
+                ? supervisorName
+                : 'Family member',
+          };
+    await _sync.queueSignoff(driveId: driveId, skillIds: skillIds, sign: sign);
+    await _sync.flush(force: true);
+    if (path != SignoffPath.familySend) {
+      await _sync.pull();
+    }
+    lessons = await _store.loadLessons();
+    notifyListeners();
+    final saved = lessons.cast<Lesson?>().firstWhere(
+      (lesson) => lesson?.id == driveId,
+      orElse: () => null,
+    );
+    if (saved == null) {
+      return const SignoffResult(status: 'error', message: 'Drive not found');
+    }
+    if (saved.isSigned) {
+      return SignoffResult(
+        status: 'signed',
+        method: saved.signoffMethod,
+        signerName: saved.signerName,
+      );
+    }
+    if (path == SignoffPath.familySend) {
+      return const SignoffResult(status: 'pending');
+    }
+    final signError = await _syncStoreError(driveId);
+    if (signError != null) {
+      return SignoffResult(status: 'error', message: signError);
+    }
+    return const SignoffResult(
+      status: 'queued',
+      message: 'Pending. The sign-off sends when you are back online.',
+    );
+  }
+
+  void _replaceLesson(int index, Lesson lesson) {
+    lessons = [
+      for (var i = 0; i < lessons.length; i++)
+        if (i == index) lesson else lessons[i],
+    ];
+  }
+
+  Future<String?> _syncStoreError(String driveId) async {
+    final db = await _store.database;
+    if (db == null) return null;
+    return db.outboxError(driveId, 'sign');
+  }
+
   Future<void> deleteLesson(String id) async {
+    final existing = lessons.where((lesson) => lesson.id == id).firstOrNull;
+    if (existing != null && existing.isSigned) return;
     if (live?.id == id) {
       live = null;
       _tick?.cancel();

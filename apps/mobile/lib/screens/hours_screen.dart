@@ -75,9 +75,16 @@ class HoursScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Week and month filter this list. The arc is lifetime hours.',
+            'Week and month filter this list. The arc is signed hours.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
+          if (state.pendingHours > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${formatHours(state.pendingHours)} pending. Pending drives are not in the signed total.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 12),
           if (rows.isEmpty)
             const Padding(
@@ -90,6 +97,7 @@ class HoursScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: Text(formatLessonWhen(lesson.start, lesson.end)),
                 subtitle: Text(
+                  '${lesson.isPending ? 'Pending · not in the signed total · ' : ''}'
                   '${formatHours(lesson.hours)} counted · ${formatMiles(lesson.miles)}'
                   '${lesson.nightHours > 0 ? ' · ${formatHours(lesson.nightHours)} night' : ''}'
                   '${lesson.creditedSeconds < lesson.durationSeconds ? ' · clock ${formatHours(lesson.elapsedHours)}' : ''}',
@@ -120,14 +128,28 @@ Future<void> copyHoursReport(BuildContext context, AppState state) async {
       'Rule: hours are the time between start and end. Miles are recorded and do not change the hours.',
     )
     ..writeln('')
-    ..writeln('Drives');
-  final done = state.lessons.where((l) => l.status == LessonStatus.done);
+    ..writeln('Signed drives');
+  final done = state.lessons.where(
+    (l) =>
+        l.status == LessonStatus.done &&
+        (l.isSigned || l.kind == DriveKind.instruction),
+  );
   if (done.isEmpty) {
     buf.writeln('None yet.');
   } else {
     for (final lesson in done) {
       buf.writeln(
         '- ${formatLessonWhen(lesson.start, lesson.end)} · ${formatHours(lesson.hours)} · ${formatMiles(lesson.miles)} · ${lesson.kind == DriveKind.instruction ? 'Instruction' : 'Practice'}',
+      );
+    }
+  }
+  final pending = state.lessons.where((l) => l.isPending);
+  if (pending.isNotEmpty) {
+    buf.writeln('');
+    buf.writeln('Pending — not in the signed total');
+    for (final lesson in pending) {
+      buf.writeln(
+        '- ${formatLessonWhen(lesson.start, lesson.end)} · ${formatHours(lesson.hours)} · ${formatMiles(lesson.miles)}',
       );
     }
   }
