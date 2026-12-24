@@ -74,6 +74,14 @@ class PhoneAccount {
     if (students.length == 1) return students.single;
     return null;
   }
+
+  /// Parents linked to someone else's student. The recorder stays for [self].
+  List<PhoneStudent> get familyStudents =>
+      students.where((student) => !student.isSelf).toList();
+
+  /// A signed-in parent with no student profile of their own.
+  bool get familyOnly =>
+      cloudOn && signedIn && self == null && familyStudents.isNotEmpty;
 }
 
 class SupervisorPerson {

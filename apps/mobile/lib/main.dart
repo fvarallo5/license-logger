@@ -4,6 +4,7 @@ import 'services/cloud_sync.dart';
 import 'package:provider/provider.dart';
 
 import 'services/supabase_auth.dart';
+import 'services/supabase_family.dart';
 import 'shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -36,7 +37,10 @@ class LicenseLoggerApp extends StatelessWidget {
       return ChangeNotifierProvider<AppState>.value(value: state!, child: app);
     }
     return ChangeNotifierProvider(
-      create: (_) => AppState(auth: _auth)..load(),
+      create: (_) => AppState(
+        auth: _auth,
+        family: CloudSync.enabled ? SupabaseFamilyApi() : null,
+      )..load(),
       child: app,
     );
   }

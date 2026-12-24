@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'screens/family/family_shell.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/end_of_drive_screen.dart';
 import 'screens/lessons_screen.dart';
@@ -80,6 +81,9 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     }
     if (state.account.needsLink) {
       return const LinkSchoolScreen();
+    }
+    if (state.account.familyOnly) {
+      return const FamilyShell();
     }
     if (!state.settings.profileReady) {
       return const ProfileScreen();
