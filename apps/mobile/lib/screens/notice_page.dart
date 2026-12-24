@@ -1,55 +1,28 @@
 import 'package:flutter/material.dart';
 
 import '../services/push.dart';
-import '../theme/app_theme.dart';
+import 'end_of_drive_screen.dart';
+import 'family/family_shell.dart';
+import 'link_school_screen.dart';
 
 /// Opens the drive or invite named by a notification tap.
+///
+/// A drive waiting for sign-off opens on the family sign-off list. A signed
+/// or rejected drive opens for the student. A family invite opens code entry.
+/// The record id picks the screen. It is not shown as the screen content.
 void openNotice(BuildContext context, PhoneNotice notice) {
-  Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => NoticePage(notice: notice)));
-}
-
-class NoticePage extends StatelessWidget {
-  const NoticePage({super.key, required this.notice});
-
-  final PhoneNotice notice;
-
-  @override
-  Widget build(BuildContext context) {
-    final title = switch (notice.kind) {
-      'drive_pending' => 'Drive to Sign',
-      'drive_signed' => 'Drive Signed',
-      'drive_rejected' => 'Drive Sent Back',
-      'family_invite' => 'Family Invite',
-      _ => 'Notification',
-    };
-    final record = notice.recordId ?? '';
-    final body = switch (notice.kind) {
-      'drive_pending' =>
-        'This practice drive is waiting for a signature. Open it from the family sign list.',
-      'drive_signed' => 'This drive was signed. It now counts toward the log.',
-      'drive_rejected' =>
-        'This drive was sent back. Fix it on the phone, then ask for a signature again.',
-      'family_invite' =>
-        'You have a family invite. Enter the code from the email to open the student.',
-      _ => 'This notice is not one the phone can open.',
-    };
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        key: Key('notice-${notice.kind}-$record'),
-        padding: const EdgeInsets.all(LL.s4),
-        children: [
-          Text(title, style: llText(LL.fsLg, weight: FontWeight.w600)),
-          const SizedBox(height: LL.s3),
-          Text(body, style: llText(LL.fsSm, height: 1.45)),
-          if (record.isNotEmpty) ...[
-            const SizedBox(height: LL.s3),
-            Text(record, key: Key('notice-record-$record')),
-          ],
-        ],
-      ),
-    );
-  }
+  final Widget? page = switch (notice.kind) {
+    'drive_pending' => FamilyShell(
+      root: false,
+      initialTab: 1,
+      studentId: notice.studentId,
+      focusDriveId: notice.driveId,
+    ),
+    'drive_signed' ||
+    'drive_rejected' => EndOfDriveScreen(driveId: notice.driveId ?? ''),
+    'family_invite' => const LinkSchoolScreen(inviteOnly: true),
+    _ => null,
+  };
+  if (page == null) return;
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
 }

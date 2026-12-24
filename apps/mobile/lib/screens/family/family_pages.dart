@@ -253,6 +253,9 @@ class FamilySignPage extends StatelessWidget {
     required this.onSign,
     required this.onReject,
     required this.onMore,
+    this.focusDriveId,
+    this.focusKey,
+    this.focusMissing = false,
   });
 
   final String name;
@@ -264,6 +267,13 @@ class FamilySignPage extends StatelessWidget {
   final Future<String?> Function(FamilyDrive drive) onSign;
   final Future<String?> Function(FamilyDrive drive, String reason) onReject;
   final VoidCallback? onMore;
+
+  /// Drive a notification named. The card is keyed so the list can scroll to it.
+  final String? focusDriveId;
+  final GlobalKey? focusKey;
+
+  /// The named drive was not in the pending list.
+  final bool focusMissing;
 
   @override
   Widget build(BuildContext context) {
@@ -277,6 +287,13 @@ class FamilySignPage extends StatelessWidget {
           ),
         ),
         const SizedBox(height: LL.s3),
+        if (focusMissing)
+          const Padding(
+            padding: EdgeInsets.only(bottom: LL.s3),
+            child: FamilyNote(
+              'That drive is no longer waiting for a signature.',
+            ),
+          ),
         if (!canSign)
           const FamilyEmpty(
             title: 'Signing Is Off for You',
@@ -290,14 +307,18 @@ class FamilySignPage extends StatelessWidget {
           )
         else ...[
           for (final drive in drives)
-            Padding(
-              padding: const EdgeInsets.only(bottom: LL.s3),
-              child: _DriveCard(
-                drive: drive,
-                zone: zone,
-                busy: busy,
-                onSign: () => _confirmSign(context, drive),
-                onReject: () => _confirmReject(context, drive),
+            KeyedSubtree(
+              key: ValueKey('sign-drive-${drive.id}'),
+              child: Padding(
+                key: drive.id == focusDriveId ? focusKey : null,
+                padding: const EdgeInsets.only(bottom: LL.s3),
+                child: _DriveCard(
+                  drive: drive,
+                  zone: zone,
+                  busy: busy,
+                  onSign: () => _confirmSign(context, drive),
+                  onReject: () => _confirmReject(context, drive),
+                ),
               ),
             ),
           if (hasMore)
