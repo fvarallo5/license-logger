@@ -161,6 +161,116 @@ void main() {
     state.dispose();
   });
 
+  testWidgets('an offline sign leaves Sign enabled and shows the message', (
+    tester,
+  ) async {
+    final family = _sampleFamily()..signError = Exception('offline');
+    final state = await _parentState(family);
+    await tester.pumpWidget(LicenseLoggerApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Drives'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign drive'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(_enabled(tester, find.widgetWithText(FilledButton, 'Sign')), isTrue);
+    expect(family.signed, isEmpty);
+    state.dispose();
+  });
+
+  testWidgets('an offline reject leaves Reject enabled and shows the message', (
+    tester,
+  ) async {
+    final family = _sampleFamily()..rejectError = Exception('offline');
+    final state = await _parentState(family);
+    await tester.pumpWidget(LicenseLoggerApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Drives'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reject'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Wrong day');
+    await tester.tap(find.text('Reject drive'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(
+      _enabled(tester, find.widgetWithText(OutlinedButton, 'Reject')),
+      isTrue,
+    );
+    expect(family.rejected, isEmpty);
+    state.dispose();
+  });
+
+  testWidgets('older drives recover when the next page fails offline', (
+    tester,
+  ) async {
+    final family = _sampleFamily()
+      ..moreDrives = true
+      ..olderError = Exception('offline');
+    final state = await _parentState(family);
+    await tester.pumpWidget(LicenseLoggerApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign Drives'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show older drives'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(
+      _enabled(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Show older drives'),
+      ),
+      isTrue,
+    );
+    state.dispose();
+  });
+
+  testWidgets('an offline lesson request leaves Send request enabled', (
+    tester,
+  ) async {
+    final family = _sampleFamily()..requestError = Exception('offline');
+    final state = await _parentState(family);
+    await tester.pumpWidget(LicenseLoggerApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lessons'));
+    await tester.pumpAndSettle();
+    await _pickFutureLesson(tester);
+    await tester.tap(find.text('Send request'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(
+      _enabled(tester, find.widgetWithText(FilledButton, 'Send request')),
+      isTrue,
+    );
+    expect(family.requested, isNull);
+    state.dispose();
+  });
+
+  testWidgets('an offline invite leaves Send invite enabled and shows it', (
+    tester,
+  ) async {
+    final family = _sampleFamily()..inviteError = Exception('offline');
+    final state = await _parentState(family);
+    await tester.pumpWidget(LicenseLoggerApp(state: state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Family Invites'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'aunt@family.example');
+    await tester.tap(find.text('Send invite'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('offline'), findsOneWidget);
+    expect(
+      _enabled(tester, find.widgetWithText(FilledButton, 'Send invite')),
+      isTrue,
+    );
+    expect(family.invitedEmail, isNull);
+    state.dispose();
+  });
+
   testWidgets(
     'lessons, skills, billing, and an invite are on the family pages',
     (tester) async {
@@ -341,6 +451,29 @@ void main() {
   });
 }
 
+bool _enabled(WidgetTester tester, Finder finder) {
+  return tester.widget<ButtonStyleButton>(finder).onPressed != null;
+}
+
+Future<void> _pickFutureLesson(WidgetTester tester) async {
+  await tester.ensureVisible(find.text('Choose a day'));
+  await tester.tap(find.text('Choose a day'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byTooltip('Next month'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('15'));
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('Choose a time'));
+  await tester.tap(find.text('Choose a time'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('OK'));
+  await tester.pumpAndSettle();
+
+  await tester.ensureVisible(find.text('Send request'));
+}
+
 Future<void> _shoot(WidgetTester tester, String name, bool write) async {
   if (!write) return;
   // matchesGoldenFile already calls runAsync. Nesting another one is denied.
@@ -382,6 +515,12 @@ SampleFamily _sampleFamily() => SampleFamily();
 
 class SampleFamily implements FamilyApi {
   bool canSign = true;
+  bool moreDrives = false;
+  Object? signError;
+  Object? rejectError;
+  Object? olderError;
+  Object? requestError;
+  Object? inviteError;
   final signed = <String>[];
   final rejected = <(String, String)>[];
   String? invitedEmail;
@@ -444,10 +583,17 @@ class SampleFamily implements FamilyApi {
     String studentId, {
     FamilyDriveCursor? before,
     int limit = 50,
-  }) async => FamilyDrivePage(rows: List.of(_drives), hasMore: false);
+  }) async {
+    if (before != null) {
+      if (olderError != null) throw olderError!;
+      return const FamilyDrivePage(rows: [], hasMore: false);
+    }
+    return FamilyDrivePage(rows: List.of(_drives), hasMore: moreDrives);
+  }
 
   @override
   Future<void> signDrive(String driveId) async {
+    if (signError != null) throw signError!;
     signed.add(driveId);
     _drives.removeWhere((drive) => drive.id == driveId);
   }
@@ -456,6 +602,7 @@ class SampleFamily implements FamilyApi {
   Future<void> rejectDrive(String driveId, String reason) async {
     final issue = rejectReasonIssue(reason);
     if (issue != null) throw FamilyFailure(issue);
+    if (rejectError != null) throw rejectError!;
     rejected.add((driveId, reason.trim()));
     _drives.removeWhere((drive) => drive.id == driveId);
   }
@@ -484,11 +631,13 @@ class SampleFamily implements FamilyApi {
 
   @override
   Future<void> requestLesson(LessonRequest request) async {
+    if (requestError != null) throw requestError!;
     requested = request;
   }
 
   @override
   Future<FamilyInvite> createInvite(String studentId, String email) async {
+    if (inviteError != null) throw inviteError!;
     invitedEmail = email.trim();
     return const FamilyInvite(code: 'LL-TEST-01');
   }

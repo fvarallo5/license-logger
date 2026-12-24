@@ -698,17 +698,22 @@ class _FamilyLessonsPageState extends State<FamilyLessonsPage> {
       _error = null;
       _sent = null;
     });
-    final failed = await widget.onRequest(
-      LessonRequest(
-        schoolId: schoolId,
-        studentId: widget.student.id,
-        instructorId: instructor,
-        startAt: start,
-        endAt: end,
-        meet: _meet,
-        note: _note.text.trim(),
-      ),
-    );
+    String? failed;
+    try {
+      failed = await widget.onRequest(
+        LessonRequest(
+          schoolId: schoolId,
+          studentId: widget.student.id,
+          instructorId: instructor,
+          startAt: start,
+          endAt: end,
+          meet: _meet,
+          note: _note.text.trim(),
+        ),
+      );
+    } catch (error) {
+      failed = error.toString();
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -971,7 +976,12 @@ class _FamilyInvitePageState extends State<FamilyInvitePage> {
       _busy = true;
       _error = null;
     });
-    final result = await widget.onInvite(_email.text);
+    String? result;
+    try {
+      result = await widget.onInvite(_email.text);
+    } catch (error) {
+      result = error.toString();
+    }
     if (!mounted) return;
     setState(() {
       _busy = false;

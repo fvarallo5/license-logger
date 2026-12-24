@@ -128,11 +128,11 @@ class _FamilyShellState extends State<FamilyShell> {
         _moreDrives = page.hasMore;
         _busy = false;
       });
-    } on FamilyFailure catch (error) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _notice = error.message;
+        _notice = error.toString();
       });
     }
   }
@@ -150,9 +150,9 @@ class _FamilyShellState extends State<FamilyShell> {
         _notice = 'Practice drive signed.';
       });
       return null;
-    } on FamilyFailure catch (error) {
+    } catch (error) {
       if (mounted) setState(() => _busy = false);
-      return error.message;
+      return error.toString();
     }
   }
 
@@ -170,9 +170,9 @@ class _FamilyShellState extends State<FamilyShell> {
         _notice = 'Practice drive sent back to $name to fix.';
       });
       return null;
-    } on FamilyFailure catch (error) {
+    } catch (error) {
       if (mounted) setState(() => _busy = false);
-      return error.message;
+      return error.toString();
     }
   }
 
@@ -182,8 +182,8 @@ class _FamilyShellState extends State<FamilyShell> {
     try {
       await api.requestLesson(request);
       return null;
-    } on FamilyFailure catch (error) {
-      return error.message;
+    } catch (error) {
+      return error.toString();
     }
   }
 
@@ -196,8 +196,8 @@ class _FamilyShellState extends State<FamilyShell> {
     try {
       final invite = await api.createInvite(student.id, email);
       return invite.code;
-    } on FamilyFailure catch (error) {
-      return error.message;
+    } catch (error) {
+      return error.toString();
     }
   }
 
