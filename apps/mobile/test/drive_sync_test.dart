@@ -302,6 +302,44 @@ void main() {
     expect(pending.where((item) => item.driveId == first.id), isEmpty);
     await harness.db.close();
   });
+
+  test('old local drives upload once after the account is linked', () async {
+    final old = Lesson(
+      id: '1710000000000000',
+      start: DateTime.utc(2026, 1, 2, 15),
+      end: DateTime.utc(2026, 1, 2, 16),
+      durationSeconds: 3600,
+      miles: 8,
+      meet: 'Home',
+      status: LessonStatus.done,
+    );
+    SharedPreferences.setMockInitialValues({
+      LessonStore.lessonsKey: jsonEncode([old.toJson()]),
+    });
+    final harness = await _open(dir);
+    await harness.store.loadLessons();
+    expect(await harness.db.pendingOutbox(force: true, nowMs: 0), isEmpty);
+
+    await harness.sync.bindStudent(_student);
+    await harness.db.queueLegacyDrives(timeZone: 'America/Chicago');
+    final queued = await harness.db.pendingOutbox(force: true, nowMs: 0);
+    expect(queued, hasLength(1));
+    final driveId = queued.single.driveId;
+    expect(driveId, isNot(old.id));
+    final payload = jsonDecode(queued.single.payload) as Map<String, dynamic>;
+    expect(payload['id'], driveId);
+
+    await harness.sync.flush(force: true);
+    expect(harness.transport.drives, hasLength(1));
+    expect(harness.transport.drives.keys.single, driveId);
+    expect(harness.transport.drives[driveId]!['student_id'], _student);
+
+    await harness.db.queueLegacyDrives(timeZone: 'America/Chicago');
+    await harness.sync.flush(force: true);
+    expect(harness.transport.saveCalls, 1);
+    expect(harness.transport.drives, hasLength(1));
+    await harness.db.close();
+  });
 }
 
 class _Harness {

@@ -1,5 +1,12 @@
 import 'dart:math';
 
+final _driveUuid = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
+
+/// True when [id] is a UUID the server will accept.
+bool isDriveUuid(String id) => _driveUuid.hasMatch(id);
+
 /// Client id for a drive. Generated when the drive starts so a retry uses the same id.
 String newDriveId() {
   final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));

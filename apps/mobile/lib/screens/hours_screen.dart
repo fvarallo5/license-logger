@@ -14,7 +14,6 @@ class HoursScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final student = state.settings.seat == LessonSeat.student;
     final rows = state.periodLessons;
     return Scaffold(
       body: ListView(
@@ -23,9 +22,7 @@ class HoursScreen extends StatelessWidget {
           Text('Hours', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 4),
           Text(
-            student
-                ? 'Permit progress. Hours are the time on the clock. Miles are recorded with each drive.'
-                : 'Hours you have taught.',
+            'Permit progress. Hours are the time on the clock. Miles are recorded with each drive.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -34,7 +31,7 @@ class HoursScreen extends StatelessWidget {
             nightHours: state.totalNightHours,
             goal: state.settings.hourGoal,
             nightGoal: state.settings.nightGoal,
-            caption: student ? 'Permit hours' : 'Taught hours',
+            caption: 'Permit hours',
           ),
           const SizedBox(height: 12),
           Row(

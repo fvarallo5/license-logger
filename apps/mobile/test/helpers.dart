@@ -45,6 +45,11 @@ class MemoryStore extends LessonStore {
   }
 
   @override
+  Future<void> wipeLocalDrives() async {
+    _lessons = [];
+  }
+
+  @override
   Future<AppSettings> loadSettings() async => _settings;
 
   @override

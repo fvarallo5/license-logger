@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/lesson.dart';
 import '../services/battery_mode.dart';
 import '../state/app_state.dart';
 import 'profile_screen.dart';
@@ -64,21 +63,6 @@ class SettingsSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<LessonSeat>(
-              segments: const [
-                ButtonSegment(
-                  value: LessonSeat.student,
-                  label: Text('Permit driver'),
-                ),
-                ButtonSegment(
-                  value: LessonSeat.instructor,
-                  label: Text('Instructor'),
-                ),
-              ],
-              selected: {s.seat},
-              onSelectionChanged: (set) =>
-                  state.updateSettings(s.copyWith(seat: set.first)),
-            ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Auto-track'),

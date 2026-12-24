@@ -6,9 +6,11 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/geo_point.dart';
 import '../models/lesson.dart';
+import 'drive_id.dart';
 import 'drive_payload.dart';
 
 const _legacyImportedKey = 'legacy_imported';
+const legacyUploadMetaKey = 'legacy_upload';
 const studentIdMetaKey = 'student_id';
 const pullSinceMetaKey = 'pull_since';
 const pullAfterIdMetaKey = 'pull_after_id';
@@ -241,10 +243,50 @@ class DriveDatabase {
     return rows.first['state'] == 'done';
   }
 
+  /// Turn on the one-time upload of drives copied from SharedPreferences.
+  ///
+  /// Import itself does not queue them. Calling this sets the flag, gives a
+  /// non-UUID id a stable UUID, and queues each finished practice drive once.
+  Future<void> queueLegacyDrives({String timeZone = 'UTC'}) async {
+    await setMeta(legacyUploadMetaKey, '1');
+    final rows = await _db.query('drives');
+    if (rows.isEmpty) return;
+    final lessons = <Lesson>[];
+    final manual = <String>{};
+    final routes = <String, List<GeoPoint>>{};
+    for (final row in rows) {
+      final lesson = _lessonFromRow(row);
+      lessons.add(lesson);
+      if (row['source'] == 'manual') manual.add(lesson.id);
+      final route = _routeFrom(row);
+      if (route != null) routes[lesson.id] = route;
+    }
+    await replaceLessons(
+      lessons: lessons,
+      manualIds: manual,
+      fullRoutes: routes,
+      timeZone: timeZone,
+      appVersion: kPhoneAppVersion,
+    );
+  }
+
+  /// Delete every drive on this phone and keep the legacy-import marker so
+  /// the old SharedPreferences list cannot come back.
+  Future<void> wipeForAccountDeletion() async {
+    await _db.delete('outbox');
+    await _db.delete('drives');
+    await setMeta(legacyUploadMetaKey, null);
+    await setMeta(studentIdMetaKey, null);
+    await setMeta(pullSinceMetaKey, null);
+    await setMeta(pullAfterIdMetaKey, null);
+    await setMeta(_legacyImportedKey, '1');
+  }
+
   /// Replace the on-phone drive list and queue finished practice drives.
   ///
   /// A drive already uploaded with the same body is left done. Legacy rows
-  /// and instruction drives are stored and not queued.
+  /// stay local until [queueLegacyDrives] sets the upload flag. A drive
+  /// already tagged to a different student is not moved.
   Future<void> replaceLessons({
     required List<Lesson> lessons,
     required Set<String> manualIds,
@@ -253,6 +295,7 @@ class DriveDatabase {
     required String appVersion,
   }) async {
     final studentId = await meta(studentIdMetaKey);
+    final uploadLegacy = (await meta(legacyUploadMetaKey)) == '1';
     final now = DateTime.now().millisecondsSinceEpoch;
     await _db.transaction((txn) async {
       final existingRows = await txn.query('drives');
@@ -263,22 +306,35 @@ class DriveDatabase {
       // caller built the list, and the cursor will not return that drive.
       // Removing one drive is deleteDrive.
 
-      for (final lesson in lessons) {
-        final prev = existing[lesson.id];
+      for (final original in lessons) {
+        final prev = existing[original.id];
         final legacy = (prev?['legacy'] as int? ?? 0) == 1;
         final previousSource = prev?['source'] as String?;
-        final source = manualIds.contains(lesson.id)
+        final source = manualIds.contains(original.id)
             ? 'manual'
             : previousSource == 'manual'
             ? 'manual'
-            : (lesson.autoStarted || lesson.autoEnded)
+            : (original.autoStarted || original.autoEnded)
             ? 'auto_detected'
             : 'gps';
-        final full = fullRoutes[lesson.id] ?? _routeFrom(prev) ?? lesson.route;
+        final full =
+            fullRoutes[original.id] ?? _routeFrom(prev) ?? original.route;
         final tz = (prev?['tz'] as String?) ?? timeZone;
         final finished =
-            lesson.status == LessonStatus.done && lesson.end != null;
-        final practice = lesson.kind == DriveKind.practice;
+            original.status == LessonStatus.done && original.end != null;
+        final practice = original.kind == DriveKind.practice;
+        final previousStudent = prev?['student_id'] as String?;
+        final foreign =
+            previousStudent != null &&
+            previousStudent.isNotEmpty &&
+            studentId != null &&
+            previousStudent != studentId;
+        final promote =
+            legacy && uploadLegacy && finished && practice && !foreign;
+        var lesson = original;
+        if (promote && !isDriveUuid(original.id)) {
+          lesson = original.copyWith(id: newDriveId());
+        }
         final body = saveDriveBody(
           lesson: lesson,
           source: source,
@@ -290,9 +346,16 @@ class DriveDatabase {
         final previousHash = prev?['content_hash'] as String?;
         final previousState = prev?['sync_state'] as String? ?? 'local';
         final unchangedUpload =
-            previousState == 'uploaded' && previousHash == hash;
-        final enqueue = !legacy && finished && practice && !unchangedUpload;
-        final syncState = legacy
+            lesson.id == original.id &&
+            previousState == 'uploaded' &&
+            previousHash == hash;
+        final enqueue =
+            !foreign &&
+            finished &&
+            practice &&
+            !unchangedUpload &&
+            (!legacy || promote);
+        final syncState = !enqueue && (legacy && !promote)
             ? 'local'
             : !finished
             ? 'local'
@@ -300,15 +363,28 @@ class DriveDatabase {
             ? 'held'
             : unchangedUpload
             ? 'uploaded'
-            : 'queued';
+            : enqueue
+            ? 'queued'
+            : previousState;
+
+        if (lesson.id != original.id) {
+          await txn.delete(
+            'outbox',
+            where: 'drive_id = ?',
+            whereArgs: [original.id],
+          );
+          await txn.delete('drives', where: 'id = ?', whereArgs: [original.id]);
+        }
 
         await txn.insert('drives', {
           'id': lesson.id,
-          'student_id': studentId,
+          'student_id': foreign
+              ? previousStudent
+              : (studentId ?? previousStudent),
           'payload': jsonEncode(lesson.toJson()),
           'source': source,
           'sync_state': syncState,
-          'legacy': legacy ? 1 : 0,
+          'legacy': (legacy && !promote) ? 1 : 0,
           'server_status': prev?['server_status'],
           'server_minutes': prev?['server_minutes'],
           'server_night_minutes': prev?['server_night_minutes'],

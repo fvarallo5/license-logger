@@ -2582,6 +2582,7 @@ export type Database = {
         };
         Returns: string;
       };
+      apply_account_deletion: { Args: { p_user_id: string }; Returns: Json };
       assign_student_package: {
         Args: {
           p_catalog_id: string;
@@ -2680,6 +2681,7 @@ export type Database = {
         Args: { p_city?: string; p_name: string };
         Returns: string;
       };
+      deactivate_supervisor: { Args: { p_id: string }; Returns: Json };
       decline_reservation: {
         Args: { p_reason?: string; p_reservation_id: string };
         Returns: undefined;
@@ -2714,6 +2716,10 @@ export type Database = {
           student_id: string;
           supervisor_name: string;
         }[];
+      };
+      finish_account_deletion: {
+        Args: { p_user_id: string };
+        Returns: undefined;
       };
       instructor_pay_total_cents: {
         Args: {
@@ -2854,6 +2860,17 @@ export type Database = {
           student_id: string;
         }[];
       };
+      my_supervisors: {
+        Args: { p_student_id: string };
+        Returns: {
+          can_sign: boolean;
+          id: string;
+          meets_requirements: boolean;
+          name: string;
+          relationship: string;
+          signed_count: number;
+        }[];
+      };
       pending_signoffs: {
         Args: { p_limit?: number };
         Returns: {
@@ -2938,6 +2955,7 @@ export type Database = {
       };
       release_student: { Args: { p_student_id: string }; Returns: Json };
       remind_family: { Args: { p_drive_id: string }; Returns: number };
+      request_account_deletion: { Args: never; Returns: Json };
       request_slot: {
         Args: {
           p_car_id?: string;
@@ -2970,6 +2988,16 @@ export type Database = {
       revoke_family_link: { Args: { p_link_id: string }; Returns: undefined };
       revoke_invite: { Args: { p_invite_id: number }; Returns: undefined };
       save_drive: { Args: { p: Json }; Returns: Json };
+      save_supervisor: {
+        Args: {
+          p_id?: string | null;
+          p_meets_requirements?: boolean;
+          p_name?: string | null;
+          p_relationship?: string | null;
+          p_student_id: string;
+        };
+        Returns: Json;
+      };
       school_schedule: {
         Args: { p_from: string; p_school_id: string; p_to: string };
         Returns: {
