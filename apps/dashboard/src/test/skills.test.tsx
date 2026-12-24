@@ -23,8 +23,8 @@ describe("Skills checklist", () => {
     );
     await waitFor(() => expect(screen.getByText(/Skills and Road-Test Readiness/i)).toBeTruthy(), { timeout: 3000 });
     expect(await screen.findByText("Skills Practiced")).toBeTruthy();
-    expect(screen.getAllByText("Not practiced yet").length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Practiced 1 time/).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText("Not practiced yet")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Practiced 1 time/)).length).toBeGreaterThan(0);
   });
 
   it("hides the picker on a signed drive and the save is refused", async () => {
