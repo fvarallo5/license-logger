@@ -6,10 +6,13 @@ import { rateLimit } from "../_shared/rate_limit.ts";
 import { serviceClient } from "../_shared/clients.ts";
 import { envOr } from "../_shared/env.ts";
 import { type Email, escapeHtml, layout, sendEmail } from "../_shared/email.ts";
+import { deliverPhone, type PhoneToken, sendFcm } from "./phone.ts";
 
 type Note = {
   id: string;
   kind: string;
+  channel?: string | null;
+  to_user_id?: string | null;
   to_email: string | null;
   // deno-lint-ignore no-explicit-any -- untyped external JSON (QuickBooks API / PostgREST embed)
   payload: any;
@@ -61,8 +64,53 @@ Deno.serve(async (req) => {
 
   const { data, error } = await svc.rpc("svc_claim_notifications", { p_limit: 50 });
   if (error) return json(req, { error: error.message }, 500);
-  let sent = 0, failed = 0;
+  let sent = 0, failed = 0, skipped = 0;
   for (const n of (data ?? []) as Note[]) {
+    if ((n.channel ?? "email") === "phone") {
+      let result: { status: "sent" | "skipped" | "failed"; error?: string };
+      try {
+        result = await deliverPhone(
+          {
+            id: n.id,
+            kind: n.kind,
+            to_user_id: n.to_user_id ?? null,
+            payload: n.payload ?? {},
+            idempotency_key: n.idempotency_key,
+          },
+          {
+            secret: Deno.env.get("FCM_SERVICE_ACCOUNT"),
+            tokens: async (userId, preference) => {
+              const { data: rows, error: tokenError } = await svc.rpc("svc_phone_tokens", {
+                p_user: userId,
+                p_pref: preference,
+              });
+              if (tokenError) throw new Error(tokenError.message);
+              return (rows ?? []) as PhoneToken[];
+            },
+            log: (message) => console.log(message),
+            send: (input) => sendFcm(input),
+          },
+        );
+      } catch (error) {
+        result = { status: "failed", error: error instanceof Error ? error.message : "phone send failed" };
+      }
+      if (result.status === "skipped") {
+        await svc.rpc("svc_finish_notification", { p_id: n.id, p_ok: false, p_skip: true });
+        skipped++;
+      } else if (result.status === "sent") {
+        await svc.rpc("svc_finish_notification", { p_id: n.id, p_ok: true, p_skip: false });
+        sent++;
+      } else {
+        await svc.rpc("svc_finish_notification", {
+          p_id: n.id,
+          p_ok: false,
+          p_error: result.error ?? "phone send failed",
+          p_skip: false,
+        });
+        failed++;
+      }
+      continue;
+    }
     const mail = render(n);
     if (!mail) {
       await svc.rpc("svc_finish_notification", { p_id: n.id, p_ok: false, p_error: "no address or template" });
@@ -73,5 +121,5 @@ Deno.serve(async (req) => {
     await svc.rpc("svc_finish_notification", { p_id: n.id, p_ok: r.ok, p_error: r.error ?? null });
     r.ok ? sent++ : failed++;
   }
-  return json(req, { sent, failed });
+  return json(req, { sent, failed, skipped });
 });

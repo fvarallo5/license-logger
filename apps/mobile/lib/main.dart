@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'services/auth_gateway.dart';
 import 'services/cloud_sync.dart';
+import 'services/fcm_device_push.dart';
+import 'services/push.dart';
+import 'services/supabase_push.dart';
 import 'package:provider/provider.dart';
 
 import 'services/supabase_auth.dart';
@@ -9,17 +12,29 @@ import 'shell.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await CloudSync.instance.init();
-  runApp(const LicenseLoggerApp());
+  final PushSession? push = CloudSync.enabled
+      ? PushSession(
+          devices: await createDevicePush(),
+          tokens: SupabaseDeviceTokens(),
+          asked: SharedPushAsk(),
+        )
+      : null;
+  final NotificationPrefsApi prefs = CloudSync.enabled
+      ? SupabaseNotificationPrefs()
+      : MemoryNotificationPrefs();
+  runApp(LicenseLoggerApp(push: push, prefs: prefs));
 }
 
 class LicenseLoggerApp extends StatelessWidget {
-  const LicenseLoggerApp({super.key, this.state});
+  const LicenseLoggerApp({super.key, this.state, this.push, this.prefs});
 
   /// Tests pass a preloaded [AppState]. The live app creates one on launch.
   final AppState? state;
+  final PushSession? push;
+  final NotificationPrefsApi? prefs;
 
   AuthGateway get _auth =>
       CloudSync.enabled ? SupabaseAuthGateway() : const LocalAuthGateway();
@@ -40,6 +55,8 @@ class LicenseLoggerApp extends StatelessWidget {
       create: (_) => AppState(
         auth: _auth,
         family: CloudSync.enabled ? SupabaseFamilyApi() : null,
+        push: push,
+        notificationPrefs: prefs,
       )..load(),
       child: app,
     );

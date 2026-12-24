@@ -166,6 +166,7 @@ reset role;
 select is(
   (select count(*)::int from private.notification_outbox
     where kind = 'drive_pending'
+      and channel = 'email'
       and payload ->> 'drive_id' = '70000000-0000-4000-8000-000000000081'
       and idempotency_key not like 'drive_pending:manual:%'),
   2, 'finishing the drive still queues both parents');

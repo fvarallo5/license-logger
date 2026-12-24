@@ -774,6 +774,7 @@ class FamilyMorePage extends StatelessWidget {
     super.key,
     required this.onSkills,
     required this.onInvites,
+    required this.onNotifications,
     required this.onBilling,
     required this.onDocuments,
     required this.onSignOut,
@@ -782,6 +783,7 @@ class FamilyMorePage extends StatelessWidget {
 
   final VoidCallback onSkills;
   final VoidCallback onInvites;
+  final VoidCallback onNotifications;
   final VoidCallback onBilling;
   final VoidCallback onDocuments;
   final VoidCallback onSignOut;
@@ -797,6 +799,11 @@ class FamilyMorePage extends StatelessWidget {
             children: [
               _MoreRow(Icons.checklist_rounded, 'Skills', onSkills),
               _MoreRow(Icons.mail_outline_rounded, 'Family Invites', onInvites),
+              _MoreRow(
+                Icons.notifications_outlined,
+                'Notifications',
+                onNotifications,
+              ),
               _MoreRow(Icons.receipt_long_outlined, 'Billing', onBilling),
               _MoreRow(Icons.description_outlined, 'Documents', onDocuments),
               _MoreRow(Icons.logout_rounded, 'Sign out', onSignOut),

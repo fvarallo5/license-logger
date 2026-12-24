@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../screens/delete_account_screen.dart';
+import '../../screens/notification_settings_screen.dart';
 import '../../services/auth_gateway.dart';
 import '../../services/family_api.dart';
 import '../../state/app_state.dart';
@@ -290,6 +291,8 @@ class _FamilyShellState extends State<FamilyShell> {
                     ),
                   ),
                 ),
+                onNotifications: () =>
+                    _open(const NotificationSettingsScreen()),
                 onInvites: () => _open(
                   _sub(
                     'Family Invites',

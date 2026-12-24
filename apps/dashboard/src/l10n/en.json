@@ -198,6 +198,8 @@
   "label.meet.lot": "Meet at lot",
   "label.meet.pickup": "Pickup",
   "label.notificationKind.drive_pending": "Drive waiting",
+  "label.notificationKind.drive_rejected": "Drive sent back",
+  "label.notificationKind.drive_signed": "Drive signed",
   "label.notificationKind.family_invite": "Family invite",
   "label.notificationKind.family_linked": "Family linked",
   "label.notificationKind.school_link": "School link",

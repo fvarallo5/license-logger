@@ -1220,6 +1220,33 @@ export type Database = {
           },
         ];
       };
+      notification_preferences: {
+        Row: {
+          created_at: string;
+          drive_pending: boolean;
+          drive_result: boolean;
+          family_invite: boolean;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          drive_pending?: boolean;
+          drive_result?: boolean;
+          family_invite?: boolean;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          drive_pending?: boolean;
+          drive_result?: boolean;
+          family_invite?: boolean;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       package_catalog: {
         Row: {
           active: boolean;
@@ -2833,6 +2860,7 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      my_notification_preferences: { Args: never; Returns: Json };
       my_rule_resources: { Args: { p_student_id: string }; Returns: Json };
       my_school_requests: {
         Args: never;
@@ -2956,6 +2984,10 @@ export type Database = {
             Returns: string;
           };
       redeem_family_invite: { Args: { p_code: string }; Returns: Json };
+      register_device_token: {
+        Args: { p_platform: string; p_token: string };
+        Returns: string;
+      };
       register_web_push: {
         Args: {
           p_auth: string;
@@ -3079,6 +3111,10 @@ export type Database = {
         Returns: undefined;
       };
       set_account_type: { Args: { p_type: string }; Returns: undefined };
+      set_notification_preferences: {
+        Args: { p_settings: Json };
+        Returns: Json;
+      };
       set_rule_alternative: {
         Args: { p_key: string; p_student_id: string };
         Returns: Json;
@@ -3168,11 +3204,13 @@ export type Database = {
         Args: { p_limit?: number };
         Returns: {
           attempts: number;
+          channel: string;
           id: string;
           idempotency_key: string;
           kind: string;
           payload: Json;
           to_email: string;
+          to_user_id: string;
         }[];
       };
       svc_expire_exports: {
@@ -3182,10 +3220,22 @@ export type Database = {
         }[];
       };
       svc_finish_notification: {
-        Args: { p_error?: string; p_id: string; p_ok: boolean };
+        Args: {
+          p_error?: string;
+          p_id: string;
+          p_ok: boolean;
+          p_skip?: boolean;
+        };
         Returns: undefined;
       };
       svc_housekeeping: { Args: never; Returns: Json };
+      svc_phone_tokens: {
+        Args: { p_pref: string; p_user: string };
+        Returns: {
+          platform: string;
+          token: string;
+        }[];
+      };
       svc_qbo_apply_entity: {
         Args: { p_entity: string; p_obj: Json; p_school_id: string };
         Returns: string;
@@ -3258,6 +3308,10 @@ export type Database = {
           p_school_id: string;
           p_user_id?: string;
         };
+        Returns: undefined;
+      };
+      unregister_device_token: {
+        Args: { p_platform: string; p_token: string };
         Returns: undefined;
       };
       update_car_compliance: {
