@@ -641,7 +641,11 @@ class DriveRow extends StatelessWidget {
                     ? const LLBadge('Lesson', kind: BadgeKind.info)
                     : d.isOpen
                     ? const LLBadge('Live', kind: BadgeKind.live)
-                    : const LLBadge('Logged', kind: BadgeKind.pass)),
+                    : d.isSigned
+                    ? const LLBadge('Signed', kind: BadgeKind.pass)
+                    : d.serverStatus == 'rejected'
+                    ? const LLBadge('Sent back', kind: BadgeKind.warn)
+                    : const LLBadge('Pending', kind: BadgeKind.warn)),
           ],
         ),
       ),

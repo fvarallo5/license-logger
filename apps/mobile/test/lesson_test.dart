@@ -44,6 +44,24 @@ void main() {
     expect(copy.meet, 'Lot A');
     expect(copy.autoStarted, isTrue);
     expect(copy.status, LessonStatus.done);
+    expect(copy.isPending, isTrue);
+  });
+
+  test('signed json keeps the signature and skills', () {
+    final lesson = Lesson(
+      id: 'signed',
+      start: DateTime.utc(2026, 4, 1, 16),
+      serverStatus: 'signed',
+      signoffMethod: 'family_account',
+      signerName: 'Ana Lopez',
+      skillIds: const ['8c5af339-51aa-5b6f-b23d-eb6193ce0aba'],
+      skillLabels: const ['Lane changes'],
+    );
+    final copy = Lesson.fromJson(lesson.toJson());
+    expect(copy.isSigned, isTrue);
+    expect(copy.signoffMethod, 'family_account');
+    expect(copy.signerName, 'Ana Lopez');
+    expect(copy.skillLabels, ['Lane changes']);
   });
 
   test('open lesson is inLesson with no end', () {

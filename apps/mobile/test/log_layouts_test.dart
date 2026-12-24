@@ -318,6 +318,16 @@ void main() {
       meet: 'Home',
       notes: 'loop',
       kind: DriveKind.practice,
+      serverStatus: 'signed',
+      signoffMethod: 'on_device',
+    );
+    final unsigned = Lesson(
+      id: 'p2',
+      start: DateTime(2026, 10, 14, 12),
+      end: DateTime(2026, 10, 14, 13),
+      durationSeconds: 3600,
+      miles: 4,
+      kind: DriveKind.practice,
     );
     final lesson = Lesson(
       id: 'l1',
@@ -330,7 +340,7 @@ void main() {
     final state = AppState(
       store: MemoryStore(
         settings: sampleStudent(),
-        lessons: [practice, lesson],
+        lessons: [practice, unsigned, lesson],
       ),
       gps: FakeTripTracker(),
     );
@@ -347,6 +357,8 @@ void main() {
     expect(inp.drives.first.miles, 30);
     expect(inp.student.permitNumber, '');
     expect(inp.excluded.lessons, 1);
+    expect(inp.excluded.unsignedDrives, 1);
+    expect(inp.excluded.unsignedMinutes, 60);
     expect(inp.drives.first.weatherMinutes, 0);
     final csv = renderLogCsv(inp, buildLogDocument(layouts, inp));
     expect(csv.startsWith('\uFEFF'), isTrue);
@@ -362,6 +374,7 @@ void main() {
       durationSeconds: 105 * 60,
       miles: 12.5,
       kind: DriveKind.practice,
+      serverStatus: 'signed',
     );
     final later = Lesson(
       id: 'p2',
@@ -370,6 +383,7 @@ void main() {
       durationSeconds: 60 * 60,
       miles: 0.24,
       kind: DriveKind.practice,
+      serverStatus: 'signed',
     );
     final school = Lesson(
       id: 'l1',

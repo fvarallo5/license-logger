@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'screens/dashboard_screen.dart';
+import 'screens/end_of_drive_screen.dart';
 import 'screens/lessons_screen.dart';
 import 'screens/license/license_hub_screen.dart';
 import 'screens/link_school_screen.dart';
@@ -20,6 +21,8 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   int _index = 0;
+  String? _openingWrapUp;
+  AppState? _listened;
 
   @override
   void initState() {
@@ -28,9 +31,36 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final state = context.read<AppState>();
+    if (!identical(_listened, state)) {
+      _listened?.removeListener(_onWrapUp);
+      _listened = state;
+      state.addListener(_onWrapUp);
+    }
+  }
+
+  @override
   void dispose() {
+    _listened?.removeListener(_onWrapUp);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _onWrapUp() {
+    final id = _listened?.wrapUpDriveId;
+    if (!mounted || id == null || _openingWrapUp == id) return;
+    _openingWrapUp = id;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _listened?.wrapUpDriveId != id) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => EndOfDriveScreen(driveId: id)),
+      );
+      if (!mounted) return;
+      context.read<AppState>().clearWrapUp();
+      _openingWrapUp = null;
+    });
   }
 
   @override

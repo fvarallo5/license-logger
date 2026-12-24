@@ -15,6 +15,10 @@ const studentIdMetaKey = 'student_id';
 const pullSinceMetaKey = 'pull_since';
 const pullAfterIdMetaKey = 'pull_after_id';
 
+/// Outbox chunk numbers that sort after route chunks (those start at 0).
+const skillsOutboxChunk = 100000;
+const signOutboxChunk = 100001;
+
 class StoredDrive {
   const StoredDrive({
     required this.lesson,
@@ -80,7 +84,7 @@ class DriveDatabase {
   static Future<DriveDatabase> openFile(String path) async {
     final db = await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: (db, version) async {
         await db.execute('''
           create table drives (
@@ -94,6 +98,7 @@ class DriveDatabase {
             server_minutes integer,
             server_night_minutes integer,
             signer_name text,
+            signoff_method text,
             reason text,
             content_hash text,
             full_route text,
@@ -125,6 +130,11 @@ class DriveDatabase {
         await db.execute(
           'create index outbox_due_idx on outbox (state, next_attempt_at)',
         );
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('alter table drives add column signoff_method text');
+        }
       },
     );
     return DriveDatabase._(db);
@@ -345,17 +355,21 @@ class DriveDatabase {
         final hash = driveContentHash(body);
         final previousHash = prev?['content_hash'] as String?;
         final previousState = prev?['sync_state'] as String? ?? 'local';
+        final serverLocked = prev?['server_status'] == 'signed';
         final unchangedUpload =
             lesson.id == original.id &&
             previousState == 'uploaded' &&
             previousHash == hash;
         final enqueue =
+            !serverLocked &&
             !foreign &&
             finished &&
             practice &&
             !unchangedUpload &&
             (!legacy || promote);
-        final syncState = !enqueue && (legacy && !promote)
+        final syncState = serverLocked
+            ? previousState
+            : !enqueue && (legacy && !promote)
             ? 'local'
             : !finished
             ? 'local'
@@ -389,6 +403,7 @@ class DriveDatabase {
           'server_minutes': prev?['server_minutes'],
           'server_night_minutes': prev?['server_night_minutes'],
           'signer_name': prev?['signer_name'],
+          'signoff_method': prev?['signoff_method'],
           'reason': prev?['reason'],
           'content_hash': enqueue || unchangedUpload ? hash : previousHash,
           'full_route': jsonEncode(
@@ -491,6 +506,15 @@ class DriveDatabase {
     );
   }
 
+  Future<void> stopQueuedOp(String driveId, String op, String error) async {
+    await _db.update(
+      'outbox',
+      {'state': 'stopped', 'last_error': error},
+      where: "drive_id = ? and op = ? and state = 'queued'",
+      whereArgs: [driveId, op],
+    );
+  }
+
   Future<void> markOutboxStopped(int id, String error) async {
     await _db.update(
       'outbox',
@@ -545,6 +569,39 @@ class DriveDatabase {
     );
   }
 
+  Future<void> enqueueOp(
+    String driveId,
+    String op,
+    int chunkNo,
+    String payload,
+  ) async {
+    await _db.transaction((txn) async {
+      await _upsertOutbox(txn, driveId, op, chunkNo, payload);
+      await txn.update(
+        'drives',
+        {
+          'sync_state': 'queued',
+          'updated_at': DateTime.now().millisecondsSinceEpoch,
+        },
+        where: 'id = ?',
+        whereArgs: [driveId],
+      );
+    });
+  }
+
+  Future<String?> outboxError(String driveId, String op) async {
+    final rows = await _db.query(
+      'outbox',
+      columns: ['last_error', 'state'],
+      where: 'drive_id = ? and op = ?',
+      whereArgs: [driveId, op],
+      limit: 1,
+    );
+    if (rows.isEmpty) return null;
+    if (rows.first['state'] == 'queued') return null;
+    return rows.first['last_error'] as String?;
+  }
+
   Future<void> noteServerResult({
     required String driveId,
     required String? serverStatus,
@@ -553,6 +610,7 @@ class DriveDatabase {
     required String? signerName,
     required String? reason,
     required bool uploaded,
+    String? signoffMethod,
   }) async {
     final pending = Sqflite.firstIntValue(
       await _db.rawQuery(
@@ -572,6 +630,7 @@ class DriveDatabase {
         'server_night_minutes': serverNightMinutes,
         'signer_name': signerName,
         'reason': reason,
+        'signoff_method': ?signoffMethod,
         'updated_at': DateTime.now().millisecondsSinceEpoch,
       },
       where: 'id = ?',
@@ -589,17 +648,32 @@ class DriveDatabase {
     final night = _asInt(row['night_minutes']);
     final signer = row['signer_name']?.toString();
     final reason = row['reason']?.toString();
+    final method = row['signoff_method']?.toString();
+    final labels = row.containsKey('skill_labels')
+        ? _stringList(row['skill_labels'])
+        : null;
     final now = DateTime.now().millisecondsSinceEpoch;
     if (existing != null) {
       final queued =
           existing.syncState == 'queued' || existing.syncState == 'uploading';
+      final next = existing.lesson.copyWith(
+        serverStatus: status,
+        serverMinutes: minutes,
+        serverNightMinutes: night,
+        signerName: signer,
+        serverReason: reason,
+        signoffMethod: method,
+        skillLabels: labels,
+      );
       await _db.update(
         'drives',
         {
+          'payload': jsonEncode(next.toJson()),
           'server_status': status,
           'server_minutes': minutes,
           'server_night_minutes': night,
           'signer_name': signer,
+          'signoff_method': method ?? existing.lesson.signoffMethod,
           'reason': reason,
           'updated_at': now,
           if (!queued) 'sync_state': existing.legacy ? 'local' : 'uploaded',
@@ -630,6 +704,7 @@ class DriveDatabase {
       'server_minutes': minutes,
       'server_night_minutes': night,
       'signer_name': signer,
+      'signoff_method': method,
       'reason': reason,
       'content_hash': driveContentHash(body),
       'full_route': '[]',
@@ -678,11 +753,13 @@ class DriveDatabase {
       Map<String, dynamic>.from(jsonDecode(row['payload'] as String) as Map),
     );
     return lesson.copyWith(
-      serverStatus: row['server_status'] as String?,
-      serverMinutes: row['server_minutes'] as int?,
-      serverNightMinutes: row['server_night_minutes'] as int?,
-      signerName: row['signer_name'] as String?,
-      serverReason: row['reason'] as String?,
+      serverStatus: row['server_status'] as String? ?? lesson.serverStatus,
+      serverMinutes: row['server_minutes'] as int? ?? lesson.serverMinutes,
+      serverNightMinutes:
+          row['server_night_minutes'] as int? ?? lesson.serverNightMinutes,
+      signerName: row['signer_name'] as String? ?? lesson.signerName,
+      signoffMethod: row['signoff_method'] as String? ?? lesson.signoffMethod,
+      serverReason: row['reason'] as String? ?? lesson.serverReason,
     );
   }
 
@@ -732,6 +809,8 @@ Lesson _lessonFromRemote(Map<String, dynamic> row) {
     meet: row['start_label']?.toString() ?? '',
     endLabel: row['end_label']?.toString() ?? '',
     notes: row['notes']?.toString() ?? '',
+    skillLabels: _stringList(row['skill_labels']),
+    signoffMethod: row['signoff_method']?.toString(),
     status: status == 'in_progress' ? LessonStatus.inLesson : LessonStatus.done,
     kind: kind,
     serverStatus: status,
@@ -747,6 +826,13 @@ int? _asInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   return int.tryParse(value.toString());
+}
+
+List<String> _stringList(Object? raw) {
+  if (raw is List) {
+    return raw.map((item) => item.toString()).toList(growable: false);
+  }
+  return const [];
 }
 
 OutboxItem _outboxFromRow(Map<String, Object?> row) {

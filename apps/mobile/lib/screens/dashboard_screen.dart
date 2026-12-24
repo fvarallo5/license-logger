@@ -12,6 +12,7 @@ import '../widgets/ll_widgets.dart';
 import '../widgets/requirements_card.dart';
 import '../widgets/start_trip_card.dart';
 import '../widgets/week_calendar.dart';
+import 'end_of_drive_screen.dart';
 
 /// Student home: hours ring, week calendar, recent drives, sticky Start drive.
 class DashboardScreen extends StatelessWidget {
@@ -127,7 +128,20 @@ class DashboardScreen extends StatelessWidget {
                       )
                     else
                       for (final (i, d) in recent.indexed)
-                        DriveRow(lesson: d, showDivider: i > 0),
+                        DriveRow(
+                          lesson: d,
+                          showDivider: i > 0,
+                          onTap: d.isOpen
+                              ? null
+                              : () {
+                                  Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) =>
+                                          EndOfDriveScreen(driveId: d.id),
+                                    ),
+                                  );
+                                },
+                        ),
                   ],
                 ),
               ),

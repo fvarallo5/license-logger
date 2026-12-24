@@ -32,6 +32,11 @@ LogInput logInputFromApp(AppState app) {
       lessons++;
       continue;
     }
+    if (!l.isSigned) {
+      unsignedDrives++;
+      unsignedMinutes += (l.creditedSeconds / 60).round();
+      continue;
+    }
     practice.add(l);
   }
   final sum = app.hoursSummary;
