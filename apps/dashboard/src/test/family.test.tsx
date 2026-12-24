@@ -207,8 +207,13 @@ describe("family page", { timeout: 30000 }, () => {
   it("gives staff who are also parents a Switch to family view link", async () => {
     bag.__LL_DEMO_FAMILY__ = true;
     renderAt("/");
-    fireEvent.click(await screen.findByRole("button", { name: /^Account/ }));
-    const link = await screen.findByRole("link", { name: "Switch to family view" });
+    // The account menu resets if the shell remounts when the family links arrive.
+    // Click again until the link is in the open menu.
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("button", { name: /^Account/ }));
+      expect(screen.getByRole("link", { name: "Switch to family view" })).toBeTruthy();
+    });
+    const link = screen.getByRole("link", { name: "Switch to family view" });
     expect(link.getAttribute("href")).toBe("/family");
     fireEvent.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "Hours" })).toBeTruthy();

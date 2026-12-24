@@ -6,10 +6,17 @@ import '../state/app_state.dart';
 
 /// Join a school, start independent, or redeem a family invite.
 class LinkSchoolScreen extends StatefulWidget {
-  const LinkSchoolScreen({super.key, this.joinOnly = false});
+  const LinkSchoolScreen({
+    super.key,
+    this.joinOnly = false,
+    this.inviteOnly = false,
+  });
 
   /// Already practising alone. Only the school-code path is shown.
   final bool joinOnly;
+
+  /// A family-invite notification. Only the invite-code field is shown.
+  final bool inviteOnly;
 
   @override
   State<LinkSchoolScreen> createState() => _LinkSchoolScreenState();
@@ -103,6 +110,37 @@ class _LinkSchoolScreenState extends State<LinkSchoolScreen> {
   @override
   Widget build(BuildContext context) {
     final app = context.watch<AppState>();
+    if (widget.inviteOnly) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Family Invite')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+          children: [
+            TextField(
+              controller: _family,
+              decoration: const InputDecoration(
+                labelText: 'Family code',
+                hintText: 'Code from the invite email',
+              ),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: _busy
+                  ? null
+                  : () => _finish(() => app.redeemFamilyCode(_family.text)),
+              child: const Text('Link family'),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                _message!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
     return Scaffold(
       body: SafeArea(
         child: ListView(

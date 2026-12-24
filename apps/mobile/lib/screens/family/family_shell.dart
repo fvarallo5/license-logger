@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../screens/delete_account_screen.dart';
+import '../../screens/notification_settings_screen.dart';
 import '../../services/auth_gateway.dart';
 import '../../services/family_api.dart';
 import '../../state/app_state.dart';
@@ -10,10 +13,25 @@ import 'family_pages.dart';
 
 /// Parent home. Same sections as the `/family` web page, plus skills and invites.
 class FamilyShell extends StatefulWidget {
-  const FamilyShell({super.key, this.root = true});
+  const FamilyShell({
+    super.key,
+    this.root = true,
+    this.initialTab = 0,
+    this.studentId,
+    this.focusDriveId,
+  });
 
   /// False when a student who is also a parent opened this over the recorder.
   final bool root;
+
+  /// 0 hours, 1 sign-off, 2 lessons, 3 more.
+  final int initialTab;
+
+  /// Family student a notification named. The first linked teen is used otherwise.
+  final String? studentId;
+
+  /// Practice drive a sign-off notification named. The sign list opens on it.
+  final String? focusDriveId;
 
   @override
   State<FamilyShell> createState() => _FamilyShellState();
@@ -33,12 +51,19 @@ class _FamilyShellState extends State<FamilyShell> {
   List<SkillSeen> _skills = const [];
   List<UpcomingLesson> _lessons = const [];
   List<FamilyInvoice> _invoices = const [];
+  bool _focusMissing = false;
+  final _focusKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
     final students = context.read<AppState>().account.familyStudents;
-    _studentId = students.isEmpty ? null : students.first.id;
+    final requested = widget.studentId;
+    _studentId = students.any((row) => row.id == requested)
+        ? requested
+        : (students.isEmpty ? null : students.first.id);
+    final tab = widget.initialTab;
+    _tab = tab < 0 ? 0 : (tab > 3 ? 3 : tab);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -76,6 +101,32 @@ class _FamilyShellState extends State<FamilyShell> {
       ]);
       if (!mounted) return;
       final page = results[1] as FamilyDrivePage;
+      var rows = page.rows;
+      var more = page.hasMore;
+      final focus = widget.focusDriveId;
+      if (!keepDrives && focus != null) {
+        var guard = 0;
+        while (more &&
+            rows.isNotEmpty &&
+            !rows.any((row) => row.id == focus) &&
+            guard < 20) {
+          guard += 1;
+          final last = rows.last;
+          final next = await api.pendingDrives(
+            student.id,
+            before: FamilyDriveCursor(startedAt: last.startedAt, id: last.id),
+          );
+          if (next.rows.isEmpty) {
+            more = false;
+            break;
+          }
+          rows = [...rows, ...next.rows];
+          more = next.hasMore;
+        }
+      }
+      if (!mounted) return;
+      final missing =
+          !keepDrives && focus != null && !rows.any((row) => row.id == focus);
       setState(() {
         _detail = detail.schoolName == null && student.schoolName != null
             ? FamilyDetail(
@@ -88,14 +139,22 @@ class _FamilyShellState extends State<FamilyShell> {
             : detail;
         _progress = results[0] as FamilyProgress;
         if (!keepDrives) {
-          _drives = page.rows;
-          _moreDrives = page.hasMore;
+          _drives = rows;
+          _moreDrives = more;
+          _focusMissing = missing;
         }
         _skills = results[2] as List<SkillSeen>;
         _lessons = results[3] as List<UpcomingLesson>;
         _invoices = results[4] as List<FamilyInvoice>;
         _loading = false;
       });
+      if (!keepDrives && focus != null && !missing) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final node = _focusKey.currentContext;
+          if (node == null || !node.mounted) return;
+          unawaited(Scrollable.ensureVisible(node, alignment: 0.05));
+        });
+      }
     } on FamilyFailure catch (error) {
       if (!mounted) return;
       setState(() {
@@ -269,6 +328,9 @@ class _FamilyShellState extends State<FamilyShell> {
                 onSign: _sign,
                 onReject: _reject,
                 onMore: _moreDrives ? _more : null,
+                focusDriveId: widget.focusDriveId,
+                focusKey: _focusKey,
+                focusMissing: _focusMissing,
               ),
               if (student == null)
                 const SizedBox.shrink()
@@ -290,6 +352,8 @@ class _FamilyShellState extends State<FamilyShell> {
                     ),
                   ),
                 ),
+                onNotifications: () =>
+                    _open(const NotificationSettingsScreen()),
                 onInvites: () => _open(
                   _sub(
                     'Family Invites',

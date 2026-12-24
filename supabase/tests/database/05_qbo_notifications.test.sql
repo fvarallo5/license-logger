@@ -109,11 +109,12 @@ values ('70000000-0000-4000-8000-000000000009', '20000000-0000-4000-8000-0000000
         now() - interval '1 hour', now(), 60, 'America/Chicago');
 reset role;
 select is((select count(*)::int from private.notification_outbox where kind = 'drive_pending'
+            and channel = 'email'
             and payload ->> 'drive_id' = '70000000-0000-4000-8000-000000000009'), 2, 'both parents queued (once each)');
 update private.notification_outbox set next_attempt_at = now() - interval '1 minute';
 set local role service_role;
 create temporary table mail on commit drop as select * from svc_claim_notifications(50);
-select is((select count(*)::int from mail where kind = 'drive_pending'), 2, 'worker gets 2 emails');
+select is((select count(*)::int from mail where kind = 'drive_pending' and channel = 'email'), 2, 'worker gets 2 emails');
 select ok((select bool_and(to_email like '%@family.example') from mail where kind = 'drive_pending'), 'addresses resolved from auth.users');
 select ok((select bool_and(payload ->> 'student_first_name' = 'Maya') from mail where kind = 'drive_pending'), 'payload has the student name');
 select is((select count(*)::int from svc_claim_notifications(50)), 0, 'not handed out twice');
@@ -131,7 +132,7 @@ update private.notification_outbox set next_attempt_at = now() - interval '1 min
 set local role service_role;
 select is((select count(*)::int from svc_claim_notifications(50)), 0, 'no email for a drive that is already signed');
 reset role;
-select is((select count(*)::int from private.notification_outbox where status = 'skipped'), 2, 'reminders marked skipped');
+select is((select count(*)::int from private.notification_outbox where status = 'skipped' and channel = 'email'), 2, 'reminders marked skipped');
 
 set local role service_role;
 select ok((svc_housekeeping() ? 'route_chunks'), 'housekeeping runs (incl. raw route retention)');

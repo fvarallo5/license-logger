@@ -23,6 +23,7 @@ import '../services/hour_credit.dart';
 import '../services/idle_wake_service.dart';
 import '../services/lesson_store.dart';
 import '../services/night_clock.dart';
+import '../services/push.dart';
 import '../services/trip_tracker.dart';
 
 enum HoursPeriod { week, month, all }
@@ -38,7 +39,10 @@ class AppState extends ChangeNotifier {
     BatteryService? battery,
     AutoDetectService? autoDetect,
     this.family,
-  }) : gps = gps ?? TripTracker(),
+    this.push,
+    NotificationPrefsApi? notificationPrefs,
+  }) : notificationPrefs = notificationPrefs ?? MemoryNotificationPrefs(),
+       gps = gps ?? TripTracker(),
        activity = activity ?? ActivityRecognitionService(),
        _idleWake = idleWake ?? IdleWakeService(),
        battery = battery ?? BatteryService() {
@@ -74,6 +78,8 @@ class AppState extends ChangeNotifier {
     BatteryService? battery,
     AutoDetectService? autoDetect,
     FamilyApi? family,
+    PushSession? push,
+    NotificationPrefsApi? notificationPrefs,
   }) {
     final resolved = store ?? LessonStore.device();
     return AppState._(
@@ -86,6 +92,8 @@ class AppState extends ChangeNotifier {
       battery: battery,
       autoDetect: autoDetect,
       family: family,
+      push: push,
+      notificationPrefs: notificationPrefs,
     );
   }
 
@@ -93,6 +101,8 @@ class AppState extends ChangeNotifier {
   final DriveSync? _sync;
   final AuthGateway auth;
   final FamilyApi? family;
+  final PushSession? push;
+  final NotificationPrefsApi notificationPrefs;
   final TripTracker gps;
   final ActivityRecognitionService activity;
   final IdleWakeService _idleWake;
@@ -481,6 +491,7 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> signOutAccount() async {
+    await push?.onSignedOut();
     await auth.signOut();
     _uploadedFor = null;
     account = PhoneAccount(cloudOn: auth.cloudOn);
@@ -495,6 +506,7 @@ class AppState extends ChangeNotifier {
     }
     final failure = await auth.deleteAccount();
     if (failure != null) return failure;
+    await push?.onSignedOut();
     await auth.signOut();
     await _store.wipeLocalDrives();
     lessons = [];

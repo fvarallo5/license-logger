@@ -6,6 +6,7 @@ import '../../screens/delete_account_screen.dart';
 import '../../screens/family/family_shell.dart';
 import '../../screens/hours_screen.dart';
 import '../../screens/link_school_screen.dart';
+import '../../screens/notification_settings_screen.dart';
 import '../../screens/profile_screen.dart';
 import '../../screens/settings_sheet.dart';
 import '../../screens/supervisors_sheet.dart';
@@ -172,6 +173,15 @@ class MeScreen extends StatelessWidget {
                   onTap: () =>
                       showSupervisorsSheet(context, app.account.uploadTarget!),
                 ),
+              _Row(
+                Icons.notifications_outlined,
+                'Notifications',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const NotificationSettingsScreen(),
+                  ),
+                ),
+              ),
               if (app.account.signedIn)
                 _Row(
                   Icons.logout_rounded,

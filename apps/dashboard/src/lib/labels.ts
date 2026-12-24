@@ -33,6 +33,8 @@ export const exportKindLabels = {
 
 export const notificationKindLabels = {
   drive_pending: t("label.notificationKind.drive_pending"),
+  drive_rejected: t("label.notificationKind.drive_rejected"),
+  drive_signed: t("label.notificationKind.drive_signed"),
   family_invite: t("label.notificationKind.family_invite"),
   family_linked: t("label.notificationKind.family_linked"),
   student_join: t("label.notificationKind.student_join"),
