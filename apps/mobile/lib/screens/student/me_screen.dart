@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../format.dart';
 import '../../screens/delete_account_screen.dart';
+import '../../screens/family/family_shell.dart';
 import '../../screens/hours_screen.dart';
 import '../../screens/link_school_screen.dart';
 import '../../screens/profile_screen.dart';
@@ -154,6 +155,16 @@ class MeScreen extends StatelessWidget {
                 'GPS and auto-track',
                 onTap: () => showSettingsSheet(context),
               ),
+              if (app.account.familyStudents.isNotEmpty)
+                _Row(
+                  Icons.family_restroom_outlined,
+                  'Family',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FamilyShell(root: false),
+                    ),
+                  ),
+                ),
               if (canNameSupervisor)
                 _Row(
                   Icons.draw_outlined,

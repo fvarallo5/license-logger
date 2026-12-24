@@ -16,6 +16,7 @@ import '../services/autodetect_service.dart';
 import '../services/battery_mode.dart';
 import '../services/battery_service.dart';
 import '../services/drive_id.dart';
+import '../services/family_api.dart';
 import '../services/drive_signoff.dart';
 import '../services/drive_sync.dart';
 import '../services/hour_credit.dart';
@@ -36,6 +37,7 @@ class AppState extends ChangeNotifier {
     IdleWakeService? idleWake,
     BatteryService? battery,
     AutoDetectService? autoDetect,
+    this.family,
   }) : gps = gps ?? TripTracker(),
        activity = activity ?? ActivityRecognitionService(),
        _idleWake = idleWake ?? IdleWakeService(),
@@ -71,6 +73,7 @@ class AppState extends ChangeNotifier {
     IdleWakeService? idleWake,
     BatteryService? battery,
     AutoDetectService? autoDetect,
+    FamilyApi? family,
   }) {
     final resolved = store ?? LessonStore.device();
     return AppState._(
@@ -82,12 +85,14 @@ class AppState extends ChangeNotifier {
       idleWake: idleWake,
       battery: battery,
       autoDetect: autoDetect,
+      family: family,
     );
   }
 
   final LessonStore _store;
   final DriveSync? _sync;
   final AuthGateway auth;
+  final FamilyApi? family;
   final TripTracker gps;
   final ActivityRecognitionService activity;
   final IdleWakeService _idleWake;

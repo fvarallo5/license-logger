@@ -2872,6 +2872,21 @@ export type Database = {
           signed_count: number;
         }[];
       };
+      my_upcoming_lessons: {
+        Args: { p_student_id: string };
+        Returns: {
+          end_at: string;
+          instructor_name: string;
+          kind: string;
+          lesson_id: string;
+          meet: string;
+          pickup: string;
+          start_at: string;
+          status: string;
+          timezone: string;
+          topic: string;
+        }[];
+      };
       pending_signoffs: {
         Args: { p_limit?: number };
         Returns: {
