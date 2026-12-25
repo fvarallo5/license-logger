@@ -425,6 +425,10 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = true
 
+# Public marketing form. The browser sends no JWT and no service key.
+[functions.marketing-leads]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
