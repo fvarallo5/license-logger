@@ -1220,6 +1220,57 @@ export type Database = {
           },
         ];
       };
+      marketing_leads: {
+        Row: {
+          created_at: string;
+          details: Json;
+          email: string;
+          id: string;
+          kind: string;
+          name: string | null;
+          notes: string | null;
+          notified_at: string | null;
+          organization: string | null;
+          phone: string | null;
+          region: string | null;
+          site: string;
+          source_url: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          details?: Json;
+          email: string;
+          id?: string;
+          kind: string;
+          name?: string | null;
+          notes?: string | null;
+          notified_at?: string | null;
+          organization?: string | null;
+          phone?: string | null;
+          region?: string | null;
+          site: string;
+          source_url?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          details?: Json;
+          email?: string;
+          id?: string;
+          kind?: string;
+          name?: string | null;
+          notes?: string | null;
+          notified_at?: string | null;
+          organization?: string | null;
+          phone?: string | null;
+          region?: string | null;
+          site?: string;
+          source_url?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       notification_preferences: {
         Row: {
           created_at: string;
@@ -2818,6 +2869,15 @@ export type Database = {
       mark_lesson: {
         Args: { p_lesson_id: string; p_status: string };
         Returns: undefined;
+      };
+      marketing_lead_rate_check: {
+        Args: {
+          p_ip_hash: string;
+          p_limit: number;
+          p_site: string;
+          p_window: string;
+        };
+        Returns: boolean;
       };
       member_hourly_rate: {
         Args: { p_school_id: string; p_user_id: string };
